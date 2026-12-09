@@ -284,6 +284,7 @@
       background: var(--surface-alt);
       border: 1px solid var(--border);
       cursor: zoom-in;
+      position: relative;
     }
 
     .task-photo {
@@ -544,40 +545,117 @@
 
     .modal h3 { margin: 0 0 14px; font-size: 17px; }
 
-    /* Просмотр фото на весь экран */
+    .modal-archive-wrap {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-modal-archive {
+      width: 100%;
+      border: none;
+      background: var(--slate-soft);
+      color: var(--slate);
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-modal-archive:active { opacity: 0.78; }
+
+    /* Просмотр фото с зумом и перетаскиванием */
     .lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(10, 14, 22, 0.94);
+      background: rgba(10, 14, 22, 0.96);
       z-index: 120;
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     .lightbox.open { display: flex; }
 
-    .lightbox img {
+    .lightbox-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .lightbox-stage img {
       max-width: 100%;
-      max-height: 88vh;
-      border-radius: 10px;
+      max-height: 100%;
       object-fit: contain;
+      transform-origin: center center;
+      will-change: transform;
+      pointer-events: none;
+      -webkit-user-drag: none;
     }
 
     .lightbox-close {
       position: fixed;
       top: 16px;
       right: 16px;
-      width: 38px;
-      height: 38px;
+      z-index: 130;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      border: none;
-      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.7);
       color: #fff;
-      font-size: 20px;
+      font-size: 22px;
+      line-height: 1;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
+
+    .lightbox-controls {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 130;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 26px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .lb-btn {
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      min-width: 38px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 20px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lb-btn:active { background: rgba(255, 255, 255, 0.16); }
+    .lb-zoom-label { font-size: 13px; min-width: 54px; opacity: 0.92; }
 
     .toast {
       position: fixed;
@@ -671,7 +749,7 @@
       <div id="detailArchive"></div>
     </div>
 
-    <div class="footer-actions" id="detailFooterActions"></div>
+    <div class="footer-actions hidden" id="detailFooterActions"></div>
   </div>
 
   <button class="fab" id="fabAddStore" onclick="openStoreModal()">+ Магазин</button>
@@ -686,6 +764,10 @@
       <input class="input" id="storeNameInput" type="text" placeholder="Название магазина *" />
       <input class="input" id="storeAddrInput" type="text" placeholder="Адрес (необязательно)" />
       <button class="btn" id="saveStoreBtn" onclick="saveStore()">Сохранить</button>
+
+      <div class="modal-archive-wrap hidden" id="modalArchiveWrap">
+        <button type="button" class="btn-modal-archive" onclick="archiveCurrentStore()">В архив магазинов</button>
+      </div>
     </div>
   </div>
 
@@ -710,10 +792,17 @@
     </div>
   </div>
 
-  <!-- Просмотр фото на весь экран -->
-  <div class="lightbox" id="photoLightbox" onclick="closeLightbox()">
-    <button type="button" class="lightbox-close" onclick="closeLightbox()">×</button>
-    <img id="lightboxImg" src="" referrerpolicy="no-referrer" alt="Фото расходника" onclick="event.stopPropagation()" />
+  <!-- Просмотр фото на весь экран с зумом -->
+  <div class="lightbox" id="photoLightbox">
+    <button type="button" class="lightbox-close" onclick="closeLightbox()" aria-label="Закрыть">×</button>
+    <div class="lightbox-stage" id="lightboxStage">
+      <img id="lightboxImg" src="" referrerpolicy="no-referrer" alt="Фото расходника" />
+    </div>
+    <div class="lightbox-controls" onclick="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+      <button type="button" class="lb-btn" onclick="stepLightboxZoom(-0.75)" aria-label="Уменьшить">−</button>
+      <button type="button" class="lb-btn lb-zoom-label" id="lbZoomLabel" onclick="resetLightboxZoom(true)">100%</button>
+      <button type="button" class="lb-btn" onclick="stepLightboxZoom(0.75)" aria-label="Увеличить">+</button>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -1154,16 +1243,17 @@
         `).join('');
       }
 
+      // Нижние действия отображаются только для магазинов из архива
       const footer = document.getElementById('detailFooterActions');
       if (archived) {
+        footer.classList.remove('hidden');
         footer.innerHTML = `
           <button type="button" class="btn-sm btn-ghost" onclick="restoreStore('${store.id}')">Восстановить магазин</button>
           <button type="button" class="btn-sm btn-danger" onclick="deleteStorePermanently('${store.id}')">Удалить навсегда</button>
         `;
       } else {
-        footer.innerHTML = `
-          <button type="button" class="btn-sm btn-ghost" onclick="archiveCurrentStore()">В архив магазинов</button>
-        `;
+        footer.classList.add('hidden');
+        footer.innerHTML = '';
       }
     }
 
@@ -1176,6 +1266,7 @@
       document.getElementById('saveStoreBtn').textContent = 'Сохранить магазин';
       document.getElementById('storeNameInput').value = '';
       document.getElementById('storeAddrInput').value = '';
+      document.getElementById('modalArchiveWrap').classList.add('hidden');
       document.getElementById('storeModal').classList.add('open');
       setTimeout(() => document.getElementById('storeNameInput').focus(), 100);
     }
@@ -1189,6 +1280,7 @@
       document.getElementById('saveStoreBtn').textContent = 'Сохранить изменения';
       document.getElementById('storeNameInput').value = store.name || '';
       document.getElementById('storeAddrInput').value = store.address || '';
+      document.getElementById('modalArchiveWrap').classList.toggle('hidden', isStoreArchived(store.id));
       document.getElementById('storeModal').classList.add('open');
       setTimeout(() => document.getElementById('storeNameInput').focus(), 100);
     }
@@ -1241,6 +1333,7 @@
       const run = async () => {
         haptic('medium');
         const id = store.id;
+        closeModal('storeModal');
         state.stores = state.stores.filter(s => s.id !== id);
         state.archivedStores.unshift({ ...store, status: 'archived', archived_at: 'только что' });
         saveCache();
@@ -1294,7 +1387,7 @@
 
     // === РАБОТА С ФОТО И ЗАМЕНАМИ ===
 
-    function compressImage(file, maxSize = 1000, quality = 0.75) {
+    function compressImage(file, maxSize = 1400, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
         const img = new Image();
@@ -1459,17 +1552,219 @@
       }
     }
 
-    // === ПРОСМОТР ФОТО ===
+    // === ПРОСМОТР ФОТО С ЗУМОМ ===
+
+    const lb = {
+      scale: 1,
+      x: 0,
+      y: 0,
+      minScale: 1,
+      maxScale: 5,
+      isPinching: false,
+      isPanning: false,
+      moved: false,
+      pinchDist: 0,
+      pinchScale: 1,
+      pinchMidX: 0,
+      pinchMidY: 0,
+      pinchStartX: 0,
+      pinchStartY: 0,
+      panStartX: 0,
+      panStartY: 0,
+      lastTapTime: 0,
+      lastTapX: 0,
+      lastTapY: 0,
+      mouseDown: false
+    };
+
+    const lbOverlay = document.getElementById('photoLightbox');
+    const lbStage = document.getElementById('lightboxStage');
+    const lbImg = document.getElementById('lightboxImg');
+    const lbLabel = document.getElementById('lbZoomLabel');
+
+    function clampLightbox() {
+      const imgW = lbImg.offsetWidth || 0;
+      const imgH = lbImg.offsetHeight || 0;
+      const maxX = Math.max(0, (imgW * lb.scale - window.innerWidth) / 2);
+      const maxY = Math.max(0, (imgH * lb.scale - window.innerHeight) / 2);
+      lb.x = Math.min(maxX, Math.max(-maxX, lb.x));
+      lb.y = Math.min(maxY, Math.max(-maxY, lb.y));
+    }
+
+    function applyLightboxTransform(animate = false) {
+      clampLightbox();
+      lbImg.style.transition = animate ? 'transform 0.18s ease-out' : 'none';
+      lbImg.style.transform = `translate3d(${lb.x}px, ${lb.y}px, 0) scale(${lb.scale})`;
+      lbLabel.textContent = `${Math.round(lb.scale * 100)}%`;
+    }
+
+    function resetLightboxZoom(animate = false) {
+      lb.scale = 1;
+      lb.x = 0;
+      lb.y = 0;
+      applyLightboxTransform(animate);
+    }
+
+    function stepLightboxZoom(delta) {
+      haptic('light');
+      const next = Math.min(lb.maxScale, Math.max(lb.minScale, +(lb.scale + delta).toFixed(2)));
+      if (next <= 1.02) {
+        resetLightboxZoom(true);
+        return;
+      }
+      const ratio = next / lb.scale;
+      lb.scale = next;
+      lb.x *= ratio;
+      lb.y *= ratio;
+      applyLightboxTransform(true);
+    }
+
+    function getTouchDist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    lbStage.addEventListener('touchstart', e => {
+      if (!lbOverlay.classList.contains('open')) return;
+
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        lb.isPinching = true;
+        lb.isPanning = false;
+        lb.moved = true;
+        lb.pinchDist = getTouchDist(e.touches[0], e.touches[1]);
+        lb.pinchScale = lb.scale;
+        lb.pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        lb.pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        lb.pinchStartX = lb.x;
+        lb.pinchStartY = lb.y;
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        const now = Date.now();
+        const isDoubleTap = (now - lb.lastTapTime < 280) && Math.hypot(t.clientX - lb.lastTapX, t.clientY - lb.lastTapY) < 36;
+
+        if (isDoubleTap) {
+          e.preventDefault();
+          lb.lastTapTime = 0;
+          lb.moved = true;
+          haptic('light');
+          if (lb.scale > 1.05) {
+            resetLightboxZoom(true);
+          } else {
+            const targetScale = 2.5;
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2;
+            lb.scale = targetScale;
+            lb.x = -(t.clientX - cx) * (targetScale - 1);
+            lb.y = -(t.clientY - cy) * (targetScale - 1);
+            applyLightboxTransform(true);
+          }
+          return;
+        }
+
+        lb.lastTapTime = now;
+        lb.lastTapX = t.clientX;
+        lb.lastTapY = t.clientY;
+        lb.isPanning = lb.scale > 1;
+        lb.moved = false;
+        lb.panStartX = t.clientX - lb.x;
+        lb.panStartY = t.clientY - lb.y;
+      }
+    }, { passive: false });
+
+    lbStage.addEventListener('touchmove', e => {
+      if (!lbOverlay.classList.contains('open')) return;
+      e.preventDefault();
+
+      if (lb.isPinching && e.touches.length === 2) {
+        const dist = getTouchDist(e.touches[0], e.touches[1]);
+        if (!lb.pinchDist) return;
+        const nextScale = Math.min(lb.maxScale, Math.max(lb.minScale, lb.pinchScale * (dist / lb.pinchDist)));
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        const ratio = nextScale / lb.pinchScale;
+
+        lb.scale = nextScale;
+        lb.x = (midX - cx) - ((lb.pinchMidX - cx) - lb.pinchStartX) * ratio;
+        lb.y = (midY - cy) - ((lb.pinchMidY - cy) - lb.pinchStartY) * ratio;
+        lb.moved = true;
+        applyLightboxTransform(false);
+        return;
+      }
+
+      if (lb.isPanning && e.touches.length === 1 && lb.scale > 1) {
+        const t = e.touches[0];
+        lb.x = t.clientX - lb.panStartX;
+        lb.y = t.clientY - lb.panStartY;
+        lb.moved = true;
+        applyLightboxTransform(false);
+      }
+    }, { passive: false });
+
+    lbStage.addEventListener('touchend', e => {
+      if (e.touches.length < 2) {
+        lb.isPinching = false;
+      }
+      if (e.touches.length === 1 && lb.scale > 1) {
+        lb.isPanning = true;
+        lb.panStartX = e.touches[0].clientX - lb.x;
+        lb.panStartY = e.touches[0].clientY - lb.y;
+      } else if (e.touches.length === 0) {
+        lb.isPanning = false;
+        if (lb.scale < 1.03) {
+          resetLightboxZoom(true);
+        }
+      }
+    });
+
+    // Поддержка колёсика и перетаскивания мышью на компьютере
+    lbStage.addEventListener('wheel', e => {
+      if (!lbOverlay.classList.contains('open')) return;
+      e.preventDefault();
+      stepLightboxZoom(e.deltaY < 0 ? 0.5 : -0.5);
+    }, { passive: false });
+
+    lbStage.addEventListener('mousedown', e => {
+      if (lb.scale <= 1) return;
+      lb.mouseDown = true;
+      lb.panStartX = e.clientX - lb.x;
+      lb.panStartY = e.clientY - lb.y;
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!lb.mouseDown) return;
+      lb.x = e.clientX - lb.panStartX;
+      lb.y = e.clientY - lb.panStartY;
+      applyLightboxTransform(false);
+    });
+
+    window.addEventListener('mouseup', () => { lb.mouseDown = false; });
+
+    function getHighResPhotoUrl(url) {
+      if (!url) return '';
+      if (url.includes('drive.google.com/thumbnail') && url.includes('sz=w')) {
+        return url.replace(/sz=w\d+/, 'sz=w2000');
+      }
+      return url;
+    }
 
     function openPhotoByTask(taskId) {
       const task = state.openTasks.find(t => t.id === taskId) || state.archive.find(t => t.id === taskId);
       if (!task || !task.photo_url) return;
-      document.getElementById('lightboxImg').src = task.photo_url;
-      document.getElementById('photoLightbox').classList.add('open');
+      resetLightboxZoom(false);
+      lbImg.src = getHighResPhotoUrl(task.photo_url);
+      lbOverlay.classList.add('open');
+      try { tg?.disableVerticalSwipes?.(); } catch (_) {}
     }
 
     function closeLightbox() {
-      document.getElementById('photoLightbox').classList.remove('open');
+      lbOverlay.classList.remove('open');
+      resetLightboxZoom(false);
+      try { tg?.enableVerticalSwipes?.(); } catch (_) {}
     }
 
     loadCache();
