@@ -20,14 +20,19 @@
       --slate: #475569;
       --slate-soft: rgba(100, 116, 139, 0.13);
       --border: rgba(71, 85, 105, 0.16);
-      --need: #0284c7;
-      --need-soft: rgba(2, 132, 199, 0.10);
-      --need-border: rgba(2, 132, 199, 0.24);
-      --success: #0d9488;
-      --success-soft: rgba(13, 148, 136, 0.11);
-      --danger: #e11d48;
-      --danger-soft: rgba(225, 29, 72, 0.10);
-      --danger-border: rgba(225, 29, 72, 0.25);
+      /* Жёлтый: нужна замена */
+      --need: #a16207;
+      --need-soft: rgba(250, 204, 21, 0.22);
+      --need-border: rgba(202, 138, 4, 0.36);
+      /* Зелёный: ок и заменено */
+      --success: #15803d;
+      --success-soft: rgba(34, 197, 94, 0.12);
+      --success-border: rgba(22, 163, 74, 0.26);
+      /* Красный: срочно */
+      --danger: #dc2626;
+      --danger-solid: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.11);
+      --danger-border: rgba(220, 38, 38, 0.28);
       --shadow: 0 2px 8px rgba(24, 34, 48, 0.05);
       --radius: 14px;
     }
@@ -46,14 +51,19 @@
       --slate: #cbd5e1;
       --slate-soft: rgba(148, 163, 184, 0.15);
       --border: rgba(148, 163, 184, 0.16);
-      --need: #38bdf8;
-      --need-soft: rgba(56, 189, 248, 0.13);
-      --need-border: rgba(56, 189, 248, 0.26);
-      --success: #2dd4bf;
-      --success-soft: rgba(45, 212, 191, 0.13);
-      --danger: #fb7185;
-      --danger-soft: rgba(251, 113, 133, 0.14);
-      --danger-border: rgba(251, 113, 133, 0.28);
+      /* Жёлтый: чистый светлый тон без коричневого оттенка */
+      --need: #facc15;
+      --need-soft: rgba(250, 204, 21, 0.11);
+      --need-border: rgba(250, 204, 21, 0.28);
+      /* Зелёный: свежий спокойный зелёный */
+      --success: #4ade80;
+      --success-soft: rgba(74, 222, 128, 0.11);
+      --success-border: rgba(74, 222, 128, 0.26);
+      /* Красный: чистый контрастный красный */
+      --danger: #f87171;
+      --danger-solid: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(248, 113, 113, 0.32);
       --shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
     }
 
@@ -133,6 +143,84 @@
     .top-icon-btn.spinning svg { animation: spin 0.8s linear infinite; color: var(--accent-bright); }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
+    /* Плашка очереди отправки при слабой связи */
+    .outbox-bar {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .outbox-bar.is-failed {
+      background: var(--danger-soft);
+      border-bottom-color: var(--danger-border);
+    }
+
+    .outbox-bar.is-syncing {
+      background: var(--accent-soft);
+      border-bottom-color: var(--accent-border);
+    }
+
+    .outbox-info { min-width: 0; flex: 1; }
+    .outbox-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .outbox-bar.is-failed .outbox-title { color: var(--danger); }
+    .outbox-bar.is-syncing .outbox-title { color: var(--accent-bright); }
+
+    .outbox-sub {
+      font-size: 12px;
+      color: var(--hint);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .outbox-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-retry {
+      border: none;
+      background: var(--danger-solid);
+      color: #ffffff;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-retry:active { opacity: 0.85; }
+
+    .btn-discard {
+      border: 1px solid var(--danger-border);
+      background: transparent;
+      color: var(--danger);
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .container { padding: 14px 16px; }
 
     .search {
@@ -189,7 +277,7 @@
     }
 
     .card-urgent {
-      border-left: 3px solid var(--danger);
+      border-left: 3px solid var(--danger-solid);
     }
 
     .store-card {
@@ -236,7 +324,7 @@
       align-items: center;
       gap: 5px;
       font-size: 12.5px;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--need);
       background: var(--need-soft);
       border: 1px solid var(--need-border);
@@ -255,7 +343,6 @@
       color: var(--danger);
       background: var(--danger-soft);
       border-color: var(--danger-border);
-      font-weight: 600;
     }
 
     .badge {
@@ -281,6 +368,7 @@
     .badge-ok {
       background: var(--success-soft);
       color: var(--success);
+      border: 1px solid var(--success-border);
     }
 
     /* Шапка карточки магазина */
@@ -289,6 +377,34 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
+    }
+
+    .store-note-box {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .store-note-box svg {
+      width: 15px;
+      height: 15px;
+      color: var(--hint);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .store-note-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      opacity: 0.92;
     }
 
     .icon-btn {
@@ -342,6 +458,26 @@
     .task-card-note { font-size: 13.5px; color: var(--text); opacity: 0.85; margin-top: 3px; word-break: break-word; }
     .task-card-date { font-size: 12px; color: var(--hint); margin-top: 4px; }
 
+    .task-sync-flag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 7px;
+      color: var(--danger);
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+    }
+
+    .task-sync-flag.pending {
+      color: var(--accent-bright);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
     .urgent-badge {
       display: inline-flex;
       align-items: center;
@@ -353,6 +489,19 @@
       color: var(--danger);
       background: var(--danger-soft);
       border: 1px solid var(--danger-border);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+    }
+
+    .need-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--need);
+      background: var(--need-soft);
+      border: 1px solid var(--need-border);
       padding: 2px 8px;
       border-radius: 6px;
       margin-bottom: 5px;
@@ -462,7 +611,7 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: var(--danger);
+      background: var(--danger-solid);
       flex-shrink: 0;
     }
 
@@ -502,7 +651,7 @@
     }
 
     .switch input:checked + .switch-slider {
-      background: var(--danger);
+      background: var(--danger-solid);
     }
 
     .switch input:checked + .switch-slider::before {
@@ -585,6 +734,7 @@
       font-weight: 700;
       color: var(--success);
       background: var(--success-soft);
+      border: 1px solid var(--success-border);
       padding: 2px 8px;
       border-radius: 6px;
       margin-bottom: 4px;
@@ -597,12 +747,19 @@
       border: 1px solid var(--border);
       background: var(--surface-alt);
       color: var(--text);
+      font-family: inherit;
       font-size: 15px;
       margin-bottom: 8px;
       outline: none;
     }
 
     .input:focus { border-color: var(--accent); }
+
+    .textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.4;
+    }
 
     .btn {
       width: 100%;
@@ -852,9 +1009,12 @@
     </button>
   </div>
 
+  <!-- Плашка статуса отправки при слабой связи -->
+  <div id="outboxBanner" class="outbox-bar hidden"></div>
+
   <!-- Вкладка 1: Активные магазины -->
   <div class="container" id="viewStores">
-    <input class="search" id="searchInput" type="text" placeholder="Поиск магазина или адреса..." oninput="renderStores()" />
+    <input class="search" id="searchInput" type="text" placeholder="Поиск магазина, адреса или заметки..." oninput="renderStores()" />
     <div class="controls">
       <button class="pill active" id="filterNeed" onclick="setFilter('need')">Нужна замена (0)</button>
       <button class="pill" id="filterAll" onclick="setFilter('all')">Все магазины (0)</button>
@@ -884,6 +1044,18 @@
           </svg>
         </button>
       </div>
+
+      <!-- Постоянная заметка по магазину -->
+      <div class="store-note-box hidden" id="detailStoreNote">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        <div class="store-note-text" id="detailStoreNoteText"></div>
+      </div>
+
       <div id="detailHeaderMapWrap" class="hidden" style="margin-top: 10px;">
         <button type="button" class="btn-map-action" style="width: 100%;" onclick="openYandexMaps(state.selectedStoreId, event)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -921,6 +1093,7 @@
       <h3 id="storeModalTitle">Новый магазин</h3>
       <input class="input" id="storeNameInput" type="text" placeholder="Название магазина *" />
       <input class="input" id="storeAddrInput" type="text" placeholder="Адрес (необязательно)" />
+      <textarea class="input textarea" id="storeNoteInput" rows="3" placeholder="Постоянная заметка (вход, где база, код двери, контакты...)"></textarea>
       <button class="btn" id="saveStoreBtn" onclick="saveStore()">Сохранить</button>
 
       <div class="modal-divider-wrap hidden" id="modalArchiveWrap">
@@ -983,7 +1156,8 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
-    const CACHE_KEY = 'insibot_rashodniki_cache_v3';
+    const CACHE_KEY = 'insibot_rashodniki_cache_v4';
+    const OUTBOX_KEY = 'insibot_rashodniki_outbox_v1';
 
     const PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
     const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
@@ -1034,8 +1208,8 @@
 
     let hasRenderedData = false;
     let userPickedFilter = false;
-    let actionQueue = Promise.resolve();
-    let pendingActionsCount = 0;
+    let outbox = [];
+    let isFlushing = false;
 
     let storeModalMode = 'add';
     let taskModalMode = 'add';
@@ -1044,8 +1218,15 @@
     let pendingPhotoRemoved = false;
     let photoUploadTargetTaskId = null;
 
-    const pendingCompleteIds = new Set();
-    const pendingRestoreIds = new Set();
+    function makeId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function nowLocalStr() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
 
     function haptic(type = 'light') {
       try { tg?.HapticFeedback?.impactOccurred(type); } catch (_) {}
@@ -1063,17 +1244,12 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.style.display = 'none', 2400);
+      window._toastTimer = setTimeout(() => el.style.display = 'none', 2600);
     }
 
     function setSyncing(isSyncing) {
       const btn = document.getElementById('refreshBtn');
       if (btn) btn.classList.toggle('spinning', isSyncing);
-    }
-
-    function manualRefresh() {
-      haptic('light');
-      loadData(true);
     }
 
     function saveCache() {
@@ -1087,9 +1263,32 @@
       } catch (_) {}
     }
 
+    function saveOutbox() {
+      try {
+        localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
+      } catch (_) {
+        if (outbox.length > 0) {
+          showToast('Фото в очереди — не закрывай приложение до отправки');
+        }
+      }
+    }
+
+    function loadOutbox() {
+      try {
+        const raw = localStorage.getItem(OUTBOX_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          outbox = parsed;
+        }
+      } catch (_) {
+        outbox = [];
+      }
+    }
+
     function syncSmartFilter() {
       if (userPickedFilter) return;
-      const openStoreIds = new Set(getVisibleOpenTasks().map(t => t.store_id));
+      const openStoreIds = new Set(state.openTasks.map(t => t.store_id));
       const hasNeed = state.stores.some(s => openStoreIds.has(s.id));
       state.filter = hasNeed ? 'need' : 'all';
       document.getElementById('filterNeed').classList.toggle('active', state.filter === 'need');
@@ -1158,67 +1357,213 @@
       }
     }
 
-    function getVisibleOpenTasks() {
-      return state.openTasks.filter(t => !pendingCompleteIds.has(t.id));
+    // === НАДЁЖНАЯ ОТПРАВКА (ОЧЕРЕДЬ + ПОВТОР ПРИ СЛАБОЙ СВЯЗИ) ===
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 18000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
-    function getVisibleArchive() {
-      return state.archive.filter(t => !pendingRestoreIds.has(t.id));
+    function getTaskOutboxStatus(taskId) {
+      const matches = outbox.filter(item =>
+        item.payload && (item.payload.id === taskId || item.payload.task_id === taskId)
+      );
+      if (!matches.length) return null;
+      if (matches.some(m => m.failed)) return 'failed';
+      return 'pending';
     }
+
+    function renderOutboxBanner() {
+      const bar = document.getElementById('outboxBanner');
+      if (!bar) return;
+
+      if (!outbox.length) {
+        bar.className = 'outbox-bar hidden';
+        bar.innerHTML = '';
+        return;
+      }
+
+      const failedItem = outbox.find(i => i.failed);
+      if (failedItem) {
+        const countText = outbox.length > 1 ? ` (${outbox.length})` : '';
+        bar.className = 'outbox-bar is-failed';
+        bar.innerHTML = `
+          <div class="outbox-info">
+            <div class="outbox-title">Не отправлено${countText}</div>
+            <div class="outbox-sub">${esc(failedItem.label)} — ${esc(failedItem.error || 'нет связи')}</div>
+          </div>
+          <div class="outbox-actions">
+            <button type="button" class="btn-retry" onclick="retryOutbox()">Повторить</button>
+            <button type="button" class="btn-discard" onclick="discardOutbox()" title="Отменить несохранённые">×</button>
+          </div>
+        `;
+      } else {
+        const current = outbox[0];
+        const suffix = outbox.length > 1 ? ` (${outbox.length})` : '';
+        bar.className = 'outbox-bar is-syncing';
+        bar.innerHTML = `
+          <div class="outbox-info">
+            <div class="outbox-title">Отправка на сервер${suffix}...</div>
+            <div class="outbox-sub">${esc(current.label)}</div>
+          </div>
+        `;
+      }
+    }
+
+    function queueAction(payload, label) {
+      outbox.push({
+        qid: makeId('q'),
+        label: label || 'Сохранение',
+        payload,
+        failed: false,
+        error: ''
+      });
+      saveOutbox();
+      renderOutboxBanner();
+      flushOutbox(false);
+    }
+
+    async function flushOutbox(forceRetry = false) {
+      if (isFlushing || !outbox.length) {
+        renderOutboxBanner();
+        return;
+      }
+
+      if (forceRetry) {
+        outbox.forEach(item => { item.failed = false; item.error = ''; });
+      } else if (outbox[0].failed) {
+        renderOutboxBanner();
+        return;
+      }
+
+      isFlushing = true;
+      setSyncing(true);
+      renderOutboxBanner();
+
+      let lastServerData = null;
+      let hadError = false;
+
+      while (outbox.length > 0) {
+        const item = outbox[0];
+        item.failed = false;
+        item.error = '';
+        renderOutboxBanner();
+
+        const hasPhoto = Boolean(item.payload && item.payload.photo_base64);
+        const timeoutMs = hasPhoto ? 30000 : 15000;
+
+        try {
+          const res = await fetchWithTimeout(API_URL, {
+            method: 'POST',
+            body: JSON.stringify(item.payload)
+          }, timeoutMs);
+
+          const data = await res.json();
+          if (data && data.ok) {
+            outbox.shift();
+            lastServerData = data;
+            saveOutbox();
+          } else {
+            item.failed = true;
+            item.error = (data && data.error) ? data.error : 'Ошибка сервера';
+            saveOutbox();
+            hadError = true;
+            showToast(item.error);
+            break;
+          }
+        } catch (err) {
+          item.failed = true;
+          item.error = navigator.onLine
+            ? (err && err.name === 'AbortError' ? 'Долгий ответ сервера' : 'Слабый сигнал')
+            : 'Нет интернета';
+          saveOutbox();
+          hadError = true;
+          showToast('Нет связи — нажми «Повторить», когда появится сеть');
+          break;
+        }
+      }
+
+      isFlushing = false;
+      setSyncing(false);
+
+      if (outbox.length === 0 && lastServerData) {
+        applyServerData(lastServerData);
+        if (forceRetry) showToast('Все изменения отправлены');
+      } else {
+        renderAll();
+      }
+
+      renderOutboxBanner();
+    }
+
+    function retryOutbox() {
+      haptic('light');
+      flushOutbox(true);
+    }
+
+    function discardOutbox() {
+      const msg = 'Отменить неотправленные изменения и загрузить актуальные данные с сервера?';
+      confirmDialog(msg, () => {
+        haptic('medium');
+        outbox = [];
+        saveOutbox();
+        renderOutboxBanner();
+        loadData(true);
+      });
+    }
+
+    window.addEventListener('online', () => {
+      if (outbox.length > 0) {
+        flushOutbox(true);
+      }
+    });
 
     async function loadData(forceFresh = false) {
+      if (outbox.length > 0) {
+        if (forceFresh) flushOutbox(true);
+        return;
+      }
+
       if (!hasRenderedData) {
         document.getElementById('storesList').innerHTML = '<div class="empty">Загрузка...</div>';
       }
       setSyncing(true);
       try {
         const url = forceFresh ? `${API_URL}?fresh=1` : API_URL;
-        const res = await fetch(url);
+        const res = await fetchWithTimeout(url, {}, 15000);
         const data = await res.json();
-        if (data.ok && pendingActionsCount === 0) {
+        if (data.ok && outbox.length === 0) {
           applyServerData(data);
         }
       } catch (e) {
-        if (!hasRenderedData) showToast('Ошибка загрузки данных');
+        if (!hasRenderedData) {
+          document.getElementById('storesList').innerHTML = '<div class="empty">Нет связи с сервером.<br>Нажми кнопку обновления сверху.</div>';
+        }
+        showToast('Слабый сигнал — показаны сохранённые данные');
       } finally {
         setSyncing(false);
       }
     }
 
-    function enqueueAction(payload) {
-      pendingActionsCount++;
-      setSyncing(true);
-
-      const job = actionQueue.then(async () => {
-        try {
-          const res = await fetch(API_URL, {
-            method: 'POST',
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-          if (data.ok) {
-            applyServerData(data);
-          } else {
-            showToast(data.error || 'Ошибка сохранения');
-          }
-          return data;
-        } catch (e) {
-          showToast('Ошибка сети');
-          return { ok: false };
-        } finally {
-          pendingActionsCount = Math.max(0, pendingActionsCount - 1);
-          if (pendingActionsCount === 0) setSyncing(false);
-        }
-      });
-
-      actionQueue = job.catch(() => {});
-      return job;
+    function manualRefresh() {
+      haptic('light');
+      if (outbox.length > 0) {
+        flushOutbox(true);
+      } else {
+        loadData(true);
+      }
     }
 
     function renderAll() {
       renderStores();
       renderArchivedStores();
       if (state.selectedStoreId) renderStoreDetail();
+      renderOutboxBanner();
     }
 
     function switchTab(tab) {
@@ -1242,7 +1587,7 @@
     function renderStores() {
       const query = document.getElementById('searchInput').value.trim().toLowerCase();
       const tasksByStore = {};
-      getVisibleOpenTasks().forEach(t => {
+      state.openTasks.forEach(t => {
         if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
         tasksByStore[t.store_id].push(t);
       });
@@ -1252,7 +1597,7 @@
       document.getElementById('filterAll').textContent = `Все магазины (${state.stores.length})`;
 
       let list = state.stores.filter(s => {
-        const matchText = (s.name + ' ' + s.address).toLowerCase().includes(query);
+        const matchText = (s.name + ' ' + s.address + ' ' + (s.note || '')).toLowerCase().includes(query);
         if (!matchText) return false;
         if (state.filter === 'need') return (tasksByStore[s.id] || []).length > 0;
         return true;
@@ -1374,10 +1719,11 @@
 
       const archived = isStoreArchived(store.id);
       const hasAddress = Boolean((store.address || '').trim());
-      const openTasks = getVisibleOpenTasks()
+      const storeNote = (store.note || '').trim();
+      const openTasks = state.openTasks
         .filter(t => t.store_id === store.id)
         .sort((a, b) => Number(b.urgent) - Number(a.urgent));
-      const storeArchive = getVisibleArchive().filter(t => t.store_id === store.id);
+      const storeArchive = state.archive.filter(t => t.store_id === store.id);
 
       document.getElementById('detailArchivedBanner').classList.toggle('hidden', !archived);
       document.getElementById('detailName').textContent = store.name;
@@ -1385,6 +1731,14 @@
       const subEl = document.getElementById('detailSub');
       subEl.textContent = hasAddress ? store.address : 'Адрес не указан';
       subEl.classList.remove('hidden');
+
+      const noteBox = document.getElementById('detailStoreNote');
+      if (storeNote) {
+        document.getElementById('detailStoreNoteText').textContent = storeNote;
+        noteBox.classList.remove('hidden');
+      } else {
+        noteBox.classList.add('hidden');
+      }
 
       const showHeaderMap = hasAddress && (state.storeTab === 'archive' || openTasks.length === 0);
       document.getElementById('detailHeaderMapWrap').classList.toggle('hidden', !showHeaderMap);
@@ -1402,12 +1756,16 @@
         tasksBox.innerHTML = '<div class="empty">По этому магазину замен не требуется</div>';
       } else {
         tasksBox.innerHTML = openTasks.map(t => {
-          const isTemp = String(t.id).startsWith('tmp_');
+          const syncStatus = getTaskOutboxStatus(t.id);
+          const syncBadge = syncStatus === 'failed'
+            ? `<div class="task-sync-flag">Не отправлено — проверь связь</div>`
+            : (syncStatus === 'pending' ? `<div class="task-sync-flag pending">Отправляется...</div>` : '');
+
           const photoBlock = t.photo_url
             ? `<div class="task-photo-wrap" onclick="openPhotoByTask('${t.id}')">
                  <img class="task-photo" src="${esc(t.photo_url)}" referrerpolicy="no-referrer" alt="${esc(t.part)}" loading="lazy" />
                </div>`
-            : (!archived && !isTemp
+            : (!archived
                 ? `<button type="button" class="btn-add-photo-inline" onclick="triggerExistingTaskPhoto('${t.id}')">${CAM_ICON} Добавить фото</button>`
                 : '');
 
@@ -1415,18 +1773,23 @@
             ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${PIN_ICON} Яндекс Карты</button>`
             : '';
 
-          const editBtn = (!archived && !isTemp)
+          const editBtn = !archived
             ? `<button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="Редактировать заявку">${EDIT_ICON}</button>`
             : '';
+
+          const statusTag = t.urgent
+            ? '<span class="urgent-badge">Срочно</span>'
+            : '<span class="need-badge">Нужна замена</span>';
 
           return `
             <div class="card ${t.urgent ? 'card-urgent' : ''}">
               <div class="task-card-header">
                 <div class="task-card-info">
-                  ${t.urgent ? '<span class="urgent-badge">Срочно</span>' : ''}
+                  ${statusTag}
                   <div class="task-card-title">${esc(t.part)}</div>
                   ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
                   <div class="task-card-date">Добавлено: ${esc(t.created_at)}</div>
+                  ${syncBadge}
                 </div>
                 ${editBtn}
               </div>
@@ -1480,6 +1843,7 @@
       document.getElementById('saveStoreBtn').textContent = 'Сохранить магазин';
       document.getElementById('storeNameInput').value = '';
       document.getElementById('storeAddrInput').value = '';
+      document.getElementById('storeNoteInput').value = '';
       document.getElementById('modalArchiveWrap').classList.add('hidden');
       document.getElementById('storeModal').classList.add('open');
       setTimeout(() => document.getElementById('storeNameInput').focus(), 100);
@@ -1494,6 +1858,7 @@
       document.getElementById('saveStoreBtn').textContent = 'Сохранить изменения';
       document.getElementById('storeNameInput').value = store.name || '';
       document.getElementById('storeAddrInput').value = store.address || '';
+      document.getElementById('storeNoteInput').value = store.note || '';
       document.getElementById('modalArchiveWrap').classList.toggle('hidden', isStoreArchived(store.id));
       document.getElementById('storeModal').classList.add('open');
       setTimeout(() => document.getElementById('storeNameInput').focus(), 100);
@@ -1505,15 +1870,14 @@
       }
     }
 
-    async function saveStore() {
+    function saveStore() {
       const name = document.getElementById('storeNameInput').value.trim();
       const address = document.getElementById('storeAddrInput').value.trim();
+      const note = document.getElementById('storeNoteInput').value.trim();
       if (!name) { showToast('Введи название магазина'); return; }
 
-      const btn = document.getElementById('saveStoreBtn');
-      btn.disabled = true;
-      btn.textContent = 'Сохраняю...';
       haptic('medium');
+      closeModal('storeModal');
 
       if (storeModalMode === 'edit') {
         const id = state.selectedStoreId;
@@ -1521,21 +1885,27 @@
         if (target) {
           target.name = name;
           target.address = address;
+          target.note = note;
           saveCache();
           renderAll();
         }
-        closeModal('storeModal');
-        btn.disabled = false;
         showToast('Изменения сохранены');
-        await enqueueAction({ action: 'editStore', store_id: id, name, address });
+        queueAction({ action: 'editStore', store_id: id, name, address, note }, `Магазин: ${name}`);
       } else {
-        const res = await enqueueAction({ action: 'addStore', name, address });
-        btn.disabled = false;
-        closeModal('storeModal');
-        if (res.ok && res.id) {
-          showToast('Магазин добавлен');
-          openStoreDetail(res.id);
-        }
+        const id = makeId('st');
+        state.stores.push({
+          id,
+          name,
+          address,
+          note,
+          created_at: nowLocalStr(),
+          status: 'active',
+          archived_at: ''
+        });
+        saveCache();
+        showToast('Магазин добавлен');
+        openStoreDetail(id);
+        queueAction({ action: 'addStore', id, name, address, note }, `Новый магазин: ${name}`);
       }
     }
 
@@ -1544,22 +1914,20 @@
       if (!store) return;
       const msg = `Перенести «${store.name}» в архив магазинов? Его история замен сохранится.`;
 
-      const run = async () => {
+      confirmDialog(msg, () => {
         haptic('medium');
         const id = store.id;
         closeModal('storeModal');
         state.stores = state.stores.filter(s => s.id !== id);
-        state.archivedStores.unshift({ ...store, status: 'archived', archived_at: 'только что' });
+        state.archivedStores.unshift({ ...store, status: 'archived', archived_at: nowLocalStr() });
         saveCache();
         closeStoreDetail();
         showToast('Магазин перенесён в архив');
-        await enqueueAction({ action: 'archiveStore', store_id: id });
-      };
-
-      confirmDialog(msg, run);
+        queueAction({ action: 'archiveStore', store_id: id }, `В архив: ${store.name}`);
+      });
     }
 
-    async function restoreStore(storeId, e) {
+    function restoreStore(storeId, e) {
       if (e) e.stopPropagation();
       const store = state.archivedStores.find(s => s.id === storeId);
       if (!store) return;
@@ -1573,12 +1941,13 @@
       }
       renderAll();
       showToast('Магазин восстановлен');
-      await enqueueAction({ action: 'restoreStore', store_id: storeId });
+      queueAction({ action: 'restoreStore', store_id: storeId }, `Восстановление: ${store.name}`);
     }
 
     function deleteStorePermanently(storeId) {
+      const store = findAnyStore(storeId);
       const msg = 'Удалить этот магазин навсегда?';
-      const run = async () => {
+      confirmDialog(msg, () => {
         haptic('heavy');
         closeStoreDetail();
         state.archivedStores = state.archivedStores.filter(s => s.id !== storeId);
@@ -1586,9 +1955,8 @@
         saveCache();
         renderAll();
         showToast('Магазин удалён');
-        await enqueueAction({ action: 'deleteStore', store_id: storeId });
-      };
-      confirmDialog(msg, run);
+        queueAction({ action: 'deleteStore', store_id: storeId }, `Удаление: ${store ? store.name : 'магазин'}`);
+      });
     }
 
     function confirmDialog(msg, onConfirm) {
@@ -1710,7 +2078,7 @@
       }
     }
 
-    async function saveTask() {
+    function saveTask() {
       const part = document.getElementById('partInput').value.trim();
       if (!part) { showToast('Напиши название расходника'); return; }
 
@@ -1734,9 +2102,9 @@
           saveCache();
           renderAll();
         }
-        showToast(photoBase64 ? 'Сохраняю и загружаю фото...' : 'Заявка обновлена');
+        showToast(photoBase64 ? 'Отправляю изменения и фото...' : 'Заявка обновлена');
 
-        await enqueueAction({
+        queueAction({
           action: 'editTask',
           task_id: taskId,
           part,
@@ -1744,34 +2112,37 @@
           urgent,
           photo_base64: photoBase64,
           remove_photo: removePhoto
-        });
+        }, `Правка: ${part}`);
       } else {
         const storeId = state.selectedStoreId;
-        const tempId = 'tmp_' + Date.now();
+        const id = makeId('tk');
         const store = findAnyStore(storeId);
         state.openTasks.push({
-          id: tempId,
+          id,
           store_id: storeId,
           store_name: store ? store.name : '',
           part,
           note,
           urgent,
           status: 'open',
-          created_at: photoBase64 ? 'загружается фото...' : 'сохраняется...',
+          created_at: nowLocalStr(),
           photo_url: photoBase64 || ''
         });
         state.storeTab = 'open';
+        saveCache();
         renderAll();
-        showToast(photoBase64 ? 'Сохраняю и загружаю фото...' : 'Добавлено в список');
+        showToast(photoBase64 ? 'Отправляю заявку и фото...' : 'Добавлено в список');
 
-        await enqueueAction({
+        queueAction({
           action: 'addTask',
+          id,
           store_id: storeId,
+          store_name: store ? store.name : '',
           part,
           note,
           urgent,
           photo_base64: photoBase64
-        });
+        }, `Замена: ${part}`);
       }
 
       pendingPhotoBase64 = '';
@@ -1782,9 +2153,10 @@
     function deleteCurrentTask() {
       if (!editingTaskId) return;
       const taskId = editingTaskId;
+      const task = state.openTasks.find(t => t.id === taskId);
       const msg = 'Удалить эту заявку? Она не попадёт в архив.';
 
-      confirmDialog(msg, async () => {
+      confirmDialog(msg, () => {
         haptic('heavy');
         closeModal('taskModal');
         editingTaskId = null;
@@ -1793,7 +2165,7 @@
         syncSmartFilter();
         renderAll();
         showToast('Заявка удалена');
-        await enqueueAction({ action: 'deleteTask', task_id: taskId });
+        queueAction({ action: 'deleteTask', task_id: taskId }, `Удаление: ${task ? task.part : 'заявка'}`);
       });
     }
 
@@ -1811,55 +2183,61 @@
       if (!file || !taskId) return;
 
       try {
-        showToast('Загружаю фото...');
+        showToast('Сжимаю и отправляю фото...');
         const base64 = await compressImage(file);
         const task = state.openTasks.find(t => t.id === taskId);
         if (task) {
           task.photo_url = base64;
+          saveCache();
           renderAll();
         }
-        await enqueueAction({
+        queueAction({
           action: 'addTaskPhoto',
           task_id: taskId,
           photo_base64: base64
-        });
-        showToast('Фото добавлено');
+        }, `Фото: ${task ? task.part : 'расходник'}`);
       } catch (err) {
         showToast('Не удалось обработать фото');
       }
     }
 
-    async function completeTask(taskId) {
-      if (pendingCompleteIds.has(taskId) || String(taskId).startsWith('tmp_')) return;
+    function completeTask(taskId) {
+      const idx = state.openTasks.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
 
-      pendingCompleteIds.add(taskId);
+      const task = state.openTasks[idx];
       haptic('medium');
-      showToast('Замена перенесена в архив');
+      state.openTasks.splice(idx, 1);
+      state.archive.unshift({
+        ...task,
+        status: 'replaced',
+        replaced_at: nowLocalStr()
+      });
+      saveCache();
       syncSmartFilter();
       renderAll();
+      showToast('Замена перенесена в архив');
 
-      try {
-        await enqueueAction({ action: 'completeTask', task_id: taskId });
-      } finally {
-        pendingCompleteIds.delete(taskId);
-        renderAll();
-      }
+      queueAction({ action: 'completeTask', task_id: taskId }, `Выполнено: ${task.part}`);
     }
 
-    async function restoreTask(taskId) {
-      if (pendingRestoreIds.has(taskId)) return;
+    function restoreTask(taskId) {
+      const idx = state.archive.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
 
-      pendingRestoreIds.add(taskId);
+      const task = state.archive[idx];
       haptic('light');
-      showToast('Возвращено в работу');
+      state.archive.splice(idx, 1);
+      state.openTasks.push({
+        ...task,
+        status: 'open',
+        replaced_at: ''
+      });
+      saveCache();
       renderAll();
+      showToast('Возвращено в работу');
 
-      try {
-        await enqueueAction({ action: 'restoreTask', task_id: taskId });
-      } finally {
-        pendingRestoreIds.delete(taskId);
-        renderAll();
-      }
+      queueAction({ action: 'restoreTask', task_id: taskId }, `Возврат: ${task.part}`);
     }
 
     // === ПРОСМОТР ФОТО С ЗУМОМ ===
@@ -2076,8 +2454,15 @@
       try { tg?.enableVerticalSwipes?.(); } catch (_) {}
     }
 
+    // Запуск: восстанавливаем кэш и неотправленную очередь, затем синхронизируемся
+    loadOutbox();
     loadCache();
-    loadData(false);
+    renderOutboxBanner();
+    if (outbox.length > 0) {
+      flushOutbox(true);
+    } else {
+      loadData(false);
+    }
   </script>
 </body>
 </html>
