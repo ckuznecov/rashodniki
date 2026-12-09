@@ -18,6 +18,10 @@
       --slate: #475569;
       --slate-soft: rgba(100, 116, 139, 0.14);
       --border: rgba(71, 85, 105, 0.16);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.13);
+      --success: #15803d;
+      --success-soft: rgba(22, 163, 74, 0.13);
       --danger: #dc2626;
       --danger-soft: rgba(220, 38, 38, 0.12);
       --shadow: 0 2px 8px rgba(28, 38, 51, 0.05);
@@ -36,8 +40,12 @@
       --slate: #cbd5e1;
       --slate-soft: rgba(148, 163, 184, 0.16);
       --border: rgba(148, 163, 184, 0.18);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.18);
+      --success: #4ade80;
+      --success-soft: rgba(34, 197, 94, 0.16);
       --danger: #f87171;
-      --danger-soft: rgba(248, 113, 113, 0.15);
+      --danger-soft: rgba(248, 113, 113, 0.16);
       --shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
     }
 
@@ -45,7 +53,7 @@
 
     body {
       margin: 0;
-      padding: 0 0 92px;
+      padding: 0 0 28px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg-sec);
       color: var(--text);
@@ -93,7 +101,7 @@
       box-shadow: 0 2px 6px rgba(29, 84, 224, 0.25);
     }
 
-    .refresh-btn {
+    .top-icon-btn {
       flex-shrink: 0;
       width: 39px;
       height: 39px;
@@ -107,9 +115,14 @@
       cursor: pointer;
     }
 
-    .refresh-btn:active { opacity: 0.7; transform: scale(0.94); }
-    .refresh-btn svg { width: 18px; height: 18px; display: block; }
-    .refresh-btn.spinning svg { animation: spin 0.8s linear infinite; color: var(--accent); }
+    .top-icon-btn.primary {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .top-icon-btn:active { opacity: 0.7; transform: scale(0.94); }
+    .top-icon-btn svg { width: 18px; height: 18px; display: block; }
+    .top-icon-btn.spinning svg { animation: spin 0.8s linear infinite; color: var(--accent); }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     .container { padding: 14px 16px; }
@@ -164,6 +177,10 @@
       box-shadow: var(--shadow);
     }
 
+    .card-urgent {
+      border-left: 3px solid var(--danger);
+    }
+
     .store-card {
       cursor: pointer;
       display: flex;
@@ -209,10 +226,16 @@
       gap: 4px;
       font-size: 12.5px;
       font-weight: 500;
-      color: var(--accent);
-      background: var(--accent-soft);
+      color: var(--warn);
+      background: var(--warn-soft);
       padding: 3px 9px;
       border-radius: 8px;
+    }
+
+    .part-tag-urgent {
+      color: var(--danger);
+      background: var(--danger-soft);
+      font-weight: 600;
     }
 
     .badge {
@@ -223,8 +246,9 @@
       font-weight: 700;
     }
 
-    .badge-need { background: var(--accent-soft); color: var(--accent); }
-    .badge-ok { background: var(--slate-soft); color: var(--hint); }
+    .badge-need { background: var(--warn-soft); color: var(--warn); }
+    .badge-urgent { background: var(--danger-soft); color: var(--danger); }
+    .badge-ok { background: var(--success-soft); color: var(--success); }
 
     /* Шапка карточки магазина */
     .detail-header-row {
@@ -273,9 +297,32 @@
     }
 
     /* Карточка замены внутри магазина */
+    .task-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .task-card-info { min-width: 0; flex: 1; }
     .task-card-title { font-weight: 650; font-size: 16px; word-break: break-word; }
     .task-card-note { font-size: 13.5px; color: var(--text); opacity: 0.85; margin-top: 3px; word-break: break-word; }
     .task-card-date { font-size: 12px; color: var(--hint); margin-top: 4px; }
+
+    .urgent-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--danger);
+      background: var(--danger-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+    }
 
     .task-photo-wrap {
       margin-top: 12px;
@@ -351,7 +398,83 @@
 
     .btn-add-photo-inline:active { opacity: 0.7; }
 
-    /* Фото в модалке добавления */
+    /* Переключатель «Срочно» */
+    .urgent-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      margin-bottom: 10px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .urgent-toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .urgent-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      flex-shrink: 0;
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--slate-soft);
+      border-radius: 26px;
+      transition: 0.2s;
+    }
+
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .switch-slider {
+      background: var(--danger);
+    }
+
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(18px);
+    }
+
+    /* Фото в модалке заявки */
     .photo-picker-btn {
       width: 100%;
       display: flex;
@@ -423,30 +546,12 @@
       display: inline-block;
       font-size: 11px;
       font-weight: 700;
-      color: var(--accent);
-      background: var(--accent-soft);
+      color: var(--success);
+      background: var(--success-soft);
       padding: 2px 8px;
       border-radius: 6px;
       margin-bottom: 4px;
     }
-
-    .fab {
-      position: fixed;
-      right: 16px;
-      bottom: 20px;
-      z-index: 30;
-      border: none;
-      background: var(--accent);
-      color: var(--accent-text);
-      padding: 14px 20px;
-      border-radius: 28px;
-      font-size: 15px;
-      font-weight: 600;
-      box-shadow: 0 6px 18px rgba(29, 84, 224, 0.35);
-      cursor: pointer;
-    }
-
-    .fab:active { transform: scale(0.97); }
 
     .input {
       width: 100%;
@@ -545,13 +650,13 @@
 
     .modal h3 { margin: 0 0 14px; font-size: 17px; }
 
-    .modal-archive-wrap {
+    .modal-divider-wrap {
       margin-top: 14px;
       padding-top: 14px;
       border-top: 1px solid var(--border);
     }
 
-    .btn-modal-archive {
+    .btn-modal-secondary {
       width: 100%;
       border: none;
       background: var(--slate-soft);
@@ -563,7 +668,19 @@
       cursor: pointer;
     }
 
-    .btn-modal-archive:active { opacity: 0.78; }
+    .btn-modal-danger {
+      width: 100%;
+      border: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-modal-secondary:active, .btn-modal-danger:active { opacity: 0.78; }
 
     /* Просмотр фото с зумом и перетаскиванием */
     .lightbox {
@@ -660,7 +777,7 @@
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 84px;
+      bottom: 28px;
       transform: translateX(-50%);
       background: #1c2633;
       color: #ffffff;
@@ -684,7 +801,13 @@
       <button class="tab-btn active" id="tabStores" onclick="switchTab('stores')">Магазины</button>
       <button class="tab-btn" id="tabArchive" onclick="switchTab('archive')">Архив</button>
     </div>
-    <button type="button" class="refresh-btn" id="refreshBtn" onclick="manualRefresh()" title="Обновить">
+    <button type="button" class="top-icon-btn primary" id="addStoreTopBtn" onclick="openStoreModal()" title="Добавить магазин">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+    </button>
+    <button type="button" class="top-icon-btn" id="refreshBtn" onclick="manualRefresh()" title="Обновить">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
         <polyline points="21 3 21 9 15 9"/>
@@ -752,9 +875,7 @@
     <div class="footer-actions hidden" id="detailFooterActions"></div>
   </div>
 
-  <button class="fab" id="fabAddStore" onclick="openStoreModal()">+ Магазин</button>
-
-  <!-- Скрытый input для добавления фото к существующей замене -->
+  <!-- Скрытый input для быстрого добавления фото к существующей замене -->
   <input type="file" id="existingTaskPhotoInput" accept="image/*" class="hidden" onchange="handleExistingTaskPhotoChange(event)" />
 
   <!-- Модалка: новый / редактирование магазина -->
@@ -765,30 +886,45 @@
       <input class="input" id="storeAddrInput" type="text" placeholder="Адрес (необязательно)" />
       <button class="btn" id="saveStoreBtn" onclick="saveStore()">Сохранить</button>
 
-      <div class="modal-archive-wrap hidden" id="modalArchiveWrap">
-        <button type="button" class="btn-modal-archive" onclick="archiveCurrentStore()">В архив магазинов</button>
+      <div class="modal-divider-wrap hidden" id="modalArchiveWrap">
+        <button type="button" class="btn-modal-secondary" onclick="archiveCurrentStore()">В архив магазинов</button>
       </div>
     </div>
   </div>
 
-  <!-- Модалка: добавить расходник + фото -->
+  <!-- Модалка: добавить / редактировать расходник -->
   <div class="modal-bg" id="taskModal" onclick="closeModal('taskModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
-      <h3>Добавить расходник</h3>
+      <h3 id="taskModalTitle">Добавить расходник</h3>
       <input class="input" id="partInput" type="text" placeholder="Какой расходник нужно заменить? *" />
       <input class="input" id="noteInput" type="text" placeholder="Комментарий (необязательно)" />
 
-      <input type="file" id="newTaskPhotoInput" accept="image/*" class="hidden" onchange="handleNewTaskPhotoChange(event)" />
-      <button type="button" class="photo-picker-btn" id="photoPickerBtn" onclick="document.getElementById('newTaskPhotoInput').click()">
+      <label class="urgent-toggle">
+        <span class="urgent-toggle-label">
+          <span class="urgent-dot"></span>
+          Срочно
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="urgentInput" onchange="haptic('light')" />
+          <span class="switch-slider"></span>
+        </span>
+      </label>
+
+      <input type="file" id="taskPhotoInput" accept="image/*" class="hidden" onchange="handleTaskPhotoChange(event)" />
+      <button type="button" class="photo-picker-btn" id="photoPickerBtn" onclick="document.getElementById('taskPhotoInput').click()">
         📷 Прикрепить фото расходника
       </button>
 
-      <div class="photo-preview-box hidden" id="newPhotoPreviewBox">
-        <img id="newPhotoPreviewImg" src="" alt="Предпросмотр" />
-        <button type="button" class="photo-remove-btn" onclick="clearNewTaskPhoto()">×</button>
+      <div class="photo-preview-box hidden" id="taskPhotoPreviewBox">
+        <img id="taskPhotoPreviewImg" src="" referrerpolicy="no-referrer" alt="Предпросмотр" />
+        <button type="button" class="photo-remove-btn" onclick="clearTaskPhoto()">×</button>
       </div>
 
-      <button class="btn" id="addPartBtn" onclick="addTask()">Добавить в список замен</button>
+      <button class="btn" id="saveTaskBtn" onclick="saveTask()">Добавить в список замен</button>
+
+      <div class="modal-divider-wrap hidden" id="modalDeleteTaskWrap">
+        <button type="button" class="btn-modal-danger" onclick="deleteCurrentTask()">Удалить заявку</button>
+      </div>
     </div>
   </div>
 
@@ -809,9 +945,10 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
-    const CACHE_KEY = 'insibot_rashodniki_cache_v2';
+    const CACHE_KEY = 'insibot_rashodniki_cache_v3';
 
     const PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+    const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
 
     const tg = window.Telegram ? window.Telegram.WebApp : null;
 
@@ -857,10 +994,15 @@
     };
 
     let hasRenderedData = false;
+    let userPickedFilter = false;
     let actionQueue = Promise.resolve();
     let pendingActionsCount = 0;
+
     let storeModalMode = 'add';
-    let pendingNewPhotoBase64 = '';
+    let taskModalMode = 'add';
+    let editingTaskId = null;
+    let pendingPhotoBase64 = '';
+    let pendingPhotoRemoved = false;
     let photoUploadTargetTaskId = null;
 
     const pendingCompleteIds = new Set();
@@ -906,6 +1048,15 @@
       } catch (_) {}
     }
 
+    function syncSmartFilter() {
+      if (userPickedFilter) return;
+      const openStoreIds = new Set(getVisibleOpenTasks().map(t => t.store_id));
+      const hasNeed = state.stores.some(s => openStoreIds.has(s.id));
+      state.filter = hasNeed ? 'need' : 'all';
+      document.getElementById('filterNeed').classList.toggle('active', state.filter === 'need');
+      document.getElementById('filterAll').classList.toggle('active', state.filter === 'all');
+    }
+
     function loadCache() {
       try {
         const raw = localStorage.getItem(CACHE_KEY);
@@ -917,6 +1068,7 @@
         state.openTasks = parsed.openTasks || [];
         state.archive = parsed.archive || [];
         hasRenderedData = true;
+        syncSmartFilter();
         renderAll();
         return true;
       } catch (_) {
@@ -931,6 +1083,7 @@
       state.archive = data.archive || [];
       hasRenderedData = true;
       saveCache();
+      syncSmartFilter();
       renderAll();
     }
 
@@ -1036,11 +1189,11 @@
       document.getElementById('tabArchive').classList.toggle('active', tab === 'archive');
       document.getElementById('viewStores').classList.toggle('hidden', tab !== 'stores');
       document.getElementById('viewArchive').classList.toggle('hidden', tab !== 'archive');
-      document.getElementById('fabAddStore').classList.toggle('hidden', tab !== 'stores');
     }
 
     function setFilter(f) {
       haptic('light');
+      userPickedFilter = true;
       state.filter = f;
       document.getElementById('filterNeed').classList.toggle('active', f === 'need');
       document.getElementById('filterAll').classList.toggle('active', f === 'all');
@@ -1066,25 +1219,41 @@
         return true;
       });
 
-      list.sort((a, b) => (tasksByStore[b.id]?.length || 0) - (tasksByStore[a.id]?.length || 0));
+      list.sort((a, b) => {
+        const aTasks = tasksByStore[a.id] || [];
+        const bTasks = tasksByStore[b.id] || [];
+        const aUrgent = aTasks.some(t => t.urgent) ? 1 : 0;
+        const bUrgent = bTasks.some(t => t.urgent) ? 1 : 0;
+        if (bUrgent !== aUrgent) return bUrgent - aUrgent;
+        return bTasks.length - aTasks.length;
+      });
 
       const container = document.getElementById('storesList');
       if (!list.length) {
         container.innerHTML = state.filter === 'need'
-          ? '<div class="empty">Нет магазинов с открытыми заменами.<br>Нажми «Все магазины», чтобы выбрать точку и добавить расходник.</div>'
-          : '<div class="empty">Пока нет магазинов. Нажми «+ Магазин» внизу.</div>';
+          ? '<div class="empty">Нет магазинов с открытыми заменами.</div>'
+          : '<div class="empty">Пока нет магазинов. Нажми «+» в правом верхнем углу.</div>';
         return;
       }
 
       container.innerHTML = list.map(s => {
-        const tasks = tasksByStore[s.id] || [];
+        const tasks = [...(tasksByStore[s.id] || [])].sort((a, b) => Number(b.urgent) - Number(a.urgent));
+        const hasUrgent = tasks.some(t => t.urgent);
         const hasAddress = Boolean((s.address || '').trim());
-        const badge = tasks.length
-          ? `<span class="badge badge-need">${tasks.length}</span>`
-          : `<span class="badge badge-ok">Ок</span>`;
+
+        let badge;
+        if (tasks.length && hasUrgent) {
+          badge = `<span class="badge badge-urgent">! ${tasks.length}</span>`;
+        } else if (tasks.length) {
+          badge = `<span class="badge badge-need">${tasks.length}</span>`;
+        } else {
+          badge = `<span class="badge badge-ok">Ок</span>`;
+        }
 
         const previewHtml = tasks.length
-          ? `<div class="store-preview">${tasks.map(t => `<span class="part-tag">${esc(t.part)}${t.photo_url ? ' 📷' : ''}</span>`).join('')}</div>`
+          ? `<div class="store-preview">${tasks.map(t =>
+              `<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно: ' : ''}${esc(t.part)}${t.photo_url ? ' 📷' : ''}</span>`
+            ).join('')}</div>`
           : '';
 
         const mapBtnHtml = hasAddress
@@ -1092,7 +1261,7 @@
           : '';
 
         return `
-          <div class="card store-card" onclick="openStoreDetail('${s.id}')">
+          <div class="card store-card ${hasUrgent ? 'card-urgent' : ''}" onclick="openStoreDetail('${s.id}')">
             <div class="store-info">
               <div class="store-title">${esc(s.name)}</div>
               ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
@@ -1139,7 +1308,6 @@
       document.getElementById('mainTopbar').classList.add('hidden');
       document.getElementById('viewStores').classList.add('hidden');
       document.getElementById('viewArchive').classList.add('hidden');
-      document.getElementById('fabAddStore').classList.add('hidden');
       document.getElementById('viewStoreDetail').classList.remove('hidden');
 
       tg?.BackButton?.show();
@@ -1167,20 +1335,17 @@
 
       const archived = isStoreArchived(store.id);
       const hasAddress = Boolean((store.address || '').trim());
-      const openTasks = getVisibleOpenTasks().filter(t => t.store_id === store.id);
+      const openTasks = getVisibleOpenTasks()
+        .filter(t => t.store_id === store.id)
+        .sort((a, b) => Number(b.urgent) - Number(a.urgent));
       const storeArchive = getVisibleArchive().filter(t => t.store_id === store.id);
 
       document.getElementById('detailArchivedBanner').classList.toggle('hidden', !archived);
       document.getElementById('detailName').textContent = store.name;
 
       const subEl = document.getElementById('detailSub');
-      if (hasAddress) {
-        subEl.textContent = store.address;
-        subEl.classList.remove('hidden');
-      } else {
-        subEl.textContent = 'Адрес не указан';
-        subEl.classList.remove('hidden');
-      }
+      subEl.textContent = hasAddress ? store.address : 'Адрес не указан';
+      subEl.classList.remove('hidden');
 
       const showHeaderMap = hasAddress && (state.storeTab === 'archive' || openTasks.length === 0);
       document.getElementById('detailHeaderMapWrap').classList.toggle('hidden', !showHeaderMap);
@@ -1198,11 +1363,12 @@
         tasksBox.innerHTML = '<div class="empty">По этому магазину замен не требуется</div>';
       } else {
         tasksBox.innerHTML = openTasks.map(t => {
+          const isTemp = String(t.id).startsWith('tmp_');
           const photoBlock = t.photo_url
             ? `<div class="task-photo-wrap" onclick="openPhotoByTask('${t.id}')">
                  <img class="task-photo" src="${esc(t.photo_url)}" referrerpolicy="no-referrer" alt="${esc(t.part)}" loading="lazy" />
                </div>`
-            : (!archived && !String(t.id).startsWith('tmp_')
+            : (!archived && !isTemp
                 ? `<button type="button" class="btn-add-photo-inline" onclick="triggerExistingTaskPhoto('${t.id}')">📷 Добавить фото</button>`
                 : '');
 
@@ -1210,11 +1376,21 @@
             ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${PIN_ICON} Яндекс Карты</button>`
             : '';
 
+          const editBtn = (!archived && !isTemp)
+            ? `<button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="Редактировать заявку">${EDIT_ICON}</button>`
+            : '';
+
           return `
-            <div class="card">
-              <div class="task-card-title">${esc(t.part)}</div>
-              ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
-              <div class="task-card-date">Добавлено: ${esc(t.created_at)}</div>
+            <div class="card ${t.urgent ? 'card-urgent' : ''}">
+              <div class="task-card-header">
+                <div class="task-card-info">
+                  ${t.urgent ? '<span class="urgent-badge">Срочно</span>' : ''}
+                  <div class="task-card-title">${esc(t.part)}</div>
+                  ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
+                  <div class="task-card-date">Добавлено: ${esc(t.created_at)}</div>
+                </div>
+                ${editBtn}
+              </div>
               ${photoBlock}
               <div class="task-actions">
                 ${mapBtn}
@@ -1243,7 +1419,6 @@
         `).join('');
       }
 
-      // Нижние действия отображаются только для магазинов из архива
       const footer = document.getElementById('detailFooterActions');
       if (archived) {
         footer.classList.remove('hidden');
@@ -1385,7 +1560,7 @@
       }
     }
 
-    // === РАБОТА С ФОТО И ЗАМЕНАМИ ===
+    // === РАБОТА С ФОТО И ЗАЯВКАМИ ===
 
     function compressImage(file, maxSize = 1400, quality = 0.82) {
       return new Promise((resolve, reject) => {
@@ -1423,68 +1598,163 @@
 
     function openAddTaskModal() {
       haptic('light');
+      taskModalMode = 'add';
+      editingTaskId = null;
+      pendingPhotoBase64 = '';
+      pendingPhotoRemoved = false;
+
+      document.getElementById('taskModalTitle').textContent = 'Добавить расходник';
+      document.getElementById('saveTaskBtn').textContent = 'Добавить в список замен';
       document.getElementById('partInput').value = '';
       document.getElementById('noteInput').value = '';
-      clearNewTaskPhoto();
+      document.getElementById('urgentInput').checked = false;
+      document.getElementById('taskPhotoInput').value = '';
+      document.getElementById('taskPhotoPreviewBox').classList.add('hidden');
+      document.getElementById('photoPickerBtn').classList.remove('hidden');
+      document.getElementById('modalDeleteTaskWrap').classList.add('hidden');
+
       document.getElementById('taskModal').classList.add('open');
       setTimeout(() => document.getElementById('partInput').focus(), 100);
     }
 
-    function clearNewTaskPhoto() {
-      pendingNewPhotoBase64 = '';
-      document.getElementById('newTaskPhotoInput').value = '';
-      document.getElementById('newPhotoPreviewBox').classList.add('hidden');
+    function openEditTaskModal(taskId) {
+      const task = state.openTasks.find(t => t.id === taskId);
+      if (!task) return;
+      haptic('light');
+
+      taskModalMode = 'edit';
+      editingTaskId = taskId;
+      pendingPhotoBase64 = '';
+      pendingPhotoRemoved = false;
+
+      document.getElementById('taskModalTitle').textContent = 'Редактировать заявку';
+      document.getElementById('saveTaskBtn').textContent = 'Сохранить изменения';
+      document.getElementById('partInput').value = task.part || '';
+      document.getElementById('noteInput').value = task.note || '';
+      document.getElementById('urgentInput').checked = Boolean(task.urgent);
+      document.getElementById('taskPhotoInput').value = '';
+      document.getElementById('modalDeleteTaskWrap').classList.remove('hidden');
+
+      if (task.photo_url) {
+        document.getElementById('taskPhotoPreviewImg').src = task.photo_url;
+        document.getElementById('taskPhotoPreviewBox').classList.remove('hidden');
+        document.getElementById('photoPickerBtn').classList.add('hidden');
+      } else {
+        document.getElementById('taskPhotoPreviewBox').classList.add('hidden');
+        document.getElementById('photoPickerBtn').classList.remove('hidden');
+      }
+
+      document.getElementById('taskModal').classList.add('open');
+      setTimeout(() => document.getElementById('partInput').focus(), 100);
+    }
+
+    function clearTaskPhoto() {
+      pendingPhotoBase64 = '';
+      pendingPhotoRemoved = true;
+      document.getElementById('taskPhotoInput').value = '';
+      document.getElementById('taskPhotoPreviewBox').classList.add('hidden');
       document.getElementById('photoPickerBtn').classList.remove('hidden');
     }
 
-    async function handleNewTaskPhotoChange(e) {
+    async function handleTaskPhotoChange(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       try {
         showToast('Сжимаю фото...');
-        pendingNewPhotoBase64 = await compressImage(file);
-        document.getElementById('newPhotoPreviewImg').src = pendingNewPhotoBase64;
-        document.getElementById('newPhotoPreviewBox').classList.remove('hidden');
+        pendingPhotoBase64 = await compressImage(file);
+        pendingPhotoRemoved = false;
+        document.getElementById('taskPhotoPreviewImg').src = pendingPhotoBase64;
+        document.getElementById('taskPhotoPreviewBox').classList.remove('hidden');
         document.getElementById('photoPickerBtn').classList.add('hidden');
       } catch (err) {
         showToast('Не удалось загрузить фото');
       }
     }
 
-    async function addTask() {
+    async function saveTask() {
       const part = document.getElementById('partInput').value.trim();
       if (!part) { showToast('Напиши название расходника'); return; }
 
       const note = document.getElementById('noteInput').value.trim();
-      const storeId = state.selectedStoreId;
-      const photoBase64 = pendingNewPhotoBase64;
+      const urgent = document.getElementById('urgentInput').checked;
+      const photoBase64 = pendingPhotoBase64;
+      const removePhoto = pendingPhotoRemoved;
 
       closeModal('taskModal');
-      clearNewTaskPhoto();
       haptic('medium');
 
-      const tempId = 'tmp_' + Date.now();
-      const store = findAnyStore(storeId);
-      state.openTasks.push({
-        id: tempId,
-        store_id: storeId,
-        store_name: store ? store.name : '',
-        part,
-        note,
-        status: 'open',
-        created_at: photoBase64 ? 'загружается фото...' : 'сохраняется...',
-        photo_url: photoBase64 || ''
-      });
-      state.storeTab = 'open';
-      renderAll();
-      showToast(photoBase64 ? 'Сохраняю и загружаю фото...' : 'Добавлено в список');
+      if (taskModalMode === 'edit' && editingTaskId) {
+        const taskId = editingTaskId;
+        const task = state.openTasks.find(t => t.id === taskId);
+        if (task) {
+          task.part = part;
+          task.note = note;
+          task.urgent = urgent;
+          if (photoBase64) task.photo_url = photoBase64;
+          else if (removePhoto) task.photo_url = '';
+          saveCache();
+          renderAll();
+        }
+        showToast(photoBase64 ? 'Сохраняю и загружаю фото...' : 'Заявка обновлена');
 
-      await enqueueAction({
-        action: 'addTask',
-        store_id: storeId,
-        part,
-        note,
-        photo_base64: photoBase64
+        await enqueueAction({
+          action: 'editTask',
+          task_id: taskId,
+          part,
+          note,
+          urgent,
+          photo_base64: photoBase64,
+          remove_photo: removePhoto
+        });
+      } else {
+        const storeId = state.selectedStoreId;
+        const tempId = 'tmp_' + Date.now();
+        const store = findAnyStore(storeId);
+        state.openTasks.push({
+          id: tempId,
+          store_id: storeId,
+          store_name: store ? store.name : '',
+          part,
+          note,
+          urgent,
+          status: 'open',
+          created_at: photoBase64 ? 'загружается фото...' : 'сохраняется...',
+          photo_url: photoBase64 || ''
+        });
+        state.storeTab = 'open';
+        renderAll();
+        showToast(photoBase64 ? 'Сохраняю и загружаю фото...' : 'Добавлено в список');
+
+        await enqueueAction({
+          action: 'addTask',
+          store_id: storeId,
+          part,
+          note,
+          urgent,
+          photo_base64: photoBase64
+        });
+      }
+
+      pendingPhotoBase64 = '';
+      pendingPhotoRemoved = false;
+      editingTaskId = null;
+    }
+
+    function deleteCurrentTask() {
+      if (!editingTaskId) return;
+      const taskId = editingTaskId;
+      const msg = 'Удалить эту заявку? Она не попадёт в архив.';
+
+      confirmDialog(msg, async () => {
+        haptic('heavy');
+        closeModal('taskModal');
+        editingTaskId = null;
+        state.openTasks = state.openTasks.filter(t => t.id !== taskId);
+        saveCache();
+        syncSmartFilter();
+        renderAll();
+        showToast('Заявка удалена');
+        await enqueueAction({ action: 'deleteTask', task_id: taskId });
       });
     }
 
@@ -1526,6 +1796,7 @@
       pendingCompleteIds.add(taskId);
       haptic('medium');
       showToast('Замена перенесена в архив');
+      syncSmartFilter();
       renderAll();
 
       try {
@@ -1721,7 +1992,6 @@
       }
     });
 
-    // Поддержка колёсика и перетаскивания мышью на компьютере
     lbStage.addEventListener('wheel', e => {
       if (!lbOverlay.classList.contains('open')) return;
       e.preventDefault();
