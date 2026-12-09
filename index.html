@@ -143,15 +143,32 @@
 
     .store-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
     }
 
-    .store-header:active { opacity: 0.72; }
+    .store-info { min-width: 0; }
+    .store-title { font-weight: 650; font-size: 16px; margin-bottom: 2px; word-break: break-word; }
+    .store-sub { color: var(--hint); font-size: 13px; word-break: break-word; }
 
-    .store-title { font-weight: 650; font-size: 16px; margin-bottom: 2px; }
-    .store-sub { color: var(--hint); font-size: 13px; }
+    .btn-map {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-map:active { opacity: 0.72; transform: scale(0.97); }
+    .btn-map svg { width: 14px; height: 14px; flex-shrink: 0; }
 
     .store-tasks {
       margin-top: 12px;
@@ -359,6 +376,10 @@
     <div class="card">
       <div class="store-title" id="detailName"></div>
       <div class="store-sub" id="detailSub"></div>
+      <button type="button" class="btn-map hidden" id="detailMapBtn" onclick="openYandexMaps(state.selectedStoreId, event)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        Открыть в Яндекс Картах
+      </button>
     </div>
 
     <div class="section-title">Добавить расходник на замену</div>
@@ -392,6 +413,8 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
+
+    const PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 
     const tg = window.Telegram ? window.Telegram.WebApp : null;
 
@@ -443,6 +466,24 @@
       el.style.display = 'block';
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => el.style.display = 'none', 2200);
+    }
+
+    function openYandexMaps(storeId, e) {
+      if (e) e.stopPropagation();
+      const store = state.stores.find(s => s.id === storeId);
+      const addr = (store?.address || '').trim();
+      if (!addr) return;
+
+      haptic('light');
+      const url = /^https?:\/\//i.test(addr)
+        ? addr
+        : `https://yandex.ru/maps/?text=${encodeURIComponent(addr)}`;
+
+      if (tg && typeof tg.openLink === 'function') {
+        tg.openLink(url);
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
     }
 
     function getVisibleOpenTasks() {
@@ -542,9 +583,14 @@
 
       container.innerHTML = list.map(s => {
         const tasks = tasksByStore[s.id] || [];
+        const hasAddress = Boolean((s.address || '').trim());
         const badge = tasks.length
           ? `<span class="badge badge-need">${tasks.length}</span>`
           : `<span class="badge badge-ok">Ок</span>`;
+
+        const mapBtnHtml = hasAddress
+          ? `<button type="button" class="btn-map" onclick="openYandexMaps('${s.id}', event)">${PIN_ICON} Яндекс Карты</button>`
+          : '';
 
         const tasksHtml = tasks.length
           ? `<div class="store-tasks" onclick="event.stopPropagation()">
@@ -554,7 +600,7 @@
                     <div class="inline-task-name">${esc(t.part)}</div>
                     ${t.note ? `<div class="inline-task-note">${esc(t.note)}</div>` : ''}
                   </div>
-                  <button class="btn-sm btn-done" onclick="completeTask('${t.id}', event)">✓ Заменено</button>
+                  <button type="button" class="btn-sm btn-done" onclick="completeTask('${t.id}', event)">✓ Заменено</button>
                 </div>
               `).join('')}
             </div>`
@@ -563,9 +609,10 @@
         return `
           <div class="card store-card" onclick="openStoreDetail('${s.id}')">
             <div class="store-header">
-              <div>
+              <div class="store-info">
                 <div class="store-title">${esc(s.name)}</div>
-                ${s.address ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
+                ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
+                ${mapBtnHtml}
               </div>
               ${badge}
             </div>
@@ -602,12 +649,17 @@
 
       document.getElementById('detailName').textContent = store.name;
       const subEl = document.getElementById('detailSub');
-      if (store.address) {
+      const mapBtn = document.getElementById('detailMapBtn');
+      const hasAddress = Boolean((store.address || '').trim());
+
+      if (hasAddress) {
         subEl.textContent = store.address;
         subEl.classList.remove('hidden');
+        mapBtn.classList.remove('hidden');
       } else {
         subEl.textContent = '';
         subEl.classList.add('hidden');
+        mapBtn.classList.add('hidden');
       }
 
       const tasks = getVisibleOpenTasks().filter(t => t.store_id === store.id);
@@ -625,7 +677,7 @@
             ${t.note ? `<div class="task-meta">${esc(t.note)}</div>` : ''}
             <div class="task-meta">Добавлено: ${esc(t.created_at)}</div>
           </div>
-          <button class="btn-sm btn-done" onclick="completeTask('${t.id}', event)">✓ Заменено</button>
+          <button type="button" class="btn-sm btn-done" onclick="completeTask('${t.id}', event)">✓ Заменено</button>
         </div>
       `).join('');
     }
@@ -645,7 +697,7 @@
             ${t.note ? `<div class="task-meta">${esc(t.note)}</div>` : ''}
             <div class="task-meta">${esc(t.replaced_at)}</div>
           </div>
-          <button class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>
+          <button type="button" class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>
         </div>
       `).join('');
     }
