@@ -139,24 +139,43 @@
       box-shadow: var(--shadow);
     }
 
-    .store-card {
-      cursor: pointer;
+    .store-card { cursor: pointer; }
+
+    .store-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
 
-    .store-card:active { opacity: 0.78; }
+    .store-header:active { opacity: 0.72; }
 
     .store-title { font-weight: 650; font-size: 16px; margin-bottom: 2px; }
     .store-sub { color: var(--hint); font-size: 13px; }
-    .store-preview {
-      margin-top: 6px;
-      font-size: 13px;
-      color: var(--accent);
-      font-weight: 500;
+
+    .store-tasks {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: default;
     }
+
+    .inline-task {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      border-radius: 10px;
+    }
+
+    .inline-task-info { min-width: 0; }
+    .inline-task-name { font-weight: 500; font-size: 14px; word-break: break-word; }
+    .inline-task-note { font-size: 12px; color: var(--hint); margin-top: 2px; word-break: break-word; }
 
     .badge {
       flex-shrink: 0;
@@ -233,7 +252,10 @@
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
+
+    .btn-sm:active { transform: scale(0.96); }
 
     .btn-done { background: var(--accent-soft); color: var(--accent); }
     .btn-ghost { background: var(--slate-soft); color: var(--slate); }
@@ -402,6 +424,8 @@
       selectedStoreId: null
     };
 
+    const pendingCompleteIds = new Set();
+
     function haptic(type = 'light') {
       try { tg?.HapticFeedback?.impactOccurred(type); } catch (_) {}
     }
@@ -421,6 +445,10 @@
       window._toastTimer = setTimeout(() => el.style.display = 'none', 2200);
     }
 
+    function getVisibleOpenTasks() {
+      return state.openTasks.filter(t => !pendingCompleteIds.has(t.id));
+    }
+
     async function loadData() {
       document.getElementById('storesList').innerHTML = '<div class="empty">Загрузка...</div>';
       try {
@@ -438,20 +466,25 @@
     }
 
     async function postAction(payload) {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (data.ok) {
-        state.stores = data.stores || [];
-        state.openTasks = data.openTasks || [];
-        state.archive = data.archive || [];
-        renderAll();
-      } else {
-        showToast('Ошибка: ' + (data.error || 'неизвестно'));
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          state.stores = data.stores || [];
+          state.openTasks = data.openTasks || [];
+          state.archive = data.archive || [];
+          renderAll();
+        } else {
+          showToast('Ошибка: ' + (data.error || 'неизвестно'));
+        }
+        return data;
+      } catch (e) {
+        showToast('Ошибка сети');
+        return { ok: false };
       }
-      return data;
     }
 
     function renderAll() {
@@ -481,7 +514,7 @@
     function renderStores() {
       const query = document.getElementById('searchInput').value.trim().toLowerCase();
       const tasksByStore = {};
-      state.openTasks.forEach(t => {
+      getVisibleOpenTasks().forEach(t => {
         if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
         tasksByStore[t.store_id].push(t);
       });
@@ -509,21 +542,34 @@
 
       container.innerHTML = list.map(s => {
         const tasks = tasksByStore[s.id] || [];
-        const preview = tasks.length
-          ? `<div class="store-preview">${tasks.map(t => esc(t.part)).join(', ')}</div>`
-          : '';
         const badge = tasks.length
           ? `<span class="badge badge-need">${tasks.length}</span>`
           : `<span class="badge badge-ok">Ок</span>`;
 
+        const tasksHtml = tasks.length
+          ? `<div class="store-tasks" onclick="event.stopPropagation()">
+              ${tasks.map(t => `
+                <div class="inline-task">
+                  <div class="inline-task-info">
+                    <div class="inline-task-name">${esc(t.part)}</div>
+                    ${t.note ? `<div class="inline-task-note">${esc(t.note)}</div>` : ''}
+                  </div>
+                  <button class="btn-sm btn-done" onclick="completeTask('${t.id}', event)">✓ Заменено</button>
+                </div>
+              `).join('')}
+            </div>`
+          : '';
+
         return `
           <div class="card store-card" onclick="openStoreDetail('${s.id}')">
-            <div>
-              <div class="store-title">${esc(s.name)}</div>
-              ${s.address ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
-              ${preview}
+            <div class="store-header">
+              <div>
+                <div class="store-title">${esc(s.name)}</div>
+                ${s.address ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
+              </div>
+              ${badge}
             </div>
-            ${badge}
+            ${tasksHtml}
           </div>
         `;
       }).join('');
@@ -564,7 +610,7 @@
         subEl.classList.add('hidden');
       }
 
-      const tasks = state.openTasks.filter(t => t.store_id === store.id);
+      const tasks = getVisibleOpenTasks().filter(t => t.store_id === store.id);
       const box = document.getElementById('detailTasks');
 
       if (!tasks.length) {
@@ -579,7 +625,7 @@
             ${t.note ? `<div class="task-meta">${esc(t.note)}</div>` : ''}
             <div class="task-meta">Добавлено: ${esc(t.created_at)}</div>
           </div>
-          <button class="btn-sm btn-done" onclick="completeTask('${t.id}')">✓ Заменено</button>
+          <button class="btn-sm btn-done" onclick="completeTask('${t.id}', event)">✓ Заменено</button>
         </div>
       `).join('');
     }
@@ -666,10 +712,21 @@
       showToast('Добавлено в список');
     }
 
-    async function completeTask(taskId) {
+    async function completeTask(taskId, e) {
+      if (e) e.stopPropagation();
+      if (pendingCompleteIds.has(taskId)) return;
+
+      pendingCompleteIds.add(taskId);
       haptic('medium');
       showToast('Перенесено в архив');
-      await postAction({ action: 'completeTask', task_id: taskId });
+      renderAll();
+
+      try {
+        await postAction({ action: 'completeTask', task_id: taskId });
+      } finally {
+        pendingCompleteIds.delete(taskId);
+        renderAll();
+      }
     }
 
     async function restoreTask(taskId) {
