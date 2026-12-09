@@ -178,6 +178,24 @@
     .store-title { font-weight: 650; font-size: 16px; margin-bottom: 2px; word-break: break-word; }
     .store-sub { color: var(--hint); font-size: 13px; word-break: break-word; }
 
+    .btn-map {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-map:active { opacity: 0.72; transform: scale(0.97); }
+    .btn-map svg { width: 14px; height: 14px; flex-shrink: 0; }
+
     .store-preview {
       margin-top: 8px;
       display: flex;
@@ -842,9 +860,15 @@
       if (!addr) return;
 
       haptic('light');
-      const url = /^https?:\/\//i.test(addr)
-        ? addr
-        : `https://yandex.ru/maps/?text=${encodeURIComponent(addr)}`;
+      let url;
+      if (/^https?:\/\//i.test(addr)) {
+        url = addr;
+      } else if (/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(addr)) {
+        const coords = addr.replace(/\s+/g, '');
+        url = `https://yandex.ru/maps/?rtext=~${encodeURIComponent(coords)}&rtt=auto`;
+      } else {
+        url = `https://yandex.ru/maps/?text=${encodeURIComponent(addr)}`;
+      }
 
       if (tg && typeof tg.openLink === 'function') {
         tg.openLink(url);
@@ -974,12 +998,17 @@
           ? `<div class="store-preview">${tasks.map(t => `<span class="part-tag">${esc(t.part)}${t.photo_url ? ' 📷' : ''}</span>`).join('')}</div>`
           : '';
 
+        const mapBtnHtml = hasAddress
+          ? `<button type="button" class="btn-map" onclick="openYandexMaps('${s.id}', event)">${PIN_ICON} Яндекс Карты</button>`
+          : '';
+
         return `
           <div class="card store-card" onclick="openStoreDetail('${s.id}')">
             <div class="store-info">
               <div class="store-title">${esc(s.name)}</div>
               ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
               ${previewHtml}
+              ${mapBtnHtml}
             </div>
             ${badge}
           </div>
@@ -1064,11 +1093,9 @@
         subEl.classList.remove('hidden');
       }
 
-      // Кнопка Яндекс Карт в шапке показывается, если открыт архив или нет активных замен
       const showHeaderMap = hasAddress && (state.storeTab === 'archive' || openTasks.length === 0);
       document.getElementById('detailHeaderMapWrap').classList.toggle('hidden', !showHeaderMap);
 
-      // Внутренние вкладки магазина
       document.getElementById('storeTabOpen').textContent = `Замены (${openTasks.length})`;
       document.getElementById('storeTabArchive').textContent = `Архив замен (${storeArchive.length})`;
       document.getElementById('storeTabOpen').classList.toggle('active', state.storeTab === 'open');
@@ -1077,7 +1104,6 @@
       document.getElementById('storeArchiveView').classList.toggle('hidden', state.storeTab !== 'archive');
       document.getElementById('openAddTaskBtn').classList.toggle('hidden', archived);
 
-      // Список активных замен
       const tasksBox = document.getElementById('detailTasks');
       if (!openTasks.length) {
         tasksBox.innerHTML = '<div class="empty">По этому магазину замен не требуется</div>';
@@ -1110,7 +1136,6 @@
         }).join('');
       }
 
-      // Архив замен внутри этого магазина
       const archiveBox = document.getElementById('detailArchive');
       if (!storeArchive.length) {
         archiveBox.innerHTML = '<div class="empty">История замен этого магазина пока пуста</div>';
@@ -1129,7 +1154,6 @@
         `).join('');
       }
 
-      // Нижние действия с магазином
       const footer = document.getElementById('detailFooterActions');
       if (archived) {
         footer.innerHTML = `
