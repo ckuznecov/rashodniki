@@ -45,7 +45,7 @@
 
     body {
       margin: 0;
-      padding: 0 0 88px;
+      padding: 0 0 92px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg-sec);
       color: var(--text);
@@ -105,7 +105,6 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: 0.15s;
     }
 
     .refresh-btn:active { opacity: 0.7; transform: scale(0.94); }
@@ -165,60 +164,38 @@
       box-shadow: var(--shadow);
     }
 
-    .store-card { cursor: pointer; }
-
-    .store-header {
+    .store-card {
+      cursor: pointer;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
     }
 
-    .store-info { min-width: 0; }
+    .store-card:active { opacity: 0.78; }
+
+    .store-info { min-width: 0; flex: 1; }
     .store-title { font-weight: 650; font-size: 16px; margin-bottom: 2px; word-break: break-word; }
     .store-sub { color: var(--hint); font-size: 13px; word-break: break-word; }
 
-    .btn-map {
+    .store-preview {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .part-tag {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      margin-top: 8px;
-      padding: 6px 10px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--accent);
+      gap: 4px;
       font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
+      font-weight: 500;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 9px;
+      border-radius: 8px;
     }
-
-    .btn-map:active { opacity: 0.72; transform: scale(0.97); }
-    .btn-map svg { width: 14px; height: 14px; flex-shrink: 0; }
-
-    .store-tasks {
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      cursor: default;
-    }
-
-    .inline-task {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 10px;
-      background: var(--surface-alt);
-      border-radius: 10px;
-    }
-
-    .inline-task-info { min-width: 0; }
-    .inline-task-name { font-weight: 500; font-size: 14px; word-break: break-word; }
-    .inline-task-note { font-size: 12px; color: var(--hint); margin-top: 2px; word-break: break-word; }
 
     .badge {
       flex-shrink: 0;
@@ -230,6 +207,209 @@
 
     .badge-need { background: var(--accent-soft); color: var(--accent); }
     .badge-ok { background: var(--slate-soft); color: var(--hint); }
+
+    /* Шапка карточки магазина */
+    .detail-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--slate);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active { opacity: 0.7; }
+    .icon-btn svg { width: 17px; height: 17px; }
+
+    .inner-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 12px;
+      gap: 4px;
+      margin: 12px 0;
+    }
+
+    .archived-banner {
+      background: var(--slate-soft);
+      color: var(--slate);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    /* Карточка замены внутри магазина */
+    .task-card-title { font-weight: 650; font-size: 16px; word-break: break-word; }
+    .task-card-note { font-size: 13.5px; color: var(--text); opacity: 0.85; margin-top: 3px; word-break: break-word; }
+    .task-card-date { font-size: 12px; color: var(--hint); margin-top: 4px; }
+
+    .task-photo-wrap {
+      margin-top: 12px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+    }
+
+    .task-photo {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-map-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--accent);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-map-action:active { opacity: 0.75; }
+    .btn-map-action svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .btn-confirm {
+      flex: 1;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-confirm:active { opacity: 0.86; }
+
+    .btn-add-photo-inline {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--hint);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-add-photo-inline:active { opacity: 0.7; }
+
+    /* Фото в модалке добавления */
+    .photo-picker-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px;
+      border-radius: 11px;
+      border: 1.5px dashed var(--border);
+      background: var(--surface-alt);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .photo-preview-box {
+      position: relative;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .photo-preview-box img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-remove-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Архив замен внутри магазина */
+    .archive-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .archive-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      cursor: zoom-in;
+    }
+
+    .archive-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
 
     .fab {
       position: fixed;
@@ -248,15 +428,6 @@
     }
 
     .fab:active { transform: scale(0.97); }
-
-    .section-title {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--hint);
-      margin: 18px 0 8px;
-    }
 
     .input {
       width: 100%;
@@ -287,6 +458,21 @@
     .btn:active { opacity: 0.88; }
     .btn:disabled { opacity: 0.6; }
 
+    .btn-outline {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--accent);
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn-outline:active { opacity: 0.78; }
+
     .btn-sm {
       border: none;
       padding: 8px 12px;
@@ -298,40 +484,25 @@
       flex-shrink: 0;
     }
 
-    .btn-sm:active { transform: scale(0.96); }
-
-    .btn-done { background: var(--accent-soft); color: var(--accent); }
     .btn-ghost { background: var(--slate-soft); color: var(--slate); }
     .btn-danger { background: var(--danger-soft); color: var(--danger); }
-
-    .task-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .task-name { font-weight: 600; font-size: 15px; }
-    .task-meta { font-size: 12px; color: var(--hint); margin-top: 2px; }
-
-    .archive-badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 2px 8px;
-      border-radius: 6px;
-      margin-bottom: 4px;
-    }
 
     .empty {
       text-align: center;
       color: var(--hint);
-      padding: 36px 16px;
+      padding: 32px 16px;
       font-size: 14px;
     }
 
+    .footer-actions {
+      margin-top: 22px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Модальные окна */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -349,9 +520,46 @@
       border-top: 1px solid var(--border);
       border-radius: 20px 20px 0 0;
       padding: 18px 16px 28px;
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
     .modal h3 { margin: 0 0 14px; font-size: 17px; }
+
+    /* Просмотр фото на весь экран */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 22, 0.94);
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 88vh;
+      border-radius: 10px;
+      object-fit: contain;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
 
     .toast {
       position: fixed;
@@ -374,6 +582,7 @@
 </head>
 <body>
 
+  <!-- Верхняя панель -->
   <div class="topbar" id="mainTopbar">
     <div class="tabs">
       <button class="tab-btn active" id="tabStores" onclick="switchTab('stores')">Магазины</button>
@@ -387,7 +596,7 @@
     </button>
   </div>
 
-  <!-- Список магазинов -->
+  <!-- Вкладка 1: Активные магазины -->
   <div class="container" id="viewStores">
     <input class="search" id="searchInput" type="text" placeholder="Поиск магазина или адреса..." oninput="renderStores()" />
     <div class="controls">
@@ -397,54 +606,103 @@
     <div id="storesList"></div>
   </div>
 
-  <!-- Архив замен -->
+  <!-- Вкладка 2: Архив магазинов -->
   <div class="container hidden" id="viewArchive">
-    <div id="archiveList"></div>
+    <div id="archivedStoresList"></div>
   </div>
 
   <!-- Карточка конкретного магазина -->
   <div class="container hidden" id="viewStoreDetail">
+    <div id="detailArchivedBanner" class="archived-banner hidden">Магазин находится в архиве</div>
+
     <div class="card">
-      <div class="store-title" id="detailName"></div>
-      <div class="store-sub" id="detailSub"></div>
-      <button type="button" class="btn-map hidden" id="detailMapBtn" onclick="openYandexMaps(state.selectedStoreId, event)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-        Открыть в Яндекс Картах
-      </button>
+      <div class="detail-header-row">
+        <div class="store-info">
+          <div class="store-title" id="detailName"></div>
+          <div class="store-sub" id="detailSub"></div>
+        </div>
+        <button type="button" class="icon-btn" id="editStoreBtn" onclick="openEditStoreModal()" title="Редактировать">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+        </button>
+      </div>
+      <div id="detailHeaderMapWrap" class="hidden" style="margin-top: 10px;">
+        <button type="button" class="btn-map-action" style="width: 100%;" onclick="openYandexMaps(state.selectedStoreId, event)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Открыть в Яндекс Картах
+        </button>
+      </div>
     </div>
 
-    <div class="section-title">Добавить расходник на замену</div>
-    <div class="card">
-      <input class="input" id="partInput" type="text" placeholder="Какой расходник нужно заменить?" />
-      <input class="input" id="noteInput" type="text" placeholder="Комментарий (необязательно)" />
-      <button class="btn" id="addPartBtn" onclick="addTask()">Добавить в список замен</button>
+    <!-- Вкладки внутри магазина: Замены / Архив замен -->
+    <div class="inner-tabs">
+      <button class="tab-btn active" id="storeTabOpen" onclick="switchStoreTab('open')">Замены (0)</button>
+      <button class="tab-btn" id="storeTabArchive" onclick="switchStoreTab('archive')">Архив замен (0)</button>
     </div>
 
-    <div class="section-title">Требуется заменить</div>
-    <div id="detailTasks"></div>
-
-    <div style="margin-top: 24px; text-align: center;">
-      <button class="btn-sm btn-danger" onclick="deleteCurrentStore()">Удалить магазин</button>
+    <!-- Активные замены магазина -->
+    <div id="storeOpenView">
+      <div id="detailTasks"></div>
+      <button type="button" class="btn-outline" id="openAddTaskBtn" onclick="openAddTaskModal()">+ Добавить расходник</button>
     </div>
+
+    <!-- Архив замен магазина -->
+    <div id="storeArchiveView" class="hidden">
+      <div id="detailArchive"></div>
+    </div>
+
+    <div class="footer-actions" id="detailFooterActions"></div>
   </div>
 
   <button class="fab" id="fabAddStore" onclick="openStoreModal()">+ Магазин</button>
 
-  <!-- Модалка: новый магазин -->
-  <div class="modal-bg" id="storeModal" onclick="closeStoreModal(event)">
+  <!-- Скрытый input для добавления фото к существующей замене -->
+  <input type="file" id="existingTaskPhotoInput" accept="image/*" class="hidden" onchange="handleExistingTaskPhotoChange(event)" />
+
+  <!-- Модалка: новый / редактирование магазина -->
+  <div class="modal-bg" id="storeModal" onclick="closeModal('storeModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
-      <h3>Новый магазин</h3>
-      <input class="input" id="newStoreName" type="text" placeholder="Название магазина *" />
-      <input class="input" id="newStoreAddr" type="text" placeholder="Адрес (необязательно)" />
-      <button class="btn" id="saveStoreBtn" onclick="createStore()">Сохранить магазин</button>
+      <h3 id="storeModalTitle">Новый магазин</h3>
+      <input class="input" id="storeNameInput" type="text" placeholder="Название магазина *" />
+      <input class="input" id="storeAddrInput" type="text" placeholder="Адрес (необязательно)" />
+      <button class="btn" id="saveStoreBtn" onclick="saveStore()">Сохранить</button>
     </div>
+  </div>
+
+  <!-- Модалка: добавить расходник + фото -->
+  <div class="modal-bg" id="taskModal" onclick="closeModal('taskModal', event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h3>Добавить расходник</h3>
+      <input class="input" id="partInput" type="text" placeholder="Какой расходник нужно заменить? *" />
+      <input class="input" id="noteInput" type="text" placeholder="Комментарий (необязательно)" />
+
+      <input type="file" id="newTaskPhotoInput" accept="image/*" class="hidden" onchange="handleNewTaskPhotoChange(event)" />
+      <button type="button" class="photo-picker-btn" id="photoPickerBtn" onclick="document.getElementById('newTaskPhotoInput').click()">
+        📷 Прикрепить фото расходника
+      </button>
+
+      <div class="photo-preview-box hidden" id="newPhotoPreviewBox">
+        <img id="newPhotoPreviewImg" src="" alt="Предпросмотр" />
+        <button type="button" class="photo-remove-btn" onclick="clearNewTaskPhoto()">×</button>
+      </div>
+
+      <button class="btn" id="addPartBtn" onclick="addTask()">Добавить в список замен</button>
+    </div>
+  </div>
+
+  <!-- Просмотр фото на весь экран -->
+  <div class="lightbox" id="photoLightbox" onclick="closeLightbox()">
+    <button type="button" class="lightbox-close" onclick="closeLightbox()">×</button>
+    <img id="lightboxImg" src="" referrerpolicy="no-referrer" alt="Фото расходника" onclick="event.stopPropagation()" />
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
-    const CACHE_KEY = 'insibot_rashodniki_cache_v1';
+    const CACHE_KEY = 'insibot_rashodniki_cache_v2';
 
     const PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 
@@ -467,21 +725,37 @@
       tg.ready();
       tg.expand();
       tg.onEvent('themeChanged', applyTheme);
-      tg.BackButton.onClick(() => closeStoreDetail());
+      tg.BackButton.onClick(() => {
+        if (document.getElementById('photoLightbox').classList.contains('open')) {
+          closeLightbox();
+        } else if (document.getElementById('taskModal').classList.contains('open')) {
+          closeModal('taskModal');
+        } else if (document.getElementById('storeModal').classList.contains('open')) {
+          closeModal('storeModal');
+        } else {
+          closeStoreDetail();
+        }
+      });
     }
 
     let state = {
       stores: [],
+      archivedStores: [],
       openTasks: [],
       archive: [],
       tab: 'stores',
       filter: 'need',
-      selectedStoreId: null
+      selectedStoreId: null,
+      storeTab: 'open'
     };
 
     let hasRenderedData = false;
     let actionQueue = Promise.resolve();
     let pendingActionsCount = 0;
+    let storeModalMode = 'add';
+    let pendingNewPhotoBase64 = '';
+    let photoUploadTargetTaskId = null;
+
     const pendingCompleteIds = new Set();
     const pendingRestoreIds = new Set();
 
@@ -501,7 +775,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.style.display = 'none', 2200);
+      window._toastTimer = setTimeout(() => el.style.display = 'none', 2400);
     }
 
     function setSyncing(isSyncing) {
@@ -518,6 +792,7 @@
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({
           stores: state.stores,
+          archivedStores: state.archivedStores,
           openTasks: state.openTasks,
           archive: state.archive
         }));
@@ -531,6 +806,7 @@
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.stores)) return false;
         state.stores = parsed.stores || [];
+        state.archivedStores = parsed.archivedStores || [];
         state.openTasks = parsed.openTasks || [];
         state.archive = parsed.archive || [];
         hasRenderedData = true;
@@ -543,6 +819,7 @@
 
     function applyServerData(data) {
       state.stores = data.stores || [];
+      state.archivedStores = data.archivedStores || [];
       state.openTasks = data.openTasks || [];
       state.archive = data.archive || [];
       hasRenderedData = true;
@@ -550,9 +827,17 @@
       renderAll();
     }
 
+    function findAnyStore(storeId) {
+      return state.stores.find(s => s.id === storeId) || state.archivedStores.find(s => s.id === storeId);
+    }
+
+    function isStoreArchived(storeId) {
+      return state.archivedStores.some(s => s.id === storeId);
+    }
+
     function openYandexMaps(storeId, e) {
       if (e) e.stopPropagation();
-      const store = state.stores.find(s => s.id === storeId);
+      const store = findAnyStore(storeId);
       const addr = (store?.address || '').trim();
       if (!addr) return;
 
@@ -609,7 +894,7 @@
           if (data.ok) {
             applyServerData(data);
           } else {
-            showToast('Ошибка: ' + (data.error || 'неизвестно'));
+            showToast(data.error || 'Ошибка сохранения');
           }
           return data;
         } catch (e) {
@@ -627,7 +912,7 @@
 
     function renderAll() {
       renderStores();
-      renderArchive();
+      renderArchivedStores();
       if (state.selectedStoreId) renderStoreDetail();
     }
 
@@ -685,35 +970,44 @@
           ? `<span class="badge badge-need">${tasks.length}</span>`
           : `<span class="badge badge-ok">Ок</span>`;
 
-        const mapBtnHtml = hasAddress
-          ? `<button type="button" class="btn-map" onclick="openYandexMaps('${s.id}', event)">${PIN_ICON} Яндекс Карты</button>`
-          : '';
-
-        const tasksHtml = tasks.length
-          ? `<div class="store-tasks" onclick="event.stopPropagation()">
-              ${tasks.map(t => `
-                <div class="inline-task">
-                  <div class="inline-task-info">
-                    <div class="inline-task-name">${esc(t.part)}</div>
-                    ${t.note ? `<div class="inline-task-note">${esc(t.note)}</div>` : ''}
-                  </div>
-                  <button type="button" class="btn-sm btn-done" onclick="completeTask('${t.id}', event)">✓ Заменено</button>
-                </div>
-              `).join('')}
-            </div>`
+        const previewHtml = tasks.length
+          ? `<div class="store-preview">${tasks.map(t => `<span class="part-tag">${esc(t.part)}${t.photo_url ? ' 📷' : ''}</span>`).join('')}</div>`
           : '';
 
         return `
           <div class="card store-card" onclick="openStoreDetail('${s.id}')">
-            <div class="store-header">
-              <div class="store-info">
-                <div class="store-title">${esc(s.name)}</div>
-                ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
-                ${mapBtnHtml}
-              </div>
-              ${badge}
+            <div class="store-info">
+              <div class="store-title">${esc(s.name)}</div>
+              ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
+              ${previewHtml}
             </div>
-            ${tasksHtml}
+            ${badge}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderArchivedStores() {
+      const box = document.getElementById('archivedStoresList');
+      if (!state.archivedStores.length) {
+        box.innerHTML = '<div class="empty">Архив магазинов пуст.<br>Заархивированные точки появятся здесь.</div>';
+        return;
+      }
+
+      box.innerHTML = state.archivedStores.map(s => {
+        const replacedCount = state.archive.filter(t => t.store_id === s.id).length;
+        const metaParts = [];
+        if (s.archived_at) metaParts.push(`В архиве с ${s.archived_at}`);
+        if (replacedCount) metaParts.push(`Замен в истории: ${replacedCount}`);
+
+        return `
+          <div class="card store-card" onclick="openStoreDetail('${s.id}')">
+            <div class="store-info">
+              <div class="store-title">${esc(s.name)}</div>
+              ${s.address ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
+              ${metaParts.length ? `<div class="task-card-date">${esc(metaParts.join(' • '))}</div>` : ''}
+            </div>
+            <button type="button" class="btn-sm btn-ghost" onclick="restoreStore('${s.id}', event)">Вернуть</button>
           </div>
         `;
       }).join('');
@@ -722,11 +1016,14 @@
     function openStoreDetail(storeId) {
       haptic('light');
       state.selectedStoreId = storeId;
+      state.storeTab = isStoreArchived(storeId) ? 'archive' : 'open';
+
       document.getElementById('mainTopbar').classList.add('hidden');
       document.getElementById('viewStores').classList.add('hidden');
       document.getElementById('viewArchive').classList.add('hidden');
       document.getElementById('fabAddStore').classList.add('hidden');
       document.getElementById('viewStoreDetail').classList.remove('hidden');
+
       tg?.BackButton?.show();
       renderStoreDetail();
       window.scrollTo(0, 0);
@@ -740,82 +1037,147 @@
       switchTab(state.tab);
     }
 
+    function switchStoreTab(tab) {
+      haptic('light');
+      state.storeTab = tab;
+      renderStoreDetail();
+    }
+
     function renderStoreDetail() {
-      const store = state.stores.find(s => s.id === state.selectedStoreId);
+      const store = findAnyStore(state.selectedStoreId);
       if (!store) { closeStoreDetail(); return; }
 
-      document.getElementById('detailName').textContent = store.name;
-      const subEl = document.getElementById('detailSub');
-      const mapBtn = document.getElementById('detailMapBtn');
+      const archived = isStoreArchived(store.id);
       const hasAddress = Boolean((store.address || '').trim());
+      const openTasks = getVisibleOpenTasks().filter(t => t.store_id === store.id);
+      const storeArchive = getVisibleArchive().filter(t => t.store_id === store.id);
 
+      document.getElementById('detailArchivedBanner').classList.toggle('hidden', !archived);
+      document.getElementById('detailName').textContent = store.name;
+
+      const subEl = document.getElementById('detailSub');
       if (hasAddress) {
         subEl.textContent = store.address;
         subEl.classList.remove('hidden');
-        mapBtn.classList.remove('hidden');
       } else {
-        subEl.textContent = '';
-        subEl.classList.add('hidden');
-        mapBtn.classList.add('hidden');
+        subEl.textContent = 'Адрес не указан';
+        subEl.classList.remove('hidden');
       }
 
-      const tasks = getVisibleOpenTasks().filter(t => t.store_id === store.id);
-      const box = document.getElementById('detailTasks');
+      // Кнопка Яндекс Карт в шапке показывается, если открыт архив или нет активных замен
+      const showHeaderMap = hasAddress && (state.storeTab === 'archive' || openTasks.length === 0);
+      document.getElementById('detailHeaderMapWrap').classList.toggle('hidden', !showHeaderMap);
 
-      if (!tasks.length) {
-        box.innerHTML = '<div class="empty">По этому магазину замен нет</div>';
-        return;
+      // Внутренние вкладки магазина
+      document.getElementById('storeTabOpen').textContent = `Замены (${openTasks.length})`;
+      document.getElementById('storeTabArchive').textContent = `Архив замен (${storeArchive.length})`;
+      document.getElementById('storeTabOpen').classList.toggle('active', state.storeTab === 'open');
+      document.getElementById('storeTabArchive').classList.toggle('active', state.storeTab === 'archive');
+      document.getElementById('storeOpenView').classList.toggle('hidden', state.storeTab !== 'open');
+      document.getElementById('storeArchiveView').classList.toggle('hidden', state.storeTab !== 'archive');
+      document.getElementById('openAddTaskBtn').classList.toggle('hidden', archived);
+
+      // Список активных замен
+      const tasksBox = document.getElementById('detailTasks');
+      if (!openTasks.length) {
+        tasksBox.innerHTML = '<div class="empty">По этому магазину замен не требуется</div>';
+      } else {
+        tasksBox.innerHTML = openTasks.map(t => {
+          const photoBlock = t.photo_url
+            ? `<div class="task-photo-wrap" onclick="openPhotoByTask('${t.id}')">
+                 <img class="task-photo" src="${esc(t.photo_url)}" referrerpolicy="no-referrer" alt="${esc(t.part)}" loading="lazy" />
+               </div>`
+            : (!archived && !String(t.id).startsWith('tmp_')
+                ? `<button type="button" class="btn-add-photo-inline" onclick="triggerExistingTaskPhoto('${t.id}')">📷 Добавить фото</button>`
+                : '');
+
+          const mapBtn = hasAddress
+            ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${PIN_ICON} Яндекс Карты</button>`
+            : '';
+
+          return `
+            <div class="card">
+              <div class="task-card-title">${esc(t.part)}</div>
+              ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
+              <div class="task-card-date">Добавлено: ${esc(t.created_at)}</div>
+              ${photoBlock}
+              <div class="task-actions">
+                ${mapBtn}
+                <button type="button" class="btn-confirm" onclick="completeTask('${t.id}')">✓ Подтвердить замену</button>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
-      box.innerHTML = tasks.map(t => `
-        <div class="card task-row">
-          <div>
-            <div class="task-name">${esc(t.part)}</div>
-            ${t.note ? `<div class="task-meta">${esc(t.note)}</div>` : ''}
-            <div class="task-meta">Добавлено: ${esc(t.created_at)}</div>
+      // Архив замен внутри этого магазина
+      const archiveBox = document.getElementById('detailArchive');
+      if (!storeArchive.length) {
+        archiveBox.innerHTML = '<div class="empty">История замен этого магазина пока пуста</div>';
+      } else {
+        archiveBox.innerHTML = storeArchive.map(t => `
+          <div class="card archive-row">
+            ${t.photo_url ? `<img class="archive-thumb" src="${esc(t.photo_url)}" referrerpolicy="no-referrer" alt="Фото" onclick="openPhotoByTask('${t.id}')" />` : ''}
+            <div class="store-info">
+              <span class="archive-badge">Заменено</span>
+              <div class="task-card-title" style="font-size: 15px;">${esc(t.part)}</div>
+              ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
+              <div class="task-card-date">${esc(t.replaced_at)}</div>
+            </div>
+            ${!archived ? `<button type="button" class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>` : ''}
           </div>
-          <button type="button" class="btn-sm btn-done" onclick="completeTask('${t.id}', event)">✓ Заменено</button>
-        </div>
-      `).join('');
+        `).join('');
+      }
+
+      // Нижние действия с магазином
+      const footer = document.getElementById('detailFooterActions');
+      if (archived) {
+        footer.innerHTML = `
+          <button type="button" class="btn-sm btn-ghost" onclick="restoreStore('${store.id}')">Восстановить магазин</button>
+          <button type="button" class="btn-sm btn-danger" onclick="deleteStorePermanently('${store.id}')">Удалить навсегда</button>
+        `;
+      } else {
+        footer.innerHTML = `
+          <button type="button" class="btn-sm btn-ghost" onclick="archiveCurrentStore()">В архив магазинов</button>
+        `;
+      }
     }
 
-    function renderArchive() {
-      const box = document.getElementById('archiveList');
-      const list = getVisibleArchive();
-      if (!list.length) {
-        box.innerHTML = '<div class="empty">Архив пуст — выполненные замены появятся здесь</div>';
-        return;
-      }
-
-      box.innerHTML = list.map(t => `
-        <div class="card task-row">
-          <div>
-            <span class="archive-badge">Заменено</span>
-            <div class="task-name">${esc(t.store_name)} — ${esc(t.part)}</div>
-            ${t.note ? `<div class="task-meta">${esc(t.note)}</div>` : ''}
-            <div class="task-meta">${esc(t.replaced_at)}</div>
-          </div>
-          <button type="button" class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>
-        </div>
-      `).join('');
-    }
+    // === МОДАЛКИ МАГАЗИНА ===
 
     function openStoreModal() {
       haptic('light');
-      document.getElementById('newStoreName').value = '';
-      document.getElementById('newStoreAddr').value = '';
+      storeModalMode = 'add';
+      document.getElementById('storeModalTitle').textContent = 'Новый магазин';
+      document.getElementById('saveStoreBtn').textContent = 'Сохранить магазин';
+      document.getElementById('storeNameInput').value = '';
+      document.getElementById('storeAddrInput').value = '';
       document.getElementById('storeModal').classList.add('open');
-      setTimeout(() => document.getElementById('newStoreName').focus(), 100);
+      setTimeout(() => document.getElementById('storeNameInput').focus(), 100);
     }
 
-    function closeStoreModal(e) {
-      if (!e || e.target.id === 'storeModal') {
-        document.getElementById('storeModal').classList.remove('open');
+    function openEditStoreModal() {
+      const store = findAnyStore(state.selectedStoreId);
+      if (!store) return;
+      haptic('light');
+      storeModalMode = 'edit';
+      document.getElementById('storeModalTitle').textContent = 'Редактировать магазин';
+      document.getElementById('saveStoreBtn').textContent = 'Сохранить изменения';
+      document.getElementById('storeNameInput').value = store.name || '';
+      document.getElementById('storeAddrInput').value = store.address || '';
+      document.getElementById('storeModal').classList.add('open');
+      setTimeout(() => document.getElementById('storeNameInput').focus(), 100);
+    }
+
+    function closeModal(modalId, e) {
+      if (!e || e.target.id === modalId) {
+        document.getElementById(modalId).classList.remove('open');
       }
     }
 
-    async function createStore() {
-      const name = document.getElementById('newStoreName').value.trim();
+    async function saveStore() {
+      const name = document.getElementById('storeNameInput').value.trim();
+      const address = document.getElementById('storeAddrInput').value.trim();
       if (!name) { showToast('Введи название магазина'); return; }
 
       const btn = document.getElementById('saveStoreBtn');
@@ -823,19 +1185,152 @@
       btn.textContent = 'Сохраняю...';
       haptic('medium');
 
-      const res = await enqueueAction({
-        action: 'addStore',
-        name,
-        address: document.getElementById('newStoreAddr').value.trim()
+      if (storeModalMode === 'edit') {
+        const id = state.selectedStoreId;
+        const target = findAnyStore(id);
+        if (target) {
+          target.name = name;
+          target.address = address;
+          saveCache();
+          renderAll();
+        }
+        closeModal('storeModal');
+        btn.disabled = false;
+        showToast('Изменения сохранены');
+        await enqueueAction({ action: 'editStore', store_id: id, name, address });
+      } else {
+        const res = await enqueueAction({ action: 'addStore', name, address });
+        btn.disabled = false;
+        closeModal('storeModal');
+        if (res.ok && res.id) {
+          showToast('Магазин добавлен');
+          openStoreDetail(res.id);
+        }
+      }
+    }
+
+    function archiveCurrentStore() {
+      const store = findAnyStore(state.selectedStoreId);
+      if (!store) return;
+      const msg = `Перенести «${store.name}» в архив магазинов? Его история замен сохранится.`;
+
+      const run = async () => {
+        haptic('medium');
+        const id = store.id;
+        state.stores = state.stores.filter(s => s.id !== id);
+        state.archivedStores.unshift({ ...store, status: 'archived', archived_at: 'только что' });
+        saveCache();
+        closeStoreDetail();
+        showToast('Магазин перенесён в архив');
+        await enqueueAction({ action: 'archiveStore', store_id: id });
+      };
+
+      confirmDialog(msg, run);
+    }
+
+    async function restoreStore(storeId, e) {
+      if (e) e.stopPropagation();
+      const store = state.archivedStores.find(s => s.id === storeId);
+      if (!store) return;
+
+      haptic('medium');
+      state.archivedStores = state.archivedStores.filter(s => s.id !== storeId);
+      state.stores.push({ ...store, status: 'active', archived_at: '' });
+      saveCache();
+      if (state.selectedStoreId === storeId) {
+        state.storeTab = 'open';
+      }
+      renderAll();
+      showToast('Магазин восстановлен');
+      await enqueueAction({ action: 'restoreStore', store_id: storeId });
+    }
+
+    function deleteStorePermanently(storeId) {
+      const msg = 'Удалить этот магазин навсегда?';
+      const run = async () => {
+        haptic('heavy');
+        closeStoreDetail();
+        state.archivedStores = state.archivedStores.filter(s => s.id !== storeId);
+        state.openTasks = state.openTasks.filter(t => t.store_id !== storeId);
+        saveCache();
+        renderAll();
+        showToast('Магазин удалён');
+        await enqueueAction({ action: 'deleteStore', store_id: storeId });
+      };
+      confirmDialog(msg, run);
+    }
+
+    function confirmDialog(msg, onConfirm) {
+      if (tg && typeof tg.showConfirm === 'function') {
+        tg.showConfirm(msg, ok => { if (ok) onConfirm(); });
+      } else if (confirm(msg)) {
+        onConfirm();
+      }
+    }
+
+    // === РАБОТА С ФОТО И ЗАМЕНАМИ ===
+
+    function compressImage(file, maxSize = 1000, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSize || h > maxSize) {
+            if (w >= h) {
+              h = Math.round(h * (maxSize / w));
+              w = maxSize;
+            } else {
+              w = Math.round(w * (maxSize / h));
+              h = maxSize;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Не удалось обработать фото'));
+        };
+        img.src = url;
       });
+    }
 
-      btn.disabled = false;
-      btn.textContent = 'Сохранить магазин';
-      closeStoreModal();
+    function openAddTaskModal() {
+      haptic('light');
+      document.getElementById('partInput').value = '';
+      document.getElementById('noteInput').value = '';
+      clearNewTaskPhoto();
+      document.getElementById('taskModal').classList.add('open');
+      setTimeout(() => document.getElementById('partInput').focus(), 100);
+    }
 
-      if (res.ok && res.id) {
-        showToast('Магазин добавлен');
-        openStoreDetail(res.id);
+    function clearNewTaskPhoto() {
+      pendingNewPhotoBase64 = '';
+      document.getElementById('newTaskPhotoInput').value = '';
+      document.getElementById('newPhotoPreviewBox').classList.add('hidden');
+      document.getElementById('photoPickerBtn').classList.remove('hidden');
+    }
+
+    async function handleNewTaskPhotoChange(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        showToast('Сжимаю фото...');
+        pendingNewPhotoBase64 = await compressImage(file);
+        document.getElementById('newPhotoPreviewImg').src = pendingNewPhotoBase64;
+        document.getElementById('newPhotoPreviewBox').classList.remove('hidden');
+        document.getElementById('photoPickerBtn').classList.add('hidden');
+      } catch (err) {
+        showToast('Не удалось загрузить фото');
       }
     }
 
@@ -845,13 +1340,14 @@
 
       const note = document.getElementById('noteInput').value.trim();
       const storeId = state.selectedStoreId;
+      const photoBase64 = pendingNewPhotoBase64;
 
-      document.getElementById('partInput').value = '';
-      document.getElementById('noteInput').value = '';
+      closeModal('taskModal');
+      clearNewTaskPhoto();
       haptic('medium');
 
       const tempId = 'tmp_' + Date.now();
-      const store = state.stores.find(s => s.id === storeId);
+      const store = findAnyStore(storeId);
       state.openTasks.push({
         id: tempId,
         store_id: storeId,
@@ -859,26 +1355,60 @@
         part,
         note,
         status: 'open',
-        created_at: 'сохраняется...'
+        created_at: photoBase64 ? 'загружается фото...' : 'сохраняется...',
+        photo_url: photoBase64 || ''
       });
+      state.storeTab = 'open';
       renderAll();
-      showToast('Добавлено в список');
+      showToast(photoBase64 ? 'Сохраняю и загружаю фото...' : 'Добавлено в список');
 
       await enqueueAction({
         action: 'addTask',
         store_id: storeId,
         part,
-        note
+        note,
+        photo_base64: photoBase64
       });
     }
 
-    async function completeTask(taskId, e) {
-      if (e) e.stopPropagation();
+    function triggerExistingTaskPhoto(taskId) {
+      photoUploadTargetTaskId = taskId;
+      const input = document.getElementById('existingTaskPhotoInput');
+      input.value = '';
+      input.click();
+    }
+
+    async function handleExistingTaskPhotoChange(e) {
+      const file = e.target.files && e.target.files[0];
+      const taskId = photoUploadTargetTaskId;
+      photoUploadTargetTaskId = null;
+      if (!file || !taskId) return;
+
+      try {
+        showToast('Загружаю фото...');
+        const base64 = await compressImage(file);
+        const task = state.openTasks.find(t => t.id === taskId);
+        if (task) {
+          task.photo_url = base64;
+          renderAll();
+        }
+        await enqueueAction({
+          action: 'addTaskPhoto',
+          task_id: taskId,
+          photo_base64: base64
+        });
+        showToast('Фото добавлено');
+      } catch (err) {
+        showToast('Не удалось обработать фото');
+      }
+    }
+
+    async function completeTask(taskId) {
       if (pendingCompleteIds.has(taskId) || String(taskId).startsWith('tmp_')) return;
 
       pendingCompleteIds.add(taskId);
       haptic('medium');
-      showToast('Перенесено в архив');
+      showToast('Замена перенесена в архив');
       renderAll();
 
       try {
@@ -905,25 +1435,17 @@
       }
     }
 
-    function deleteCurrentStore() {
-      const msg = 'Удалить этот магазин и его открытые заявки? Архив сохранится.';
-      const runDelete = async () => {
-        haptic('heavy');
-        const id = state.selectedStoreId;
-        closeStoreDetail();
-        state.stores = state.stores.filter(s => s.id !== id);
-        state.openTasks = state.openTasks.filter(t => t.store_id !== id);
-        saveCache();
-        renderAll();
-        showToast('Магазин удалён');
-        await enqueueAction({ action: 'deleteStore', store_id: id });
-      };
+    // === ПРОСМОТР ФОТО ===
 
-      if (tg && typeof tg.showConfirm === 'function') {
-        tg.showConfirm(msg, ok => { if (ok) runDelete(); });
-      } else if (confirm(msg)) {
-        runDelete();
-      }
+    function openPhotoByTask(taskId) {
+      const task = state.openTasks.find(t => t.id === taskId) || state.archive.find(t => t.id === taskId);
+      if (!task || !task.photo_url) return;
+      document.getElementById('lightboxImg').src = task.photo_url;
+      document.getElementById('photoLightbox').classList.add('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('photoLightbox').classList.remove('open');
     }
 
     loadCache();
