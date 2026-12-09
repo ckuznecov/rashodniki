@@ -60,9 +60,13 @@
       background: var(--bg);
       padding: 12px 16px;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .tabs {
+      flex: 1;
       display: grid;
       grid-template-columns: 1fr 1fr;
       background: var(--bg-sec);
@@ -88,6 +92,26 @@
       color: var(--accent-text);
       box-shadow: 0 2px 6px rgba(29, 84, 224, 0.25);
     }
+
+    .refresh-btn {
+      flex-shrink: 0;
+      width: 39px;
+      height: 39px;
+      border-radius: 12px;
+      border: none;
+      background: var(--bg-sec);
+      color: var(--hint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .refresh-btn:active { opacity: 0.7; transform: scale(0.94); }
+    .refresh-btn svg { width: 18px; height: 18px; display: block; }
+    .refresh-btn.spinning svg { animation: spin 0.8s linear infinite; color: var(--accent); }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     .container { padding: 14px 16px; }
 
@@ -117,11 +141,12 @@
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--hint);
-      padding: 7px 13px;
+      padding: 7px 14px;
       border-radius: 20px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
       transition: 0.15s;
     }
 
@@ -130,10 +155,6 @@
       border-color: var(--accent);
       color: var(--accent-text);
     }
-
-    .spin-icon { display: inline-block; }
-    .spinning .spin-icon { animation: spin 0.8s linear infinite; }
-    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     .card {
       background: var(--bg);
@@ -358,6 +379,12 @@
       <button class="tab-btn active" id="tabStores" onclick="switchTab('stores')">Магазины</button>
       <button class="tab-btn" id="tabArchive" onclick="switchTab('archive')">Архив</button>
     </div>
+    <button type="button" class="refresh-btn" id="refreshBtn" onclick="manualRefresh()" title="Обновить">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+        <polyline points="21 3 21 9 15 9"/>
+      </svg>
+    </button>
   </div>
 
   <!-- Список магазинов -->
@@ -366,7 +393,6 @@
     <div class="controls">
       <button class="pill active" id="filterNeed" onclick="setFilter('need')">Нужна замена (0)</button>
       <button class="pill" id="filterAll" onclick="setFilter('all')">Все магазины (0)</button>
-      <button class="pill" id="refreshBtn" onclick="loadData(true)" title="Обновить"><span class="spin-icon">↻</span></button>
     </div>
     <div id="storesList"></div>
   </div>
@@ -481,6 +507,11 @@
     function setSyncing(isSyncing) {
       const btn = document.getElementById('refreshBtn');
       if (btn) btn.classList.toggle('spinning', isSyncing);
+    }
+
+    function manualRefresh() {
+      haptic('light');
+      loadData(true);
     }
 
     function saveCache() {
@@ -819,7 +850,6 @@
       document.getElementById('noteInput').value = '';
       haptic('medium');
 
-      // Сразу показываем в интерфейсе, пока идёт сохранение
       const tempId = 'tmp_' + Date.now();
       const store = state.stores.find(s => s.id === storeId);
       state.openTasks.push({
@@ -896,7 +926,6 @@
       }
     }
 
-    // 1. Сначала мгновенно показываем сохранённый список, 2. Тихо обновляем с сервера
     loadCache();
     loadData(false);
   </script>
