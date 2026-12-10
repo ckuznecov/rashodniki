@@ -230,15 +230,8 @@
       color: var(--accent-tint);
     }
 
-    .seg-count.is-need {
-      background: var(--need-soft);
-      color: var(--need);
-    }
-
-    .seg-count.is-urgent {
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
+    .seg-count.is-need { background: var(--need-soft); color: var(--need); }
+    .seg-count.is-urgent { background: var(--danger-soft); color: var(--danger); }
 
     /* === ОЧЕРЕДЬ ОТПРАВКИ ПРИ СЛАБОЙ СВЯЗИ === */
     .outbox-bar {
@@ -389,6 +382,7 @@
     }
 
     .part-tag svg { width: 12.5px; height: 12.5px; flex-shrink: 0; opacity: 0.9; }
+    .part-tag-media { display: inline-flex; align-items: center; gap: 3px; opacity: 0.92; }
 
     .part-tag-urgent {
       color: var(--danger);
@@ -436,10 +430,8 @@
     .map-circle-btn:active { transform: scale(0.9); background: var(--accent-soft); }
     .map-circle-btn svg { width: 16px; height: 16px; }
 
-    /* === ЭКРАН МАГАЗИНА (ВОЗДУШНАЯ ШАПКА БЕЗ РАМОК) === */
-    .detail-hero {
-      padding: 6px 2px 14px;
-    }
+    /* === ЭКРАН МАГАЗИНА === */
+    .detail-hero { padding: 6px 2px 14px; }
 
     .detail-hero-top {
       display: flex;
@@ -535,7 +527,7 @@
       margin-bottom: 12px;
     }
 
-    /* === КАРТОЧКА ЗАМЕНЫ ВНУТРИ МАГАЗИНА === */
+    /* === КАРТОЧКА ЗАМЕНЫ === */
     .task-card {
       padding: 14px 15px;
       transition: transform 0.24s ease, opacity 0.24s ease;
@@ -610,20 +602,58 @@
       background: var(--accent-soft);
     }
 
-    .task-photo-wrap {
+    /* === СЕТКА ФОТО === */
+    .media-grid {
       margin-top: 12px;
-      border-radius: 13px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .media-grid.count-1 { grid-template-columns: 1fr; }
+    .media-grid.count-2 { grid-template-columns: 1fr 1fr; }
+    .media-grid.count-3 { grid-template-columns: repeat(3, 1fr); }
+
+    .media-tile {
+      position: relative;
+      border-radius: 12px;
       overflow: hidden;
       background: var(--surface-elevated);
       cursor: zoom-in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .task-photo {
+    .media-grid.count-1 .media-tile { max-height: 280px; }
+    .media-grid.count-2 .media-tile { aspect-ratio: 4 / 3; }
+    .media-grid.count-3 .media-tile { aspect-ratio: 1 / 1; }
+
+    .media-tile img {
       width: 100%;
-      max-height: 300px;
+      height: 100%;
       object-fit: cover;
       display: block;
     }
+
+    .media-grid.count-1 .media-tile img {
+      max-height: 280px;
+      height: auto;
+    }
+
+    .media-tile-status {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(37, 99, 235, 0.85);
+      pointer-events: none;
+    }
+
+    .media-tile-status.failed { background: rgba(239, 68, 68, 0.92); }
 
     .btn-add-photo-inline {
       margin-top: 10px;
@@ -717,14 +747,34 @@
       gap: 12px;
     }
 
-    .archive-thumb {
-      width: 52px;
-      height: 52px;
+    .archive-thumb-wrap {
+      position: relative;
+      width: 54px;
+      height: 54px;
       border-radius: 11px;
-      object-fit: cover;
+      overflow: hidden;
       flex-shrink: 0;
       cursor: zoom-in;
       background: var(--surface-elevated);
+    }
+
+    .archive-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .archive-media-count {
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(10, 14, 22, 0.75);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
     }
 
     .btn-sm {
@@ -784,7 +834,7 @@
       100% { background-position: -200% 0; }
     }
 
-    /* === ШТОРКИ (МОДАЛЬНЫЕ ОКНА) === */
+    /* === ШТОРКИ === */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -799,10 +849,7 @@
       transition: opacity 0.2s ease;
     }
 
-    .modal-bg.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
+    .modal-bg.open { opacity: 1; pointer-events: auto; }
 
     .modal {
       width: 100%;
@@ -908,7 +955,47 @@
     .switch input:checked + .switch-slider { background: var(--danger-solid); }
     .switch input:checked + .switch-slider::before { transform: translateX(19px); }
 
-    /* Фото в модалке */
+    /* Сетка предпросмотра фото в модалке */
+    .modal-media-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .modal-media-item {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface-elevated);
+    }
+
+    .modal-media-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .modal-media-remove {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(10, 14, 22, 0.78);
+      color: #ffffff;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .photo-picker-btn {
       width: 100%;
       display: flex;
@@ -924,41 +1011,17 @@
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
     }
 
+    .photo-picker-btn:active { background: var(--surface-press); }
     .photo-picker-btn svg { width: 16px; height: 16px; }
 
-    .photo-preview-box {
-      position: relative;
-      margin-bottom: 10px;
-      border-radius: 13px;
-      overflow: hidden;
-      background: var(--surface-elevated);
-    }
-
-    .photo-preview-box img {
-      width: 100%;
-      max-height: 200px;
-      object-fit: cover;
-      display: block;
-    }
-
-    .photo-remove-btn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(15, 23, 42, 0.76);
-      color: #fff;
-      font-size: 17px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .media-hint {
+      font-size: 12px;
+      color: var(--hint);
+      text-align: center;
+      margin-bottom: 12px;
     }
 
     .btn {
@@ -1009,11 +1072,11 @@
       cursor: pointer;
     }
 
-    /* === ПРОСМОТР ФОТО С ЗУМОМ === */
+    /* === ПОЛНОЭКРАННАЯ ГАЛЕРЕЯ ФОТО С ЗУМОМ === */
     .lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(6, 9, 15, 0.96);
+      background: rgba(6, 9, 15, 0.97);
       z-index: 120;
       display: none;
       align-items: center;
@@ -1046,6 +1109,21 @@
       -webkit-user-drag: none;
     }
 
+    .lb-counter {
+      position: fixed;
+      top: 18px;
+      left: 16px;
+      z-index: 130;
+      padding: 6px 12px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
     .lightbox-close {
       position: fixed;
       top: 16px;
@@ -1066,6 +1144,31 @@
       align-items: center;
       justify-content: center;
     }
+
+    .lb-nav-btn {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 130;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(24, 30, 40, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lb-nav-btn:active { background: rgba(255, 255, 255, 0.22); }
+    .lb-nav-btn.prev { left: 12px; }
+    .lb-nav-btn.next { right: 12px; }
 
     .lightbox-controls {
       position: fixed;
@@ -1089,14 +1192,16 @@
       color: #ffffff;
       min-width: 38px;
       height: 36px;
-      padding: 0 10px;
+      padding: 0 12px;
       border-radius: 20px;
+      font-family: inherit;
       font-size: 16px;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
+      white-space: nowrap;
     }
 
     .lb-btn:active { background: rgba(255, 255, 255, 0.16); }
@@ -1235,8 +1340,8 @@
     <div class="footer-actions hidden" id="detailFooterActions"></div>
   </div>
 
-  <!-- Скрытый input для быстрого добавления фото к существующей замене -->
-  <input type="file" id="existingTaskPhotoInput" accept="image/*" class="hidden" onchange="handleExistingTaskPhotoChange(event)" />
+  <!-- Скрытый input для быстрого добавления нескольких фото к существующей заявке -->
+  <input type="file" id="existingTaskMediaInput" accept="image/*" multiple class="hidden" onchange="handleExistingTaskMediaChange(event)" />
 
   <!-- Шторка: новый / редактирование магазина -->
   <div class="modal-bg" id="storeModal" onclick="closeModal('storeModal', event)">
@@ -1254,7 +1359,7 @@
     </div>
   </div>
 
-  <!-- Шторка: добавить / редактировать расходник -->
+  <!-- Шторка: добавить / редактировать расходник (несколько фото) -->
   <div class="modal-bg" id="taskModal" onclick="closeModal('taskModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
@@ -1273,16 +1378,14 @@
         </span>
       </label>
 
-      <input type="file" id="taskPhotoInput" accept="image/*" class="hidden" onchange="handleTaskPhotoChange(event)" />
-      <button type="button" class="photo-picker-btn" id="photoPickerBtn" onclick="document.getElementById('taskPhotoInput').click()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        Прикрепить фото расходника
-      </button>
+      <div class="modal-media-grid hidden" id="taskMediaGrid"></div>
 
-      <div class="photo-preview-box hidden" id="taskPhotoPreviewBox">
-        <img id="taskPhotoPreviewImg" src="" referrerpolicy="no-referrer" alt="Предпросмотр" />
-        <button type="button" class="photo-remove-btn" onclick="clearTaskPhoto()">×</button>
-      </div>
+      <input type="file" id="taskMediaInput" accept="image/*" multiple class="hidden" onchange="handleTaskMediaChange(event)" />
+      <button type="button" class="photo-picker-btn" id="mediaPickerBtn" onclick="document.getElementById('taskMediaInput').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span id="mediaPickerText">Прикрепить фото</span>
+      </button>
+      <div class="media-hint">Можно выбрать сразу несколько фото</div>
 
       <button class="btn" id="saveTaskBtn" onclick="saveTask()">Добавить в список замен</button>
 
@@ -1292,13 +1395,19 @@
     </div>
   </div>
 
-  <!-- Просмотр фото на весь экран с зумом -->
+  <!-- Полноэкранная галерея фото с зумом и перелистыванием -->
   <div class="lightbox" id="photoLightbox">
+    <div class="lb-counter hidden" id="lbCounter">1 / 1</div>
     <button type="button" class="lightbox-close" onclick="closeLightbox()" aria-label="Закрыть">×</button>
+
+    <button type="button" class="lb-nav-btn prev hidden" id="lbPrevBtn" onclick="stepLightboxSlide(-1)" aria-label="Назад">‹</button>
+    <button type="button" class="lb-nav-btn next hidden" id="lbNextBtn" onclick="stepLightboxSlide(1)" aria-label="Вперёд">›</button>
+
     <div class="lightbox-stage" id="lightboxStage">
       <img id="lightboxImg" src="" referrerpolicy="no-referrer" alt="Фото расходника" />
     </div>
-    <div class="lightbox-controls" onclick="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+
+    <div class="lightbox-controls" id="lbZoomControls" onclick="event.stopPropagation()" ontouchstart="event.stopPropagation()">
       <button type="button" class="lb-btn" onclick="stepLightboxZoom(-0.75)" aria-label="Уменьшить">−</button>
       <button type="button" class="lb-btn lb-zoom-label" id="lbZoomLabel" onclick="resetLightboxZoom(true)">100%</button>
       <button type="button" class="lb-btn" onclick="stepLightboxZoom(0.75)" aria-label="Увеличить">+</button>
@@ -1309,8 +1418,9 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
-    const CACHE_KEY = 'insibot_rashodniki_cache_v4';
-    const OUTBOX_KEY = 'insibot_rashodniki_outbox_v1';
+    const CACHE_KEY = 'insibot_rashodniki_cache_v5';
+    const OUTBOX_DB_NAME = 'insibot_rashodniki_db';
+    const OUTBOX_STORE_NAME = 'outbox';
 
     const NAV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
     const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
@@ -1363,12 +1473,13 @@
     let outbox = [];
     let isFlushing = false;
 
+    const localThumbUrls = {};
+
     let storeModalMode = 'add';
     let taskModalMode = 'add';
     let editingTaskId = null;
-    let pendingPhotoBase64 = '';
-    let pendingPhotoRemoved = false;
-    let photoUploadTargetTaskId = null;
+    let modalMediaItems = [];
+    let mediaUploadTargetTaskId = null;
 
     function makeId(prefix) {
       return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -1396,7 +1507,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.style.display = 'none', 2500);
+      window._toastTimer = setTimeout(() => el.style.display = 'none', 2600);
     }
 
     function setSyncing(isSyncing) {
@@ -1413,36 +1524,102 @@
       `).join('');
     }
 
+    function normalizeTask(t) {
+      let media = [];
+      if (Array.isArray(t.media) && t.media.length) {
+        media = t.media.filter(m => m && m.type !== 'video' && (m.url || m.thumb)).map((m, i) => ({
+          id: String(m.id || ('m_' + t.id + '_' + i)),
+          type: 'image',
+          url: String(m.url || ''),
+          thumb: String(m.thumb || m.url || ''),
+          file_id: String(m.file_id || '')
+        }));
+      } else if (t.photo_url) {
+        media = [{
+          id: 'legacy_' + String(t.id || '0'),
+          type: 'image',
+          url: String(t.photo_url),
+          thumb: String(t.photo_url),
+          file_id: ''
+        }];
+      }
+      return { ...t, media };
+    }
+
+    function getTaskMedia(task) {
+      if (!task) return [];
+      if (Array.isArray(task.media)) return task.media;
+      return normalizeTask(task).media;
+    }
+
+    // === INDEXEDDB ДЛЯ ОЧЕРЕДИ (НАДЁЖНО ХРАНИТ СЕРИИ ФОТО ПРИ СЛАБОЙ СВЯЗИ) ===
+
+    function openOutboxDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('No IDB')); return; }
+        const req = indexedDB.open(OUTBOX_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(OUTBOX_STORE_NAME)) {
+            db.createObjectStore(OUTBOX_STORE_NAME, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveOutbox() {
+      try {
+        const db = await openOutboxDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(OUTBOX_STORE_NAME, 'readwrite');
+          tx.objectStore(OUTBOX_STORE_NAME).put({ key: 'items', items: outbox });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {}
+    }
+
+    async function loadOutbox() {
+      try {
+        const db = await openOutboxDB();
+        const items = await new Promise((resolve, reject) => {
+          const tx = db.transaction(OUTBOX_STORE_NAME, 'readonly');
+          const req = tx.objectStore(OUTBOX_STORE_NAME).get('items');
+          req.onsuccess = () => resolve(req.result ? req.result.items : []);
+          req.onerror = () => reject(req.error);
+        });
+        if (Array.isArray(items)) outbox = items;
+      } catch (_) {
+        outbox = [];
+      }
+    }
+
+    function stripHeavyForCache(tasks) {
+      return (tasks || []).map(t => {
+        const cleanMedia = getTaskMedia(t).map(m => ({
+          ...m,
+          url: (m.url && m.url.startsWith('data:') && m.url.length > 60000) ? '' : m.url,
+          thumb: (m.thumb && m.thumb.startsWith('data:') && m.thumb.length > 60000) ? '' : m.thumb
+        })).filter(m => m.url || m.thumb);
+        return {
+          ...t,
+          photo_url: (t.photo_url && t.photo_url.startsWith('data:') && t.photo_url.length > 60000) ? '' : (t.photo_url || ''),
+          media: cleanMedia
+        };
+      });
+    }
+
     function saveCache() {
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({
           stores: state.stores,
           archivedStores: state.archivedStores,
-          openTasks: state.openTasks,
-          archive: state.archive
+          openTasks: stripHeavyForCache(state.openTasks),
+          archive: stripHeavyForCache(state.archive)
         }));
       } catch (_) {}
-    }
-
-    function saveOutbox() {
-      try {
-        localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
-      } catch (_) {
-        if (outbox.length > 0) {
-          showToast('Фото в очереди — не закрывай приложение до отправки');
-        }
-      }
-    }
-
-    function loadOutbox() {
-      try {
-        const raw = localStorage.getItem(OUTBOX_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) outbox = parsed;
-      } catch (_) {
-        outbox = [];
-      }
     }
 
     function syncSmartTab() {
@@ -1471,8 +1648,8 @@
         if (!parsed || !Array.isArray(parsed.stores)) return false;
         state.stores = parsed.stores || [];
         state.archivedStores = parsed.archivedStores || [];
-        state.openTasks = parsed.openTasks || [];
-        state.archive = parsed.archive || [];
+        state.openTasks = (parsed.openTasks || []).map(normalizeTask);
+        state.archive = (parsed.archive || []).map(normalizeTask);
         hasRenderedData = true;
         syncSmartTab();
         renderAll();
@@ -1485,8 +1662,8 @@
     function applyServerData(data) {
       state.stores = data.stores || [];
       state.archivedStores = data.archivedStores || [];
-      state.openTasks = data.openTasks || [];
-      state.archive = data.archive || [];
+      state.openTasks = (data.openTasks || []).map(normalizeTask);
+      state.archive = (data.archive || []).map(normalizeTask);
       hasRenderedData = true;
       saveCache();
       syncSmartTab();
@@ -1563,6 +1740,12 @@
       return 'pending';
     }
 
+    function getMediaOutboxStatus(mediaId) {
+      const match = outbox.find(item => item.payload && item.payload.media_id === mediaId);
+      if (!match) return null;
+      return match.failed ? 'failed' : 'pending';
+    }
+
     function renderOutboxBanner() {
       const bar = document.getElementById('outboxBanner');
       if (!bar) return;
@@ -1589,7 +1772,7 @@
         `;
       } else {
         const current = outbox[0];
-        const suffix = outbox.length > 1 ? ` (${outbox.length})` : '';
+        const suffix = outbox.length > 1 ? ` (осталось ${outbox.length})` : '';
         bar.className = 'outbox-bar is-syncing';
         bar.innerHTML = `
           <div class="outbox-info">
@@ -1638,8 +1821,8 @@
         item.error = '';
         renderOutboxBanner();
 
-        const hasPhoto = Boolean(item.payload && item.payload.photo_base64);
-        const timeoutMs = hasPhoto ? 30000 : 15000;
+        const hasPhoto = Boolean(item.payload && (item.payload.file_base64 || item.payload.photo_base64));
+        const timeoutMs = hasPhoto ? 35000 : 15000;
 
         try {
           const res = await fetchWithTimeout(API_URL, {
@@ -1651,11 +1834,12 @@
           if (data && data.ok) {
             outbox.shift();
             lastServerData = data;
-            saveOutbox();
+            await saveOutbox();
+            if (state.selectedStoreId) renderStoreDetail();
           } else {
             item.failed = true;
             item.error = (data && data.error) ? data.error : 'Ошибка сервера';
-            saveOutbox();
+            await saveOutbox();
             showToast(item.error);
             break;
           }
@@ -1664,7 +1848,7 @@
           item.error = navigator.onLine
             ? (err && err.name === 'AbortError' ? 'Долгий ответ сервера' : 'Слабый сигнал')
             : 'Нет интернета';
-          saveOutbox();
+          await saveOutbox();
           showToast('Нет связи — нажми «Повторить», когда появится сеть');
           break;
         }
@@ -1675,7 +1859,7 @@
 
       if (outbox.length === 0 && lastServerData) {
         applyServerData(lastServerData);
-        if (forceRetry) showToast('Все изменения отправлены');
+        if (forceRetry) showToast('Все фото и изменения отправлены');
       } else {
         renderAll();
       }
@@ -1690,10 +1874,10 @@
 
     function discardOutbox() {
       const msg = 'Отменить неотправленные изменения и загрузить актуальные данные с сервера?';
-      confirmDialog(msg, () => {
+      confirmDialog(msg, async () => {
         haptic('medium');
         outbox = [];
-        saveOutbox();
+        await saveOutbox();
         renderOutboxBanner();
         loadData(true);
       });
@@ -1822,9 +2006,11 @@
         const okDot = tasks.length === 0 ? '<span class="status-dot-ok" title="Замен нет"></span>' : '';
 
         const previewHtml = tasks.length
-          ? `<div class="store-preview">${tasks.map(t =>
-              `<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${t.photo_url ? ` ${CAM_ICON}` : ''}</span>`
-            ).join('')}</div>`
+          ? `<div class="store-preview">${tasks.map(t => {
+              const imgCount = getTaskMedia(t).length;
+              const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
+              return `<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${mediaIcon}</span>`;
+            }).join('')}</div>`
           : '';
 
         const mapBtnHtml = hasAddress
@@ -1913,6 +2099,29 @@
       renderStoreDetail();
     }
 
+    function renderMediaGridHtml(task) {
+      const media = getTaskMedia(task);
+      if (!media.length) return '';
+
+      const gridClass = media.length === 1 ? 'count-1' : (media.length === 2 ? 'count-2' : 'count-3');
+      const tiles = media.map((m, idx) => {
+        const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
+        const uploadStatus = getMediaOutboxStatus(m.id);
+        const statusOverlay = uploadStatus === 'failed'
+          ? '<span class="media-tile-status failed">!</span>'
+          : (uploadStatus === 'pending' ? '<span class="media-tile-status">↑</span>' : '');
+
+        return `
+          <div class="media-tile" onclick="openMediaLightbox('${task.id}', ${idx})">
+            <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="${esc(task.part)}" loading="lazy" />
+            ${statusOverlay}
+          </div>
+        `;
+      }).join('');
+
+      return `<div class="media-grid ${gridClass}">${tiles}</div>`;
+    }
+
     function renderStoreDetail() {
       const store = findAnyStore(state.selectedStoreId);
       if (!store) { closeStoreDetail(); return; }
@@ -1951,18 +2160,17 @@
         tasksBox.innerHTML = '<div class="empty">По этому магазину замен не требуется</div>';
       } else {
         tasksBox.innerHTML = openTasks.map(t => {
+          const media = getTaskMedia(t);
           const syncStatus = getTaskOutboxStatus(t.id);
           const syncBadge = syncStatus === 'failed'
             ? `<div class="task-sync-flag">Не отправлено — проверь связь</div>`
             : (syncStatus === 'pending' ? `<div class="task-sync-flag pending">Отправляется...</div>` : '');
 
-          const photoBlock = t.photo_url
-            ? `<div class="task-photo-wrap" onclick="openPhotoByTask('${t.id}')">
-                 <img class="task-photo" src="${esc(t.photo_url)}" referrerpolicy="no-referrer" alt="${esc(t.part)}" loading="lazy" />
-               </div>`
-            : (!archived
-                ? `<button type="button" class="btn-add-photo-inline" onclick="triggerExistingTaskPhoto('${t.id}')">${CAM_ICON} Добавить фото</button>`
-                : '');
+          const mediaGridHtml = renderMediaGridHtml(t);
+
+          const addMediaBtn = !archived
+            ? `<button type="button" class="btn-add-photo-inline" onclick="triggerExistingTaskMedia('${t.id}')">${CAM_ICON} ${media.length ? '+ Ещё фото' : 'Добавить фото'}</button>`
+            : '';
 
           const mapBtn = hasAddress
             ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${NAV_ICON} Карты</button>`
@@ -1988,7 +2196,8 @@
                 </div>
                 ${editBtn}
               </div>
-              ${photoBlock}
+              ${mediaGridHtml}
+              ${addMediaBtn}
               <div class="task-actions">
                 ${mapBtn}
                 <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">✓ Подтвердить замену</button>
@@ -2002,18 +2211,33 @@
       if (!storeArchive.length) {
         archiveBox.innerHTML = '<div class="empty">История замен этого магазина пока пуста</div>';
       } else {
-        archiveBox.innerHTML = storeArchive.map(t => `
-          <div class="card archive-row">
-            ${t.photo_url ? `<img class="archive-thumb" src="${esc(t.photo_url)}" referrerpolicy="no-referrer" alt="Фото" onclick="openPhotoByTask('${t.id}')" />` : ''}
-            <div class="store-info">
-              <span class="status-pill is-done">Заменено</span>
-              <div class="task-card-title" style="font-size: 15px;">${esc(t.part)}</div>
-              ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
-              <div class="task-card-date">${esc(t.replaced_at)}</div>
+        archiveBox.innerHTML = storeArchive.map(t => {
+          const media = getTaskMedia(t);
+          let thumbHtml = '';
+          if (media.length) {
+            const first = media[0];
+            const src = localThumbUrls[first.id] || first.thumb || first.url;
+            thumbHtml = `
+              <div class="archive-thumb-wrap" onclick="openMediaLightbox('${t.id}', 0)">
+                <img src="${esc(src)}" referrerpolicy="no-referrer" alt="Фото" />
+                ${media.length > 1 ? `<span class="archive-media-count">+${media.length - 1}</span>` : ''}
+              </div>
+            `;
+          }
+
+          return `
+            <div class="card archive-row">
+              ${thumbHtml}
+              <div class="store-info">
+                <span class="status-pill is-done">Заменено</span>
+                <div class="task-card-title" style="font-size: 15px;">${esc(t.part)}</div>
+                ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
+                <div class="task-card-date">${esc(t.replaced_at)}</div>
+              </div>
+              ${!archived ? `<button type="button" class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>` : ''}
             </div>
-            ${!archived ? `<button type="button" class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>` : ''}
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
 
       const footer = document.getElementById('detailFooterActions');
@@ -2131,9 +2355,7 @@
       state.archivedStores = state.archivedStores.filter(s => s.id !== storeId);
       state.stores.push({ ...store, status: 'active', archived_at: '' });
       saveCache();
-      if (state.selectedStoreId === storeId) {
-        state.storeTab = 'open';
-      }
+      if (state.selectedStoreId === storeId) state.storeTab = 'open';
       renderAll();
       showToast('Магазин восстановлен');
       queueAction({ action: 'restoreStore', store_id: storeId }, `Восстановление: ${store.name}`);
@@ -2162,7 +2384,7 @@
       }
     }
 
-    // === РАБОТА С ФОТО И ЗАЯВКАМИ ===
+    // === ОБРАБОТКА ФОТО ===
 
     function compressImage(file, maxSize = 1400, quality = 0.82) {
       return new Promise((resolve, reject) => {
@@ -2198,22 +2420,77 @@
       });
     }
 
+    async function preparePhotoFiles(fileList) {
+      const files = Array.from(fileList || []);
+      const prepared = [];
+
+      for (const file of files) {
+        if (file.type && !file.type.startsWith('image/')) continue;
+        try {
+          const id = makeId('img');
+          const base64 = await compressImage(file);
+          localThumbUrls[id] = base64;
+          prepared.push({
+            id,
+            type: 'image',
+            isNew: true,
+            url: base64,
+            thumb: base64,
+            file_base64: base64,
+            mime_type: 'image/jpeg'
+          });
+        } catch (_) {}
+      }
+
+      return prepared;
+    }
+
+    // === МОДАЛКА ЗАЯВКИ (ДОБАВИТЬ / РЕДАКТИРОВАТЬ) ===
+
+    function renderModalMediaGrid() {
+      const grid = document.getElementById('taskMediaGrid');
+      const pickerText = document.getElementById('mediaPickerText');
+
+      if (!modalMediaItems.length) {
+        grid.classList.add('hidden');
+        grid.innerHTML = '';
+        pickerText.textContent = 'Прикрепить фото';
+        return;
+      }
+
+      pickerText.textContent = '+ Добавить ещё фото';
+      grid.classList.remove('hidden');
+      grid.innerHTML = modalMediaItems.map((m, idx) => {
+        const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
+        return `
+          <div class="modal-media-item">
+            <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="Фото" />
+            <button type="button" class="modal-media-remove" onclick="removeModalMedia(${idx})">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function removeModalMedia(idx) {
+      haptic('light');
+      modalMediaItems.splice(idx, 1);
+      renderModalMediaGrid();
+    }
+
     function openAddTaskModal() {
       haptic('light');
       taskModalMode = 'add';
       editingTaskId = null;
-      pendingPhotoBase64 = '';
-      pendingPhotoRemoved = false;
+      modalMediaItems = [];
 
       document.getElementById('taskModalTitle').textContent = 'Добавить расходник';
       document.getElementById('saveTaskBtn').textContent = 'Добавить в список замен';
       document.getElementById('partInput').value = '';
       document.getElementById('noteInput').value = '';
       document.getElementById('urgentInput').checked = false;
-      document.getElementById('taskPhotoInput').value = '';
-      document.getElementById('taskPhotoPreviewBox').classList.add('hidden');
-      document.getElementById('photoPickerBtn').classList.remove('hidden');
+      document.getElementById('taskMediaInput').value = '';
       document.getElementById('modalDeleteTaskWrap').classList.add('hidden');
+      renderModalMediaGrid();
 
       document.getElementById('taskModal').classList.add('open');
       setTimeout(() => document.getElementById('partInput').focus(), 140);
@@ -2226,50 +2503,32 @@
 
       taskModalMode = 'edit';
       editingTaskId = taskId;
-      pendingPhotoBase64 = '';
-      pendingPhotoRemoved = false;
+      modalMediaItems = getTaskMedia(task).map(m => ({ ...m, isNew: false }));
 
       document.getElementById('taskModalTitle').textContent = 'Редактировать заявку';
       document.getElementById('saveTaskBtn').textContent = 'Сохранить изменения';
       document.getElementById('partInput').value = task.part || '';
       document.getElementById('noteInput').value = task.note || '';
       document.getElementById('urgentInput').checked = Boolean(task.urgent);
-      document.getElementById('taskPhotoInput').value = '';
+      document.getElementById('taskMediaInput').value = '';
       document.getElementById('modalDeleteTaskWrap').classList.remove('hidden');
-
-      if (task.photo_url) {
-        document.getElementById('taskPhotoPreviewImg').src = task.photo_url;
-        document.getElementById('taskPhotoPreviewBox').classList.remove('hidden');
-        document.getElementById('photoPickerBtn').classList.add('hidden');
-      } else {
-        document.getElementById('taskPhotoPreviewBox').classList.add('hidden');
-        document.getElementById('photoPickerBtn').classList.remove('hidden');
-      }
+      renderModalMediaGrid();
 
       document.getElementById('taskModal').classList.add('open');
       setTimeout(() => document.getElementById('partInput').focus(), 140);
     }
 
-    function clearTaskPhoto() {
-      pendingPhotoBase64 = '';
-      pendingPhotoRemoved = true;
-      document.getElementById('taskPhotoInput').value = '';
-      document.getElementById('taskPhotoPreviewBox').classList.add('hidden');
-      document.getElementById('photoPickerBtn').classList.remove('hidden');
-    }
+    async function handleTaskMediaChange(e) {
+      const files = e.target.files;
+      if (!files || !files.length) return;
 
-    async function handleTaskPhotoChange(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      try {
-        showToast('Сжимаю фото...');
-        pendingPhotoBase64 = await compressImage(file);
-        pendingPhotoRemoved = false;
-        document.getElementById('taskPhotoPreviewImg').src = pendingPhotoBase64;
-        document.getElementById('taskPhotoPreviewBox').classList.remove('hidden');
-        document.getElementById('photoPickerBtn').classList.add('hidden');
-      } catch (err) {
-        showToast('Не удалось загрузить фото');
+      showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
+      const added = await preparePhotoFiles(files);
+      e.target.value = '';
+
+      if (added.length) {
+        modalMediaItems.push(...added);
+        renderModalMediaGrid();
       }
     }
 
@@ -2279,41 +2538,51 @@
 
       const note = document.getElementById('noteInput').value.trim();
       const urgent = document.getElementById('urgentInput').checked;
-      const photoBase64 = pendingPhotoBase64;
-      const removePhoto = pendingPhotoRemoved;
+      const newMedia = modalMediaItems.filter(m => m.isNew);
+      const keepExistingIds = modalMediaItems.filter(m => !m.isNew).map(m => m.id);
+
+      const uiMediaList = modalMediaItems.map(m => ({
+        id: m.id,
+        type: 'image',
+        url: m.url,
+        thumb: m.thumb,
+        file_id: m.file_id || ''
+      }));
 
       closeModal('taskModal');
       haptic('medium');
 
+      let targetTaskId = editingTaskId;
+
       if (taskModalMode === 'edit' && editingTaskId) {
-        const taskId = editingTaskId;
-        const task = state.openTasks.find(t => t.id === taskId);
+        const task = state.openTasks.find(t => t.id === editingTaskId);
         if (task) {
           task.part = part;
           task.note = note;
           task.urgent = urgent;
-          if (photoBase64) task.photo_url = photoBase64;
-          else if (removePhoto) task.photo_url = '';
+          task.media = uiMediaList;
+          task.photo_url = uiMediaList.length ? uiMediaList[0].url : '';
           saveCache();
           renderAll();
         }
-        showToast(photoBase64 ? 'Отправляю изменения и фото...' : 'Заявка обновлена');
 
         queueAction({
           action: 'editTask',
-          task_id: taskId,
+          task_id: editingTaskId,
           part,
           note,
           urgent,
-          photo_base64: photoBase64,
-          remove_photo: removePhoto
+          keep_media_ids: keepExistingIds
         }, `Правка: ${part}`);
+
+        showToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Заявка обновлена');
       } else {
         const storeId = state.selectedStoreId;
-        const id = makeId('tk');
+        targetTaskId = makeId('tk');
         const store = findAnyStore(storeId);
+
         state.openTasks.push({
-          id,
+          id: targetTaskId,
           store_id: storeId,
           store_name: store ? store.name : '',
           part,
@@ -2321,27 +2590,38 @@
           urgent,
           status: 'open',
           created_at: nowLocalStr(),
-          photo_url: photoBase64 || ''
+          photo_url: uiMediaList.length ? uiMediaList[0].url : '',
+          media: uiMediaList
         });
         state.storeTab = 'open';
         saveCache();
         renderAll();
-        showToast(photoBase64 ? 'Отправляю заявку и фото...' : 'Добавлено в список');
 
         queueAction({
           action: 'addTask',
-          id,
+          id: targetTaskId,
           store_id: storeId,
           store_name: store ? store.name : '',
           part,
           note,
-          urgent,
-          photo_base64: photoBase64
+          urgent
         }, `Замена: ${part}`);
+
+        showToast(newMedia.length ? `Заявка создана, загружаю фото (${newMedia.length})...` : 'Добавлено в список');
       }
 
-      pendingPhotoBase64 = '';
-      pendingPhotoRemoved = false;
+      newMedia.forEach((m, idx) => {
+        queueAction({
+          action: 'addTaskMedia',
+          task_id: targetTaskId,
+          media_id: m.id,
+          media_type: 'image',
+          mime_type: m.mime_type,
+          file_base64: m.file_base64
+        }, `Фото ${idx + 1}: ${part}`);
+      });
+
+      modalMediaItems = [];
       editingTaskId = null;
     }
 
@@ -2355,6 +2635,7 @@
         haptic('heavy');
         closeModal('taskModal');
         editingTaskId = null;
+        modalMediaItems = [];
         state.openTasks = state.openTasks.filter(t => t.id !== taskId);
         saveCache();
         syncSmartTab();
@@ -2364,43 +2645,57 @@
       });
     }
 
-    function triggerExistingTaskPhoto(taskId) {
-      photoUploadTargetTaskId = taskId;
-      const input = document.getElementById('existingTaskPhotoInput');
+    function triggerExistingTaskMedia(taskId) {
+      mediaUploadTargetTaskId = taskId;
+      const input = document.getElementById('existingTaskMediaInput');
       input.value = '';
       input.click();
     }
 
-    async function handleExistingTaskPhotoChange(e) {
-      const file = e.target.files && e.target.files[0];
-      const taskId = photoUploadTargetTaskId;
-      photoUploadTargetTaskId = null;
-      if (!file || !taskId) return;
+    async function handleExistingTaskMediaChange(e) {
+      const files = e.target.files;
+      const taskId = mediaUploadTargetTaskId;
+      mediaUploadTargetTaskId = null;
+      if (!files || !files.length || !taskId) return;
 
-      try {
-        showToast('Сжимаю и отправляю фото...');
-        const base64 = await compressImage(file);
-        const task = state.openTasks.find(t => t.id === taskId);
-        if (task) {
-          task.photo_url = base64;
-          saveCache();
-          renderAll();
-        }
-        queueAction({
-          action: 'addTaskPhoto',
-          task_id: taskId,
-          photo_base64: base64
-        }, `Фото: ${task ? task.part : 'расходник'}`);
-      } catch (err) {
-        showToast('Не удалось обработать фото');
+      showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
+      const added = await preparePhotoFiles(files);
+      e.target.value = '';
+      if (!added.length) return;
+
+      const task = state.openTasks.find(t => t.id === taskId);
+      if (task) {
+        if (!Array.isArray(task.media)) task.media = getTaskMedia(task);
+        added.forEach(m => {
+          task.media.push({
+            id: m.id,
+            type: 'image',
+            url: m.url,
+            thumb: m.thumb,
+            file_id: ''
+          });
+        });
+        if (!task.photo_url && task.media.length) task.photo_url = task.media[0].url;
+        saveCache();
+        renderAll();
       }
+
+      added.forEach((m, idx) => {
+        queueAction({
+          action: 'addTaskMedia',
+          task_id: taskId,
+          media_id: m.id,
+          media_type: 'image',
+          mime_type: m.mime_type,
+          file_base64: m.file_base64
+        }, `Фото ${idx + 1}: ${task ? task.part : 'расходник'}`);
+      });
     }
 
     function completeTask(taskId, btnEl) {
       const idx = state.openTasks.findIndex(t => t.id === taskId);
       if (idx === -1) return;
 
-      const task = state.openTasks[idx];
       haptic('medium');
 
       if (btnEl) {
@@ -2449,9 +2744,11 @@
       queueAction({ action: 'restoreTask', task_id: taskId }, `Возврат: ${task.part}`);
     }
 
-    // === ПРОСМОТР ФОТО С ЗУМОМ ===
+    // === ГАЛЕРЕЯ LIGHTBOX (ФОТО С ЗУМОМ И СВАЙПОМ) ===
 
     const lb = {
+      items: [],
+      index: 0,
       scale: 1,
       x: 0,
       y: 0,
@@ -2459,6 +2756,10 @@
       maxScale: 5,
       isPinching: false,
       isPanning: false,
+      isSwiping: false,
+      swipeStartX: 0,
+      swipeStartY: 0,
+      swipeDx: 0,
       moved: false,
       pinchDist: 0,
       pinchScale: 1,
@@ -2478,6 +2779,40 @@
     const lbStage = document.getElementById('lightboxStage');
     const lbImg = document.getElementById('lightboxImg');
     const lbLabel = document.getElementById('lbZoomLabel');
+    const lbCounter = document.getElementById('lbCounter');
+    const lbPrevBtn = document.getElementById('lbPrevBtn');
+    const lbNextBtn = document.getElementById('lbNextBtn');
+
+    function getHighResPhotoUrl(url) {
+      if (!url) return '';
+      if (url.includes('drive.google.com/thumbnail') && url.includes('sz=w')) {
+        return url.replace(/sz=w\d+/, 'sz=w2000');
+      }
+      return url;
+    }
+
+    function renderLightboxSlide() {
+      const item = lb.items[lb.index];
+      if (!item) return;
+
+      resetLightboxZoom(false);
+
+      const multi = lb.items.length > 1;
+      lbCounter.textContent = `${lb.index + 1} / ${lb.items.length}`;
+      lbCounter.classList.toggle('hidden', !multi);
+      lbPrevBtn.classList.toggle('hidden', !multi || lb.index === 0);
+      lbNextBtn.classList.toggle('hidden', !multi || lb.index === lb.items.length - 1);
+
+      lbImg.src = getHighResPhotoUrl(localThumbUrls[item.id] || item.url);
+    }
+
+    function stepLightboxSlide(delta) {
+      const next = lb.index + delta;
+      if (next < 0 || next >= lb.items.length) return;
+      haptic('light');
+      lb.index = next;
+      renderLightboxSlide();
+    }
 
     function clampLightbox() {
       const imgW = lbImg.offsetWidth || 0;
@@ -2527,6 +2862,7 @@
         e.preventDefault();
         lb.isPinching = true;
         lb.isPanning = false;
+        lb.isSwiping = false;
         lb.moved = true;
         lb.pinchDist = getTouchDist(e.touches[0], e.touches[1]);
         lb.pinchScale = lb.scale;
@@ -2545,6 +2881,7 @@
         if (isDoubleTap) {
           e.preventDefault();
           lb.lastTapTime = 0;
+          lb.isSwiping = false;
           lb.moved = true;
           haptic('light');
           if (lb.scale > 1.05) {
@@ -2564,7 +2901,11 @@
         lb.lastTapTime = now;
         lb.lastTapX = t.clientX;
         lb.lastTapY = t.clientY;
-        lb.isPanning = lb.scale > 1;
+        lb.isPanning = lb.scale > 1.02;
+        lb.isSwiping = lb.scale <= 1.02 && lb.items.length > 1;
+        lb.swipeStartX = t.clientX;
+        lb.swipeStartY = t.clientY;
+        lb.swipeDx = 0;
         lb.moved = false;
         lb.panStartX = t.clientX - lb.x;
         lb.panStartY = t.clientY - lb.y;
@@ -2593,18 +2934,48 @@
         return;
       }
 
-      if (lb.isPanning && e.touches.length === 1 && lb.scale > 1) {
+      if (lb.isPanning && e.touches.length === 1 && lb.scale > 1.02) {
         const t = e.touches[0];
         lb.x = t.clientX - lb.panStartX;
         lb.y = t.clientY - lb.panStartY;
         lb.moved = true;
         applyLightboxTransform(false);
+        return;
+      }
+
+      if (lb.isSwiping && e.touches.length === 1) {
+        const t = e.touches[0];
+        const dx = t.clientX - lb.swipeStartX;
+        const dy = t.clientY - lb.swipeStartY;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          lb.swipeDx = dx;
+          lb.moved = true;
+          lbImg.style.transition = 'none';
+          lbImg.style.transform = `translate3d(${dx * 0.45}px, 0, 0) scale(1)`;
+        }
       }
     }, { passive: false });
 
     lbStage.addEventListener('touchend', e => {
       if (e.touches.length < 2) lb.isPinching = false;
-      if (e.touches.length === 1 && lb.scale > 1) {
+
+      if (lb.isSwiping && e.touches.length === 0) {
+        lb.isSwiping = false;
+        const dx = lb.swipeDx;
+        lb.swipeDx = 0;
+        if (dx < -55 && lb.index < lb.items.length - 1) {
+          stepLightboxSlide(1);
+          return;
+        }
+        if (dx > 55 && lb.index > 0) {
+          stepLightboxSlide(-1);
+          return;
+        }
+        resetLightboxZoom(true);
+        return;
+      }
+
+      if (e.touches.length === 1 && lb.scale > 1.02) {
         lb.isPanning = true;
         lb.panStartX = e.touches[0].clientX - lb.x;
         lb.panStartY = e.touches[0].clientY - lb.y;
@@ -2636,38 +3007,36 @@
 
     window.addEventListener('mouseup', () => { lb.mouseDown = false; });
 
-    function getHighResPhotoUrl(url) {
-      if (!url) return '';
-      if (url.includes('drive.google.com/thumbnail') && url.includes('sz=w')) {
-        return url.replace(/sz=w\d+/, 'sz=w2000');
-      }
-      return url;
-    }
-
-    function openPhotoByTask(taskId) {
+    function openMediaLightbox(taskId, startIndex = 0) {
       const task = state.openTasks.find(t => t.id === taskId) || state.archive.find(t => t.id === taskId);
-      if (!task || !task.photo_url) return;
-      resetLightboxZoom(false);
-      lbImg.src = getHighResPhotoUrl(task.photo_url);
+      const media = getTaskMedia(task);
+      if (!media.length) return;
+
+      lb.items = media;
+      lb.index = Math.max(0, Math.min(startIndex, media.length - 1));
       lbOverlay.classList.add('open');
+      renderLightboxSlide();
       try { tg?.disableVerticalSwipes?.(); } catch (_) {}
     }
 
     function closeLightbox() {
       lbOverlay.classList.remove('open');
       resetLightboxZoom(false);
+      lb.items = [];
       try { tg?.enableVerticalSwipes?.(); } catch (_) {}
     }
 
-    // Запуск
-    loadOutbox();
-    loadCache();
-    renderOutboxBanner();
-    if (outbox.length > 0) {
-      flushOutbox(true);
-    } else {
-      loadData(false);
-    }
+    // Запуск приложения
+    (async function initApp() {
+      await loadOutbox();
+      loadCache();
+      renderOutboxBanner();
+      if (outbox.length > 0) {
+        flushOutbox(true);
+      } else {
+        loadData(false);
+      }
+    })();
   </script>
 </body>
 </html>
