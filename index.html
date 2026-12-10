@@ -84,7 +84,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* === ЛИПКАЯ ВЕРХНЯЯ ПАНЕЛЬ === */
+    /* === ЛИПКАЯ ВЕРХНЯЯ ПАНЕЛЬ (ОДНА СТРОКА + СКРЫТЫЙ ПОИСК) === */
     .topbar {
       position: sticky;
       top: 0;
@@ -92,73 +92,28 @@
       background: var(--header-bg);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      padding: 10px 14px 10px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--hairline);
     }
 
-    .top-row {
+    .topbar-main {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
     }
 
-    .search-wrap {
-      flex: 1;
-      position: relative;
+    .topbar-actions {
       display: flex;
       align-items: center;
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 12px;
-      width: 16px;
-      height: 16px;
-      color: var(--hint);
-      pointer-events: none;
-    }
-
-    .search {
-      width: 100%;
-      height: 38px;
-      padding: 0 34px 0 36px;
-      border-radius: 12px;
-      border: none;
-      background: var(--surface);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14.5px;
-      outline: none;
-      box-shadow: var(--card-shadow);
-      transition: box-shadow 0.15s;
-    }
-
-    .search::placeholder { color: var(--hint); }
-    .search:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
-
-    .search-clear {
-      position: absolute;
-      right: 8px;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: none;
-      background: var(--seg-bg);
-      color: var(--hint);
-      font-size: 14px;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .top-icon-btn {
       flex-shrink: 0;
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
       border: none;
       background: var(--surface);
       color: var(--text-sec);
@@ -167,7 +122,7 @@
       justify-content: center;
       cursor: pointer;
       box-shadow: var(--card-shadow);
-      transition: transform 0.12s, background 0.12s;
+      transition: transform 0.12s, background 0.12s, color 0.12s;
     }
 
     .top-icon-btn.primary {
@@ -176,35 +131,43 @@
       box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
     }
 
+    .top-icon-btn.is-active {
+      background: var(--accent-soft);
+      color: var(--accent-tint);
+    }
+
     .top-icon-btn:active { transform: scale(0.93); opacity: 0.85; }
-    .top-icon-btn svg { width: 18px; height: 18px; display: block; }
+    .top-icon-btn svg { width: 17px; height: 17px; display: block; }
     .top-icon-btn.spinning svg { animation: spin 0.8s linear infinite; color: var(--accent-tint); }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     /* Единый 3-вкладочный сегмент */
     .segmented {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      flex: 1;
+      min-width: 0;
+      display: flex;
       background: var(--seg-bg);
       padding: 3px;
       border-radius: 12px;
-      gap: 3px;
+      gap: 2px;
     }
 
     .seg-btn {
+      flex: 1 1 auto;
+      min-width: 0;
       border: none;
       background: transparent;
       color: var(--hint);
       font-family: inherit;
       font-weight: 600;
-      font-size: 13.5px;
-      padding: 7px 6px;
-      border-radius: 9.5px;
+      font-size: 13px;
+      padding: 6.5px 6px;
+      border-radius: 9px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
       white-space: nowrap;
       transition: background 0.18s, color 0.18s, box-shadow 0.18s;
     }
@@ -216,9 +179,9 @@
     }
 
     .seg-count {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 1px 6px;
+      padding: 1px 5.5px;
       border-radius: 10px;
       background: var(--seg-bg);
       color: var(--hint);
@@ -232,6 +195,65 @@
 
     .seg-count.is-need { background: var(--need-soft); color: var(--need); }
     .seg-count.is-urgent { background: var(--danger-soft); color: var(--danger); }
+
+    /* Выдвижная строка поиска по нажатию на иконку лупы */
+    .search-row {
+      margin-top: 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      width: 15px;
+      height: 15px;
+      color: var(--hint);
+      pointer-events: none;
+    }
+
+    .search {
+      width: 100%;
+      height: 36px;
+      padding: 0 34px 0 35px;
+      border-radius: 11px;
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      box-shadow: var(--card-shadow);
+      transition: box-shadow 0.15s;
+    }
+
+    .search::placeholder { color: var(--hint); }
+    .search:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
+
+    .search-clear {
+      position: absolute;
+      right: 7px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: var(--seg-bg);
+      color: var(--hint);
+      font-size: 14px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
 
     /* === ОЧЕРЕДЬ ОТПРАВКИ ПРИ СЛАБОЙ СВЯЗИ === */
     .outbox-bar {
@@ -335,7 +357,7 @@
 
     .store-title-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 7px;
       margin-bottom: 2px;
     }
@@ -353,7 +375,8 @@
       border-radius: 50%;
       background: var(--success-solid);
       flex-shrink: 0;
-      opacity: 0.78;
+      margin-top: 7px;
+      opacity: 0.82;
     }
 
     .store-sub {
@@ -413,12 +436,11 @@
     .badge-urgent { background: var(--danger-soft); color: var(--danger); }
 
     .map-circle-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
       border: none;
       background: var(--surface-elevated);
-      color: var(--accent-tint);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -427,8 +449,8 @@
       transition: transform 0.12s, background 0.12s;
     }
 
-    .map-circle-btn:active { transform: scale(0.9); background: var(--accent-soft); }
-    .map-circle-btn svg { width: 16px; height: 16px; }
+    .map-circle-btn:active { transform: scale(0.9); background: var(--surface-press); }
+    .map-circle-btn svg { width: 22px; height: 22px; display: block; }
 
     /* === ЭКРАН МАГАЗИНА === */
     .detail-hero { padding: 6px 2px 14px; }
@@ -479,9 +501,9 @@
       box-shadow: var(--card-shadow);
     }
 
-    .quick-btn.is-map { color: var(--accent-tint); }
     .quick-btn:active { background: var(--surface-press); transform: scale(0.98); }
     .quick-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .quick-btn.is-map svg { width: 18px; height: 18px; }
 
     .store-note-box {
       margin-top: 10px;
@@ -689,7 +711,7 @@
       border-radius: 12px;
       border: none;
       background: var(--surface-elevated);
-      color: var(--accent-tint);
+      color: var(--text);
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 600;
@@ -699,7 +721,7 @@
     }
 
     .btn-map-action:active { background: var(--surface-press); }
-    .btn-map-action svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .btn-map-action svg { width: 18px; height: 18px; flex-shrink: 0; }
 
     .btn-confirm {
       flex: 1;
@@ -1231,41 +1253,64 @@
 </head>
 <body>
 
-  <!-- Единая компактная шапка -->
+  <!-- Общий градиент для иконки Яндекс Карт -->
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
+    <defs>
+      <linearGradient id="ymapPinGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+        <stop offset="0%" stop-color="#FF591E" />
+        <stop offset="48%" stop-color="#FF2814" />
+        <stop offset="100%" stop-color="#DF120A" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Единая компактная однострочная шапка -->
   <div class="topbar" id="mainTopbar">
-    <div class="top-row">
+    <div class="topbar-main">
+      <div class="segmented">
+        <button class="seg-btn active" id="tabNeed" onclick="switchTab('need')">
+          Замены <span class="seg-count" id="countNeed">0</span>
+        </button>
+        <button class="seg-btn" id="tabAll" onclick="switchTab('all')">
+          Все <span class="seg-count" id="countAll">0</span>
+        </button>
+        <button class="seg-btn" id="tabArchive" onclick="switchTab('archive')">
+          Архив <span class="seg-count hidden" id="countArchive">0</span>
+        </button>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="top-icon-btn" id="searchToggleBtn" onclick="toggleSearch()" title="Поиск">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
+        <button type="button" class="top-icon-btn primary" onclick="openStoreModal()" title="Добавить магазин">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+        <button type="button" class="top-icon-btn" id="refreshBtn" onclick="manualRefresh()" title="Обновить">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Скрытая строка поиска (открывается по нажатию на лупу) -->
+    <div class="search-row hidden" id="searchRow">
       <div class="search-wrap">
         <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"/>
           <line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
         <input class="search" id="searchInput" type="text" placeholder="Поиск магазина или адреса..." oninput="handleSearchInput()" />
-        <button type="button" class="search-clear hidden" id="searchClearBtn" onclick="clearSearch()" aria-label="Очистить">×</button>
+        <button type="button" class="search-clear" id="searchClearBtn" onclick="closeSearch()" aria-label="Закрыть поиск">×</button>
       </div>
-      <button type="button" class="top-icon-btn primary" onclick="openStoreModal()" title="Добавить магазин">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="12" y1="5" x2="12" y2="19"/>
-          <line x1="5" y1="12" x2="19" y2="12"/>
-        </svg>
-      </button>
-      <button type="button" class="top-icon-btn" id="refreshBtn" onclick="manualRefresh()" title="Обновить">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-          <polyline points="21 3 21 9 15 9"/>
-        </svg>
-      </button>
-    </div>
-
-    <div class="segmented">
-      <button class="seg-btn active" id="tabNeed" onclick="switchTab('need')">
-        Замены <span class="seg-count" id="countNeed">0</span>
-      </button>
-      <button class="seg-btn" id="tabAll" onclick="switchTab('all')">
-        Все <span class="seg-count" id="countAll">0</span>
-      </button>
-      <button class="seg-btn" id="tabArchive" onclick="switchTab('archive')">
-        Архив <span class="seg-count hidden" id="countArchive">0</span>
-      </button>
     </div>
   </div>
 
@@ -1307,7 +1352,10 @@
 
       <div class="detail-quick-actions">
         <button type="button" class="quick-btn is-map hidden" id="detailHeaderMapBtn" onclick="openYandexMaps(state.selectedStoreId, event)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M16 2C10.37 2 5.8 6.57 5.8 12.2C5.8 17.8 9.2 21.6 12.4 25.0C14.1 26.8 15.0 28.4 15.45 29.7C15.62 30.15 16.38 30.15 16.55 29.7C17.0 28.4 17.9 26.8 19.6 25.0C22.8 21.6 26.2 17.8 26.2 12.2C26.2 6.57 21.63 2 16 2Z" fill="url(#ymapPinGrad)"/>
+            <circle cx="16" cy="12.2" r="4.3" fill="#ffffff"/>
+          </svg>
           Яндекс Карты
         </button>
         <button type="button" class="quick-btn" onclick="openEditStoreModal()">
@@ -1422,7 +1470,7 @@
     const OUTBOX_DB_NAME = 'insibot_rashodniki_db';
     const OUTBOX_STORE_NAME = 'outbox';
 
-    const NAV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
+    const YMAP_PIN_ICON = '<svg viewBox="0 0 32 32" fill="none"><path d="M16 2C10.37 2 5.8 6.57 5.8 12.2C5.8 17.8 9.2 21.6 12.4 25.0C14.1 26.8 15.0 28.4 15.45 29.7C15.62 30.15 16.38 30.15 16.55 29.7C17.0 28.4 17.9 26.8 19.6 25.0C22.8 21.6 26.2 17.8 26.2 12.2C26.2 6.57 21.63 2 16 2Z" fill="url(#ymapPinGrad)"/><circle cx="16" cy="12.2" r="4.3" fill="#ffffff"/></svg>';
     const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
     const CAM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
 
@@ -1470,6 +1518,7 @@
 
     let hasRenderedData = false;
     let userPickedTab = false;
+    let searchOpen = false;
     let outbox = [];
     let isFlushing = false;
 
@@ -1552,7 +1601,7 @@
       return normalizeTask(task).media;
     }
 
-    // === INDEXEDDB ДЛЯ ОЧЕРЕДИ (НАДЁЖНО ХРАНИТ СЕРИИ ФОТО ПРИ СЛАБОЙ СВЯЗИ) ===
+    // === INDEXEDDB ДЛЯ ОЧЕРЕДИ ===
 
     function openOutboxDB() {
       return new Promise((resolve, reject) => {
@@ -1702,19 +1751,50 @@
       }
     }
 
-    // === ПОИСК ===
+    // === КОМПАКТНЫЙ ПОИСК ПО ИКОНКЕ ===
 
-    function handleSearchInput() {
-      const val = document.getElementById('searchInput').value;
-      document.getElementById('searchClearBtn').classList.toggle('hidden', !val.length);
-      renderStores();
-      renderArchivedStores();
+    function updateSearchButtonState() {
+      const hasQuery = Boolean(document.getElementById('searchInput').value.trim());
+      document.getElementById('searchToggleBtn').classList.toggle('is-active', searchOpen || hasQuery);
     }
 
-    function clearSearch() {
+    function toggleSearch() {
       haptic('light');
-      document.getElementById('searchInput').value = '';
-      document.getElementById('searchClearBtn').classList.add('hidden');
+      searchOpen = !searchOpen;
+      const row = document.getElementById('searchRow');
+      const input = document.getElementById('searchInput');
+
+      if (searchOpen) {
+        row.classList.remove('hidden');
+        setTimeout(() => input.focus(), 60);
+      } else {
+        row.classList.add('hidden');
+        if (input.value) {
+          input.value = '';
+          renderStores();
+          renderArchivedStores();
+        }
+      }
+      updateSearchButtonState();
+    }
+
+    function closeSearch() {
+      haptic('light');
+      const input = document.getElementById('searchInput');
+      if (input.value) {
+        input.value = '';
+        renderStores();
+        renderArchivedStores();
+        input.focus();
+      } else {
+        searchOpen = false;
+        document.getElementById('searchRow').classList.add('hidden');
+      }
+      updateSearchButtonState();
+    }
+
+    function handleSearchInput() {
+      updateSearchButtonState();
       renderStores();
       renderArchivedStores();
     }
@@ -2014,7 +2094,7 @@
           : '';
 
         const mapBtnHtml = hasAddress
-          ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Яндекс Карты">${NAV_ICON}</button>`
+          ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
           : '';
 
         return `
@@ -2173,7 +2253,7 @@
             : '';
 
           const mapBtn = hasAddress
-            ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${NAV_ICON} Карты</button>`
+            ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${YMAP_PIN_ICON} Карты</button>`
             : '';
 
           const editBtn = !archived
