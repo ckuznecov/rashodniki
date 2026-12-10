@@ -7,198 +7,274 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #ffffff;
-      --bg-sec: #eef2f6;
-      --surface-alt: #f4f7fb;
-      --text: #182230;
-      --hint: #64748b;
+      --bg: #f2f4f8;
+      --surface: #ffffff;
+      --surface-elevated: #f5f7fb;
+      --surface-press: #ebeff5;
+      --header-bg: rgba(242, 244, 248, 0.88);
+      --seg-bg: rgba(15, 23, 42, 0.065);
+      --seg-active: #ffffff;
+      --seg-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.05);
+      --text: #111827;
+      --text-sec: #4b5563;
+      --hint: #8492a6;
+      --hairline: rgba(15, 23, 42, 0.06);
       --accent: #2563eb;
-      --accent-bright: #1d4ed8;
-      --accent-soft: rgba(37, 99, 235, 0.10);
-      --accent-border: rgba(37, 99, 235, 0.32);
       --accent-text: #ffffff;
-      --slate: #475569;
-      --slate-soft: rgba(100, 116, 139, 0.13);
-      --border: rgba(71, 85, 105, 0.16);
-      /* Жёлтый: нужна замена */
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --accent-tint: #1d4ed8;
+      /* Статусы: жёлтый / красный / зелёный */
       --need: #a16207;
-      --need-soft: rgba(250, 204, 21, 0.22);
-      --need-border: rgba(202, 138, 4, 0.36);
-      /* Зелёный: ок и заменено */
-      --success: #15803d;
-      --success-soft: rgba(34, 197, 94, 0.12);
-      --success-border: rgba(22, 163, 74, 0.26);
-      /* Красный: срочно */
+      --need-soft: rgba(250, 204, 21, 0.24);
+      --need-dot: #eab308;
       --danger: #dc2626;
       --danger-solid: #ef4444;
       --danger-soft: rgba(239, 68, 68, 0.11);
-      --danger-border: rgba(220, 38, 38, 0.28);
-      --shadow: 0 2px 8px rgba(24, 34, 48, 0.05);
-      --radius: 14px;
+      --success: #15803d;
+      --success-solid: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.13);
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --radius: 16px;
+      --skeleton-a: #e5e9f0;
+      --skeleton-b: #eef1f6;
     }
 
     html.dark {
-      --bg: #1e2530;
-      --bg-sec: #131820;
-      --surface-alt: #252e3c;
-      --text: #f1f5f9;
-      --hint: #94a3b8;
+      --bg: #0f131a;
+      --surface: #181e28;
+      --surface-elevated: #212938;
+      --surface-press: #273041;
+      --header-bg: rgba(15, 19, 26, 0.86);
+      --seg-bg: rgba(255, 255, 255, 0.06);
+      --seg-active: #252f40;
+      --seg-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+      --text: #f3f6fb;
+      --text-sec: #c5cfde;
+      --hint: #7d8ba1;
+      --hairline: rgba(255, 255, 255, 0.06);
       --accent: #3b76f6;
-      --accent-bright: #6ca0ff;
-      --accent-soft: rgba(59, 118, 246, 0.16);
-      --accent-border: rgba(108, 160, 255, 0.36);
       --accent-text: #ffffff;
-      --slate: #cbd5e1;
-      --slate-soft: rgba(148, 163, 184, 0.15);
-      --border: rgba(148, 163, 184, 0.16);
-      /* Жёлтый: чистый светлый тон без коричневого оттенка */
+      --accent-soft: rgba(59, 118, 246, 0.16);
+      --accent-tint: #6fa3ff;
+      /* Чистые статусы для графитового фона */
       --need: #facc15;
-      --need-soft: rgba(250, 204, 21, 0.11);
-      --need-border: rgba(250, 204, 21, 0.28);
-      /* Зелёный: свежий спокойный зелёный */
-      --success: #4ade80;
-      --success-soft: rgba(74, 222, 128, 0.11);
-      --success-border: rgba(74, 222, 128, 0.26);
-      /* Красный: чистый контрастный красный */
+      --need-soft: rgba(250, 204, 21, 0.13);
+      --need-dot: #facc15;
       --danger: #f87171;
       --danger-solid: #ef4444;
-      --danger-soft: rgba(239, 68, 68, 0.14);
-      --danger-border: rgba(248, 113, 113, 0.32);
-      --shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --success: #4ade80;
+      --success-solid: #4ade80;
+      --success-soft: rgba(74, 222, 128, 0.13);
+      --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+      --skeleton-a: #1a212d;
+      --skeleton-b: #242d3d;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
-      padding: 0 0 28px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-sec);
+      padding: 0 0 32px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
       font-size: 15px;
-      line-height: 1.4;
+      line-height: 1.42;
+      -webkit-font-smoothing: antialiased;
     }
 
+    /* === ЛИПКАЯ ВЕРХНЯЯ ПАНЕЛЬ === */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: var(--bg);
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
+      background: var(--header-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      padding: 10px 14px 10px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .top-row {
       display: flex;
       align-items: center;
       gap: 8px;
+      margin-bottom: 10px;
     }
 
-    .tabs {
+    .search-wrap {
       flex: 1;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--bg-sec);
-      padding: 3px;
-      border-radius: 12px;
-      gap: 4px;
+      position: relative;
+      display: flex;
+      align-items: center;
     }
 
-    .tab-btn {
-      border: none;
-      background: transparent;
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      width: 16px;
+      height: 16px;
       color: var(--hint);
-      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .search {
+      width: 100%;
+      height: 38px;
+      padding: 0 34px 0 36px;
+      border-radius: 12px;
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14.5px;
+      outline: none;
+      box-shadow: var(--card-shadow);
+      transition: box-shadow 0.15s;
+    }
+
+    .search::placeholder { color: var(--hint); }
+    .search:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: var(--seg-bg);
+      color: var(--hint);
       font-size: 14px;
-      padding: 8px;
-      border-radius: 9px;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-
-    .tab-btn.active {
-      background: var(--accent);
-      color: var(--accent-text);
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
-    }
-
-    .top-icon-btn {
-      flex-shrink: 0;
-      width: 39px;
-      height: 39px;
-      border-radius: 12px;
-      border: none;
-      background: var(--bg-sec);
-      color: var(--hint);
+      line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
 
-    .top-icon-btn.primary {
-      background: var(--accent-soft);
-      color: var(--accent-bright);
+    .top-icon-btn {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: none;
+      background: var(--surface);
+      color: var(--text-sec);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.12s, background 0.12s;
     }
 
-    .top-icon-btn:active { opacity: 0.7; transform: scale(0.94); }
+    .top-icon-btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+    }
+
+    .top-icon-btn:active { transform: scale(0.93); opacity: 0.85; }
     .top-icon-btn svg { width: 18px; height: 18px; display: block; }
-    .top-icon-btn.spinning svg { animation: spin 0.8s linear infinite; color: var(--accent-bright); }
+    .top-icon-btn.spinning svg { animation: spin 0.8s linear infinite; color: var(--accent-tint); }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-    /* Плашка очереди отправки при слабой связи */
+    /* Единый 3-вкладочный сегмент */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      background: var(--seg-bg);
+      padding: 3px;
+      border-radius: 12px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--hint);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 13.5px;
+      padding: 7px 6px;
+      border-radius: 9.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+    }
+
+    .seg-btn.active {
+      background: var(--seg-active);
+      color: var(--text);
+      box-shadow: var(--seg-shadow);
+    }
+
+    .seg-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: var(--seg-bg);
+      color: var(--hint);
+      line-height: 1.35;
+    }
+
+    .seg-btn.active .seg-count {
+      background: var(--accent-soft);
+      color: var(--accent-tint);
+    }
+
+    .seg-count.is-need {
+      background: var(--need-soft);
+      color: var(--need);
+    }
+
+    .seg-count.is-urgent {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* === ОЧЕРЕДЬ ОТПРАВКИ ПРИ СЛАБОЙ СВЯЗИ === */
     .outbox-bar {
-      padding: 10px 16px;
+      margin: 10px 14px 0;
+      padding: 10px 13px;
+      border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg);
     }
 
-    .outbox-bar.is-failed {
-      background: var(--danger-soft);
-      border-bottom-color: var(--danger-border);
-    }
-
-    .outbox-bar.is-syncing {
-      background: var(--accent-soft);
-      border-bottom-color: var(--accent-border);
-    }
+    .outbox-bar.is-failed { background: var(--danger-soft); }
+    .outbox-bar.is-syncing { background: var(--accent-soft); }
 
     .outbox-info { min-width: 0; flex: 1; }
-    .outbox-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
+    .outbox-title { font-size: 13px; font-weight: 700; color: var(--text); }
     .outbox-bar.is-failed .outbox-title { color: var(--danger); }
-    .outbox-bar.is-syncing .outbox-title { color: var(--accent-bright); }
-
+    .outbox-bar.is-syncing .outbox-title { color: var(--accent-tint); }
     .outbox-sub {
       font-size: 12px;
       color: var(--hint);
-      margin-top: 2px;
+      margin-top: 1px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .outbox-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .outbox-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .btn-retry {
       border: none;
       background: var(--danger-solid);
       color: #ffffff;
       padding: 7px 11px;
-      border-radius: 9px;
+      border-radius: 10px;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
@@ -207,12 +283,12 @@
     .btn-retry:active { opacity: 0.85; }
 
     .btn-discard {
-      border: 1px solid var(--danger-border);
-      background: transparent;
+      border: none;
+      background: rgba(239, 68, 68, 0.15);
       color: var(--danger);
       width: 30px;
       height: 30px;
-      border-radius: 9px;
+      border-radius: 10px;
       font-size: 16px;
       line-height: 1;
       cursor: pointer;
@@ -221,96 +297,77 @@
       justify-content: center;
     }
 
-    .container { padding: 14px 16px; }
-
-    .search {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 15px;
-      outline: none;
-      margin-bottom: 10px;
-    }
-
-    .search:focus { border-color: var(--accent); }
-
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .pill {
-      width: 100%;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--hint);
-      padding: 9px 10px;
-      border-radius: 12px;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      text-align: center;
-      transition: 0.15s;
-    }
-
-    .pill.active {
-      background: var(--accent-soft);
-      border-color: var(--accent-border);
-      color: var(--accent-bright);
-    }
+    /* === ОСНОВНОЙ КОНТЕЙНЕР И КАРТОЧКИ === */
+    .container { padding: 12px 14px; }
 
     .card {
-      background: var(--bg);
-      border: 1px solid var(--border);
+      background: var(--surface);
       border-radius: var(--radius);
-      padding: 14px 16px;
-      margin-bottom: 10px;
-      box-shadow: var(--shadow);
+      padding: 14px 15px;
+      margin-bottom: 9px;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.14s ease, background 0.14s ease, opacity 0.22s ease;
     }
 
     .card-urgent {
-      border-left: 3px solid var(--danger-solid);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-urgent::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+      background: var(--danger-solid);
     }
 
     .store-card {
       cursor: pointer;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
 
-    .store-card:active { opacity: 0.78; }
-
-    .store-info { min-width: 0; flex: 1; }
-    .store-title { font-weight: 650; font-size: 16px; margin-bottom: 2px; word-break: break-word; }
-    .store-sub { color: var(--hint); font-size: 13px; word-break: break-word; }
-
-    .btn-map {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      margin-top: 9px;
-      padding: 6px 10px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--accent-bright);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
+    .store-card:active {
+      background: var(--surface-press);
+      transform: scale(0.99);
     }
 
-    .btn-map:active { opacity: 0.72; transform: scale(0.97); }
-    .btn-map svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .store-info { min-width: 0; flex: 1; }
+
+    .store-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 2px;
+    }
+
+    .store-title {
+      font-weight: 650;
+      font-size: 15.5px;
+      letter-spacing: -0.01em;
+      word-break: break-word;
+    }
+
+    .status-dot-ok {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success-solid);
+      flex-shrink: 0;
+      opacity: 0.78;
+    }
+
+    .store-sub {
+      color: var(--hint);
+      font-size: 13px;
+      word-break: break-word;
+    }
 
     .store-preview {
       margin-top: 8px;
@@ -323,73 +380,128 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--need);
       background: var(--need-soft);
-      border: 1px solid var(--need-border);
       padding: 3px 9px;
       border-radius: 8px;
     }
 
-    .part-tag svg {
-      width: 13px;
-      height: 13px;
-      flex-shrink: 0;
-      opacity: 0.9;
-    }
+    .part-tag svg { width: 12.5px; height: 12.5px; flex-shrink: 0; opacity: 0.9; }
 
     .part-tag-urgent {
       color: var(--danger);
       background: var(--danger-soft);
-      border-color: var(--danger-border);
+    }
+
+    .store-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .badge {
       flex-shrink: 0;
-      padding: 5px 11px;
-      border-radius: 20px;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 13px;
       font-size: 12px;
       font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .badge-need {
-      background: var(--need-soft);
-      color: var(--need);
-      border: 1px solid var(--need-border);
+    .badge-need { background: var(--need-soft); color: var(--need); }
+    .badge-urgent { background: var(--danger-soft); color: var(--danger); }
+
+    .map-circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-elevated);
+      color: var(--accent-tint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s, background 0.12s;
     }
 
-    .badge-urgent {
-      background: var(--danger-soft);
-      color: var(--danger);
-      border: 1px solid var(--danger-border);
+    .map-circle-btn:active { transform: scale(0.9); background: var(--accent-soft); }
+    .map-circle-btn svg { width: 16px; height: 16px; }
+
+    /* === ЭКРАН МАГАЗИНА (ВОЗДУШНАЯ ШАПКА БЕЗ РАМОК) === */
+    .detail-hero {
+      padding: 6px 2px 14px;
     }
 
-    .badge-ok {
-      background: var(--success-soft);
-      color: var(--success);
-      border: 1px solid var(--success-border);
-    }
-
-    /* Шапка карточки магазина */
-    .detail-header-row {
+    .detail-hero-top {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
+
+    .detail-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.24;
+      word-break: break-word;
+    }
+
+    .detail-address {
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: var(--hint);
+      word-break: break-word;
+    }
+
+    .detail-quick-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .quick-btn {
+      flex: 1;
+      height: 38px;
+      border: none;
+      border-radius: 11px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      box-shadow: var(--card-shadow);
+    }
+
+    .quick-btn.is-map { color: var(--accent-tint); }
+    .quick-btn:active { background: var(--surface-press); transform: scale(0.98); }
+    .quick-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
 
     .store-note-box {
       margin-top: 10px;
-      padding: 9px 11px;
-      border-radius: 10px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: var(--card-shadow);
       display: flex;
       align-items: flex-start;
-      gap: 8px;
+      gap: 9px;
       font-size: 13px;
-      color: var(--text);
+      color: var(--text-sec);
       line-height: 1.45;
     }
 
@@ -401,51 +513,40 @@
       margin-top: 2px;
     }
 
-    .store-note-text {
-      white-space: pre-wrap;
-      word-break: break-word;
-      opacity: 0.92;
-    }
-
-    .icon-btn {
-      flex-shrink: 0;
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--slate);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    .icon-btn:active { opacity: 0.7; }
-    .icon-btn svg { width: 17px; height: 17px; }
-
-    .inner-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 3px;
-      border-radius: 12px;
-      gap: 4px;
-      margin: 12px 0;
-    }
+    .store-note-text { white-space: pre-wrap; word-break: break-word; }
 
     .archived-banner {
-      background: var(--slate-soft);
-      color: var(--slate);
-      border-radius: 10px;
-      padding: 9px 12px;
+      background: var(--surface-elevated);
+      color: var(--text-sec);
+      border-radius: 12px;
+      padding: 9px 13px;
       font-size: 13px;
       font-weight: 600;
       margin-bottom: 10px;
     }
 
-    /* Карточка замены внутри магазина */
+    .inner-segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--seg-bg);
+      padding: 3px;
+      border-radius: 12px;
+      gap: 3px;
+      margin-bottom: 12px;
+    }
+
+    /* === КАРТОЧКА ЗАМЕНЫ ВНУТРИ МАГАЗИНА === */
+    .task-card {
+      padding: 14px 15px;
+      transition: transform 0.24s ease, opacity 0.24s ease;
+    }
+
+    .task-card.is-completing {
+      opacity: 0;
+      transform: scale(0.96) translateY(-6px);
+      pointer-events: none;
+    }
+
     .task-card-header {
       display: flex;
       align-items: flex-start;
@@ -454,9 +555,42 @@
     }
 
     .task-card-info { min-width: 0; flex: 1; }
-    .task-card-title { font-weight: 650; font-size: 16px; word-break: break-word; }
-    .task-card-note { font-size: 13.5px; color: var(--text); opacity: 0.85; margin-top: 3px; word-break: break-word; }
+    .task-card-title { font-weight: 650; font-size: 16px; letter-spacing: -0.01em; word-break: break-word; }
+    .task-card-note { font-size: 13.5px; color: var(--text-sec); margin-top: 3px; word-break: break-word; }
     .task-card-date { font-size: 12px; color: var(--hint); margin-top: 4px; }
+
+    .icon-btn {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: none;
+      background: var(--surface-elevated);
+      color: var(--hint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active { background: var(--surface-press); color: var(--text); }
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      margin-bottom: 6px;
+      letter-spacing: 0.01em;
+    }
+
+    .status-pill.is-need { background: var(--need-soft); color: var(--need); }
+    .status-pill.is-urgent { background: var(--danger-soft); color: var(--danger); text-transform: uppercase; }
+    .status-pill.is-done { background: var(--success-soft); color: var(--success); }
 
     .task-sync-flag {
       display: inline-flex;
@@ -469,60 +603,46 @@
       border-radius: 7px;
       color: var(--danger);
       background: var(--danger-soft);
-      border: 1px solid var(--danger-border);
     }
 
     .task-sync-flag.pending {
-      color: var(--accent-bright);
+      color: var(--accent-tint);
       background: var(--accent-soft);
-      border-color: var(--accent-border);
-    }
-
-    .urgent-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-      color: var(--danger);
-      background: var(--danger-soft);
-      border: 1px solid var(--danger-border);
-      padding: 2px 8px;
-      border-radius: 6px;
-      margin-bottom: 5px;
-    }
-
-    .need-badge {
-      display: inline-flex;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--need);
-      background: var(--need-soft);
-      border: 1px solid var(--need-border);
-      padding: 2px 8px;
-      border-radius: 6px;
-      margin-bottom: 5px;
     }
 
     .task-photo-wrap {
       margin-top: 12px;
-      border-radius: 12px;
+      border-radius: 13px;
       overflow: hidden;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
+      background: var(--surface-elevated);
       cursor: zoom-in;
-      position: relative;
     }
 
     .task-photo {
       width: 100%;
-      max-height: 280px;
+      max-height: 300px;
       object-fit: cover;
       display: block;
     }
+
+    .btn-add-photo-inline {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: none;
+      background: var(--surface-elevated);
+      color: var(--hint);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-add-photo-inline:active { opacity: 0.72; }
+    .btn-add-photo-inline svg { width: 14px; height: 14px; }
 
     .task-actions {
       display: flex;
@@ -535,11 +655,12 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 11px 12px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--accent-bright);
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: none;
+      background: var(--surface-elevated);
+      color: var(--accent-tint);
+      font-family: inherit;
       font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
@@ -547,7 +668,7 @@
       flex-shrink: 0;
     }
 
-    .btn-map-action:active { opacity: 0.75; }
+    .btn-map-action:active { background: var(--surface-press); }
     .btn-map-action svg { width: 16px; height: 16px; flex-shrink: 0; }
 
     .btn-confirm {
@@ -556,31 +677,177 @@
       background: var(--accent);
       color: var(--accent-text);
       padding: 11px 14px;
-      border-radius: 11px;
+      border-radius: 12px;
+      font-family: inherit;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.16s, transform 0.12s;
     }
 
-    .btn-confirm:active { opacity: 0.86; }
+    .btn-confirm:active { transform: scale(0.98); opacity: 0.9; }
+    .btn-confirm.is-done { background: var(--success-solid); color: #052e16; }
 
-    .btn-add-photo-inline {
-      margin-top: 10px;
-      display: inline-flex;
+    .btn-add-task {
+      width: 100%;
+      border: none;
+      background: var(--surface);
+      color: var(--accent-tint);
+      padding: 13px;
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+      box-shadow: var(--card-shadow);
+      display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 11px;
-      border-radius: 9px;
-      border: 1px dashed var(--border);
-      background: transparent;
-      color: var(--hint);
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .btn-add-task:active { background: var(--surface-press); transform: scale(0.99); }
+
+    /* Архив замен внутри магазина */
+    .archive-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .archive-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 11px;
+      object-fit: cover;
+      flex-shrink: 0;
+      cursor: zoom-in;
+      background: var(--surface-elevated);
+    }
+
+    .btn-sm {
+      border: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-family: inherit;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    .btn-add-photo-inline:active { opacity: 0.7; }
-    .btn-add-photo-inline svg { width: 14px; height: 14px; }
+    .btn-ghost { background: var(--surface-elevated); color: var(--text-sec); }
+    .btn-ghost:active { background: var(--surface-press); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+
+    .footer-actions {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--hint);
+      padding: 44px 20px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* === СКЕЛЕТОНЫ ЗАГРУЗКИ === */
+    .skeleton-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px 15px;
+      margin-bottom: 9px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .sk-line {
+      height: 13px;
+      border-radius: 7px;
+      background: linear-gradient(90deg, var(--skeleton-a) 25%, var(--skeleton-b) 50%, var(--skeleton-a) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.25s infinite linear;
+    }
+
+    .sk-line.w-60 { width: 60%; height: 15px; margin-bottom: 9px; }
+    .sk-line.w-42 { width: 42%; height: 11px; }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* === ШТОРКИ (МОДАЛЬНЫЕ ОКНА) === */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 20, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-bg.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      width: 100%;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 10px 16px 28px;
+      max-height: 90vh;
+      overflow-y: auto;
+      transform: translateY(28px);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-bg.open .modal { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--seg-bg);
+      margin: 0 auto 14px;
+    }
+
+    .modal h3 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      margin-bottom: 9px;
+      outline: none;
+    }
+
+    .input::placeholder { color: var(--hint); }
+    .input:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
+    .textarea { resize: vertical; min-height: 78px; line-height: 1.42; }
 
     /* Переключатель «Срочно» */
     .urgent-toggle {
@@ -588,10 +855,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 11px 13px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-elevated);
       margin-bottom: 10px;
       cursor: pointer;
       user-select: none;
@@ -601,7 +867,7 @@
     .urgent-toggle-label {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-size: 14.5px;
       font-weight: 600;
       color: var(--text);
@@ -615,61 +881,46 @@
       flex-shrink: 0;
     }
 
-    .switch {
-      position: relative;
-      width: 44px;
-      height: 26px;
-      flex-shrink: 0;
-    }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-      position: absolute;
-    }
+    .switch { position: relative; width: 46px; height: 27px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
 
     .switch-slider {
       position: absolute;
       inset: 0;
-      background: var(--slate-soft);
-      border-radius: 26px;
+      background: var(--seg-bg);
+      border-radius: 27px;
       transition: 0.2s;
     }
 
     .switch-slider::before {
       content: "";
       position: absolute;
-      width: 20px;
-      height: 20px;
+      width: 21px;
+      height: 21px;
       left: 3px;
       top: 3px;
       border-radius: 50%;
       background: #ffffff;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
       transition: 0.2s;
     }
 
-    .switch input:checked + .switch-slider {
-      background: var(--danger-solid);
-    }
+    .switch input:checked + .switch-slider { background: var(--danger-solid); }
+    .switch input:checked + .switch-slider::before { transform: translateX(19px); }
 
-    .switch input:checked + .switch-slider::before {
-      transform: translateX(18px);
-    }
-
-    /* Фото в модалке заявки */
+    /* Фото в модалке */
     .photo-picker-btn {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 11px;
-      border-radius: 11px;
-      border: 1.5px dashed var(--border);
-      background: var(--surface-alt);
-      color: var(--accent-bright);
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: var(--surface-elevated);
+      color: var(--accent-tint);
+      font-family: inherit;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
@@ -681,9 +932,9 @@
     .photo-preview-box {
       position: relative;
       margin-bottom: 10px;
-      border-radius: 12px;
+      border-radius: 13px;
       overflow: hidden;
-      border: 1px solid var(--border);
+      background: var(--surface-elevated);
     }
 
     .photo-preview-box img {
@@ -701,64 +952,13 @@
       height: 30px;
       border-radius: 50%;
       border: none;
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(15, 23, 42, 0.76);
       color: #fff;
-      font-size: 16px;
+      font-size: 17px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-
-    /* Архив замен внутри магазина */
-    .archive-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .archive-thumb {
-      width: 52px;
-      height: 52px;
-      border-radius: 9px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-      cursor: zoom-in;
-    }
-
-    .archive-badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--success);
-      background: var(--success-soft);
-      border: 1px solid var(--success-border);
-      padding: 2px 8px;
-      border-radius: 6px;
-      margin-bottom: 4px;
-    }
-
-    .input {
-      width: 100%;
-      padding: 11px 13px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 15px;
-      margin-bottom: 8px;
-      outline: none;
-    }
-
-    .input:focus { border-color: var(--accent); }
-
-    .textarea {
-      resize: vertical;
-      min-height: 76px;
-      line-height: 1.4;
     }
 
     .btn {
@@ -766,97 +966,31 @@
       border: none;
       background: var(--accent);
       color: var(--accent-text);
-      padding: 12px;
-      border-radius: 11px;
+      padding: 13px;
+      border-radius: 12px;
+      font-family: inherit;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .btn:active { opacity: 0.88; }
+    .btn:active { opacity: 0.88; transform: scale(0.99); }
     .btn:disabled { opacity: 0.6; }
 
-    .btn-outline {
-      width: 100%;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--accent-bright);
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 4px;
-    }
-
-    .btn-outline:active { opacity: 0.78; }
-
-    .btn-sm {
-      border: none;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .btn-ghost { background: var(--slate-soft); color: var(--slate); }
-    .btn-danger { background: var(--danger-soft); color: var(--danger); }
-
-    .empty {
-      text-align: center;
-      color: var(--hint);
-      padding: 32px 16px;
-      font-size: 14px;
-    }
-
-    .footer-actions {
-      margin-top: 22px;
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    /* Модальные окна */
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      z-index: 50;
-      display: none;
-      align-items: flex-end;
-    }
-
-    .modal-bg.open { display: flex; }
-
-    .modal {
-      width: 100%;
-      background: var(--bg);
-      border-top: 1px solid var(--border);
-      border-radius: 20px 20px 0 0;
-      padding: 18px 16px 28px;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-
-    .modal h3 { margin: 0 0 14px; font-size: 17px; }
-
     .modal-divider-wrap {
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
     }
 
     .btn-modal-secondary {
       width: 100%;
       border: none;
-      background: var(--slate-soft);
-      color: var(--slate);
-      padding: 11px 14px;
-      border-radius: 11px;
+      background: var(--surface-elevated);
+      color: var(--text-sec);
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-family: inherit;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
@@ -867,20 +1001,19 @@
       border: none;
       background: var(--danger-soft);
       color: var(--danger);
-      padding: 11px 14px;
-      border-radius: 11px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-family: inherit;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .btn-modal-secondary:active, .btn-modal-danger:active { opacity: 0.78; }
-
-    /* Просмотр фото с зумом и перетаскиванием */
+    /* === ПРОСМОТР ФОТО С ЗУМОМ === */
     .lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(10, 14, 22, 0.96);
+      background: rgba(6, 9, 15, 0.96);
       z-index: 120;
       display: none;
       align-items: center;
@@ -921,8 +1054,10 @@
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(15, 23, 42, 0.7);
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       color: #fff;
       font-size: 22px;
       line-height: 1;
@@ -940,13 +1075,12 @@
       z-index: 130;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       padding: 5px;
       border-radius: 26px;
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(24, 30, 40, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
 
     .lb-btn {
@@ -971,17 +1105,20 @@
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 28px;
+      bottom: 26px;
       transform: translateX(-50%);
-      background: #1c2633;
+      background: rgba(24, 30, 40, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       color: #ffffff;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      padding: 10px 16px;
-      border-radius: 20px;
+      padding: 10px 18px;
+      border-radius: 22px;
       font-size: 13px;
+      font-weight: 500;
       z-index: 100;
       display: none;
       white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
 
     .hidden { display: none !important; }
@@ -989,40 +1126,53 @@
 </head>
 <body>
 
-  <!-- Верхняя панель -->
+  <!-- Единая компактная шапка -->
   <div class="topbar" id="mainTopbar">
-    <div class="tabs">
-      <button class="tab-btn active" id="tabStores" onclick="switchTab('stores')">Магазины</button>
-      <button class="tab-btn" id="tabArchive" onclick="switchTab('archive')">Архив</button>
+    <div class="top-row">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input class="search" id="searchInput" type="text" placeholder="Поиск магазина или адреса..." oninput="handleSearchInput()" />
+        <button type="button" class="search-clear hidden" id="searchClearBtn" onclick="clearSearch()" aria-label="Очистить">×</button>
+      </div>
+      <button type="button" class="top-icon-btn primary" onclick="openStoreModal()" title="Добавить магазин">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+      <button type="button" class="top-icon-btn" id="refreshBtn" onclick="manualRefresh()" title="Обновить">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
     </div>
-    <button type="button" class="top-icon-btn primary" id="addStoreTopBtn" onclick="openStoreModal()" title="Добавить магазин">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="12" y1="5" x2="12" y2="19"/>
-        <line x1="5" y1="12" x2="19" y2="12"/>
-      </svg>
-    </button>
-    <button type="button" class="top-icon-btn" id="refreshBtn" onclick="manualRefresh()" title="Обновить">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-        <polyline points="21 3 21 9 15 9"/>
-      </svg>
-    </button>
+
+    <div class="segmented">
+      <button class="seg-btn active" id="tabNeed" onclick="switchTab('need')">
+        Замены <span class="seg-count" id="countNeed">0</span>
+      </button>
+      <button class="seg-btn" id="tabAll" onclick="switchTab('all')">
+        Все <span class="seg-count" id="countAll">0</span>
+      </button>
+      <button class="seg-btn" id="tabArchive" onclick="switchTab('archive')">
+        Архив <span class="seg-count hidden" id="countArchive">0</span>
+      </button>
+    </div>
   </div>
 
   <!-- Плашка статуса отправки при слабой связи -->
   <div id="outboxBanner" class="outbox-bar hidden"></div>
 
-  <!-- Вкладка 1: Активные магазины -->
+  <!-- Список магазинов (Замены / Все) -->
   <div class="container" id="viewStores">
-    <input class="search" id="searchInput" type="text" placeholder="Поиск магазина, адреса или заметки..." oninput="renderStores()" />
-    <div class="controls">
-      <button class="pill active" id="filterNeed" onclick="setFilter('need')">Нужна замена (0)</button>
-      <button class="pill" id="filterAll" onclick="setFilter('all')">Все магазины (0)</button>
-    </div>
     <div id="storesList"></div>
   </div>
 
-  <!-- Вкладка 2: Архив магазинов -->
+  <!-- Архив магазинов -->
   <div class="container hidden" id="viewArchive">
     <div id="archivedStoresList"></div>
   </div>
@@ -1031,18 +1181,12 @@
   <div class="container hidden" id="viewStoreDetail">
     <div id="detailArchivedBanner" class="archived-banner hidden">Магазин находится в архиве</div>
 
-    <div class="card">
-      <div class="detail-header-row">
+    <div class="detail-hero">
+      <div class="detail-hero-top">
         <div class="store-info">
-          <div class="store-title" id="detailName"></div>
-          <div class="store-sub" id="detailSub"></div>
+          <div class="detail-title" id="detailName"></div>
+          <div class="detail-address" id="detailSub"></div>
         </div>
-        <button type="button" class="icon-btn" id="editStoreBtn" onclick="openEditStoreModal()" title="Редактировать">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"/>
-            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-          </svg>
-        </button>
       </div>
 
       <!-- Постоянная заметка по магазину -->
@@ -1056,24 +1200,31 @@
         <div class="store-note-text" id="detailStoreNoteText"></div>
       </div>
 
-      <div id="detailHeaderMapWrap" class="hidden" style="margin-top: 10px;">
-        <button type="button" class="btn-map-action" style="width: 100%;" onclick="openYandexMaps(state.selectedStoreId, event)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Открыть в Яндекс Картах
+      <div class="detail-quick-actions">
+        <button type="button" class="quick-btn is-map hidden" id="detailHeaderMapBtn" onclick="openYandexMaps(state.selectedStoreId, event)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          Яндекс Карты
+        </button>
+        <button type="button" class="quick-btn" onclick="openEditStoreModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          Изменить
         </button>
       </div>
     </div>
 
-    <!-- Вкладки внутри магазина: Замены / Архив замен -->
-    <div class="inner-tabs">
-      <button class="tab-btn active" id="storeTabOpen" onclick="switchStoreTab('open')">Замены (0)</button>
-      <button class="tab-btn" id="storeTabArchive" onclick="switchStoreTab('archive')">Архив замен (0)</button>
+    <!-- Переключатель внутри магазина -->
+    <div class="inner-segmented">
+      <button class="seg-btn active" id="storeTabOpen" onclick="switchStoreTab('open')">Замены (0)</button>
+      <button class="seg-btn" id="storeTabArchive" onclick="switchStoreTab('archive')">Архив (0)</button>
     </div>
 
     <!-- Активные замены магазина -->
     <div id="storeOpenView">
       <div id="detailTasks"></div>
-      <button type="button" class="btn-outline" id="openAddTaskBtn" onclick="openAddTaskModal()">+ Добавить расходник</button>
+      <button type="button" class="btn-add-task" id="openAddTaskBtn" onclick="openAddTaskModal()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить расходник
+      </button>
     </div>
 
     <!-- Архив замен магазина -->
@@ -1087,9 +1238,10 @@
   <!-- Скрытый input для быстрого добавления фото к существующей замене -->
   <input type="file" id="existingTaskPhotoInput" accept="image/*" class="hidden" onchange="handleExistingTaskPhotoChange(event)" />
 
-  <!-- Модалка: новый / редактирование магазина -->
+  <!-- Шторка: новый / редактирование магазина -->
   <div class="modal-bg" id="storeModal" onclick="closeModal('storeModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
       <h3 id="storeModalTitle">Новый магазин</h3>
       <input class="input" id="storeNameInput" type="text" placeholder="Название магазина *" />
       <input class="input" id="storeAddrInput" type="text" placeholder="Адрес (необязательно)" />
@@ -1102,9 +1254,10 @@
     </div>
   </div>
 
-  <!-- Модалка: добавить / редактировать расходник -->
+  <!-- Шторка: добавить / редактировать расходник -->
   <div class="modal-bg" id="taskModal" onclick="closeModal('taskModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
       <h3 id="taskModalTitle">Добавить расходник</h3>
       <input class="input" id="partInput" type="text" placeholder="Какой расходник нужно заменить? *" />
       <input class="input" id="noteInput" type="text" placeholder="Комментарий (необязательно)" />
@@ -1159,7 +1312,7 @@
     const CACHE_KEY = 'insibot_rashodniki_cache_v4';
     const OUTBOX_KEY = 'insibot_rashodniki_outbox_v1';
 
-    const PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+    const NAV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
     const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
     const CAM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
 
@@ -1171,8 +1324,8 @@
         : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       document.documentElement.classList.toggle('dark', isDark);
       try {
-        tg?.setHeaderColor(isDark ? '#1e2530' : '#ffffff');
-        tg?.setBackgroundColor(isDark ? '#131820' : '#eef2f6');
+        tg?.setHeaderColor(isDark ? '#0f131a' : '#f2f4f8');
+        tg?.setBackgroundColor(isDark ? '#0f131a' : '#f2f4f8');
       } catch (_) {}
     }
 
@@ -1200,14 +1353,13 @@
       archivedStores: [],
       openTasks: [],
       archive: [],
-      tab: 'stores',
-      filter: 'need',
+      tab: 'need',
       selectedStoreId: null,
       storeTab: 'open'
     };
 
     let hasRenderedData = false;
-    let userPickedFilter = false;
+    let userPickedTab = false;
     let outbox = [];
     let isFlushing = false;
 
@@ -1244,12 +1396,21 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.style.display = 'none', 2600);
+      window._toastTimer = setTimeout(() => el.style.display = 'none', 2500);
     }
 
     function setSyncing(isSyncing) {
       const btn = document.getElementById('refreshBtn');
       if (btn) btn.classList.toggle('spinning', isSyncing);
+    }
+
+    function renderSkeletons() {
+      return [1, 2, 3, 4].map(() => `
+        <div class="skeleton-card">
+          <div class="sk-line w-60"></div>
+          <div class="sk-line w-42"></div>
+        </div>
+      `).join('');
     }
 
     function saveCache() {
@@ -1278,21 +1439,28 @@
         const raw = localStorage.getItem(OUTBOX_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          outbox = parsed;
-        }
+        if (Array.isArray(parsed)) outbox = parsed;
       } catch (_) {
         outbox = [];
       }
     }
 
-    function syncSmartFilter() {
-      if (userPickedFilter) return;
+    function syncSmartTab() {
+      if (userPickedTab) return;
       const openStoreIds = new Set(state.openTasks.map(t => t.store_id));
       const hasNeed = state.stores.some(s => openStoreIds.has(s.id));
-      state.filter = hasNeed ? 'need' : 'all';
-      document.getElementById('filterNeed').classList.toggle('active', state.filter === 'need');
-      document.getElementById('filterAll').classList.toggle('active', state.filter === 'all');
+      state.tab = hasNeed ? 'need' : 'all';
+      applyTabUI();
+    }
+
+    function applyTabUI() {
+      document.getElementById('tabNeed').classList.toggle('active', state.tab === 'need');
+      document.getElementById('tabAll').classList.toggle('active', state.tab === 'all');
+      document.getElementById('tabArchive').classList.toggle('active', state.tab === 'archive');
+      if (!state.selectedStoreId) {
+        document.getElementById('viewStores').classList.toggle('hidden', state.tab === 'archive');
+        document.getElementById('viewArchive').classList.toggle('hidden', state.tab !== 'archive');
+      }
     }
 
     function loadCache() {
@@ -1306,7 +1474,7 @@
         state.openTasks = parsed.openTasks || [];
         state.archive = parsed.archive || [];
         hasRenderedData = true;
-        syncSmartFilter();
+        syncSmartTab();
         renderAll();
         return true;
       } catch (_) {
@@ -1321,7 +1489,7 @@
       state.archive = data.archive || [];
       hasRenderedData = true;
       saveCache();
-      syncSmartFilter();
+      syncSmartTab();
       renderAll();
     }
 
@@ -1357,7 +1525,24 @@
       }
     }
 
-    // === НАДЁЖНАЯ ОТПРАВКА (ОЧЕРЕДЬ + ПОВТОР ПРИ СЛАБОЙ СВЯЗИ) ===
+    // === ПОИСК ===
+
+    function handleSearchInput() {
+      const val = document.getElementById('searchInput').value;
+      document.getElementById('searchClearBtn').classList.toggle('hidden', !val.length);
+      renderStores();
+      renderArchivedStores();
+    }
+
+    function clearSearch() {
+      haptic('light');
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchClearBtn').classList.add('hidden');
+      renderStores();
+      renderArchivedStores();
+    }
+
+    // === НАДЁЖНАЯ ОТПРАВКА (ОЧЕРЕДЬ ПРИ СЛАБОЙ СВЯЗИ) ===
 
     async function fetchWithTimeout(url, options = {}, timeoutMs = 18000) {
       const controller = new AbortController();
@@ -1399,7 +1584,7 @@
           </div>
           <div class="outbox-actions">
             <button type="button" class="btn-retry" onclick="retryOutbox()">Повторить</button>
-            <button type="button" class="btn-discard" onclick="discardOutbox()" title="Отменить несохранённые">×</button>
+            <button type="button" class="btn-discard" onclick="discardOutbox()" title="Отменить">×</button>
           </div>
         `;
       } else {
@@ -1446,7 +1631,6 @@
       renderOutboxBanner();
 
       let lastServerData = null;
-      let hadError = false;
 
       while (outbox.length > 0) {
         const item = outbox[0];
@@ -1472,7 +1656,6 @@
             item.failed = true;
             item.error = (data && data.error) ? data.error : 'Ошибка сервера';
             saveOutbox();
-            hadError = true;
             showToast(item.error);
             break;
           }
@@ -1482,7 +1665,6 @@
             ? (err && err.name === 'AbortError' ? 'Долгий ответ сервера' : 'Слабый сигнал')
             : 'Нет интернета';
           saveOutbox();
-          hadError = true;
           showToast('Нет связи — нажми «Повторить», когда появится сеть');
           break;
         }
@@ -1518,9 +1700,7 @@
     }
 
     window.addEventListener('online', () => {
-      if (outbox.length > 0) {
-        flushOutbox(true);
-      }
+      if (outbox.length > 0) flushOutbox(true);
     });
 
     async function loadData(forceFresh = false) {
@@ -1530,7 +1710,7 @@
       }
 
       if (!hasRenderedData) {
-        document.getElementById('storesList').innerHTML = '<div class="empty">Загрузка...</div>';
+        document.getElementById('storesList').innerHTML = renderSkeletons();
       }
       setSyncing(true);
       try {
@@ -1568,20 +1748,14 @@
 
     function switchTab(tab) {
       haptic('light');
+      userPickedTab = true;
       state.tab = tab;
-      document.getElementById('tabStores').classList.toggle('active', tab === 'stores');
-      document.getElementById('tabArchive').classList.toggle('active', tab === 'archive');
-      document.getElementById('viewStores').classList.toggle('hidden', tab !== 'stores');
-      document.getElementById('viewArchive').classList.toggle('hidden', tab !== 'archive');
-    }
-
-    function setFilter(f) {
-      haptic('light');
-      userPickedFilter = true;
-      state.filter = f;
-      document.getElementById('filterNeed').classList.toggle('active', f === 'need');
-      document.getElementById('filterAll').classList.toggle('active', f === 'all');
-      renderStores();
+      applyTabUI();
+      if (tab === 'archive') {
+        renderArchivedStores();
+      } else {
+        renderStores();
+      }
     }
 
     function renderStores() {
@@ -1592,14 +1766,23 @@
         tasksByStore[t.store_id].push(t);
       });
 
-      const needCount = state.stores.filter(s => (tasksByStore[s.id] || []).length > 0).length;
-      document.getElementById('filterNeed').textContent = `Нужна замена (${needCount})`;
-      document.getElementById('filterAll').textContent = `Все магазины (${state.stores.length})`;
+      const needStores = state.stores.filter(s => (tasksByStore[s.id] || []).length > 0);
+      const hasAnyUrgent = needStores.some(s => (tasksByStore[s.id] || []).some(t => t.urgent));
+
+      const countNeedEl = document.getElementById('countNeed');
+      countNeedEl.textContent = needStores.length;
+      countNeedEl.className = 'seg-count' + (hasAnyUrgent ? ' is-urgent' : (needStores.length ? ' is-need' : ''));
+
+      document.getElementById('countAll').textContent = state.stores.length;
+
+      const countArchEl = document.getElementById('countArchive');
+      countArchEl.textContent = state.archivedStores.length;
+      countArchEl.classList.toggle('hidden', state.archivedStores.length === 0);
 
       let list = state.stores.filter(s => {
         const matchText = (s.name + ' ' + s.address + ' ' + (s.note || '')).toLowerCase().includes(query);
         if (!matchText) return false;
-        if (state.filter === 'need') return (tasksByStore[s.id] || []).length > 0;
+        if (state.tab === 'need') return (tasksByStore[s.id] || []).length > 0;
         return true;
       });
 
@@ -1614,9 +1797,13 @@
 
       const container = document.getElementById('storesList');
       if (!list.length) {
-        container.innerHTML = state.filter === 'need'
-          ? '<div class="empty">Нет магазинов с открытыми заменами.</div>'
-          : '<div class="empty">Пока нет магазинов. Нажми «+» в правом верхнем углу.</div>';
+        if (query) {
+          container.innerHTML = '<div class="empty">По запросу ничего не найдено</div>';
+        } else if (state.tab === 'need') {
+          container.innerHTML = '<div class="empty">Нет магазинов с открытыми заменами</div>';
+        } else {
+          container.innerHTML = '<div class="empty">Список магазинов пуст.<br>Нажми «+» сверху, чтобы добавить первую точку.</div>';
+        }
         return;
       }
 
@@ -1625,58 +1812,71 @@
         const hasUrgent = tasks.some(t => t.urgent);
         const hasAddress = Boolean((s.address || '').trim());
 
-        let badge;
+        let statusHtml = '';
         if (tasks.length && hasUrgent) {
-          badge = `<span class="badge badge-urgent">! ${tasks.length}</span>`;
+          statusHtml = `<span class="badge badge-urgent">! ${tasks.length}</span>`;
         } else if (tasks.length) {
-          badge = `<span class="badge badge-need">${tasks.length}</span>`;
-        } else {
-          badge = `<span class="badge badge-ok">Ок</span>`;
+          statusHtml = `<span class="badge badge-need">${tasks.length}</span>`;
         }
+
+        const okDot = tasks.length === 0 ? '<span class="status-dot-ok" title="Замен нет"></span>' : '';
 
         const previewHtml = tasks.length
           ? `<div class="store-preview">${tasks.map(t =>
-              `<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно: ' : ''}${esc(t.part)}${t.photo_url ? ` ${CAM_ICON}` : ''}</span>`
+              `<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${t.photo_url ? ` ${CAM_ICON}` : ''}</span>`
             ).join('')}</div>`
           : '';
 
         const mapBtnHtml = hasAddress
-          ? `<button type="button" class="btn-map" onclick="openYandexMaps('${s.id}', event)">${PIN_ICON} Яндекс Карты</button>`
+          ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Яндекс Карты">${NAV_ICON}</button>`
           : '';
 
         return `
           <div class="card store-card ${hasUrgent ? 'card-urgent' : ''}" onclick="openStoreDetail('${s.id}')">
             <div class="store-info">
-              <div class="store-title">${esc(s.name)}</div>
+              <div class="store-title-row">
+                ${okDot}
+                <div class="store-title">${esc(s.name)}</div>
+              </div>
               ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
               ${previewHtml}
+            </div>
+            <div class="store-right">
+              ${statusHtml}
               ${mapBtnHtml}
             </div>
-            ${badge}
           </div>
         `;
       }).join('');
     }
 
     function renderArchivedStores() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
       const box = document.getElementById('archivedStoresList');
-      if (!state.archivedStores.length) {
-        box.innerHTML = '<div class="empty">Архив магазинов пуст.<br>Заархивированные точки появятся здесь.</div>';
+
+      const list = state.archivedStores.filter(s =>
+        (s.name + ' ' + s.address + ' ' + (s.note || '')).toLowerCase().includes(query)
+      );
+
+      if (!list.length) {
+        box.innerHTML = query
+          ? '<div class="empty">В архиве ничего не найдено</div>'
+          : '<div class="empty">Архив магазинов пуст.<br>Заархивированные точки появятся здесь.</div>';
         return;
       }
 
-      box.innerHTML = state.archivedStores.map(s => {
+      box.innerHTML = list.map(s => {
         const replacedCount = state.archive.filter(t => t.store_id === s.id).length;
         const metaParts = [];
-        if (s.archived_at) metaParts.push(`В архиве с ${s.archived_at}`);
-        if (replacedCount) metaParts.push(`Замен в истории: ${replacedCount}`);
+        if (s.archived_at) metaParts.push(`С ${s.archived_at}`);
+        if (replacedCount) metaParts.push(`Замен: ${replacedCount}`);
 
         return `
           <div class="card store-card" onclick="openStoreDetail('${s.id}')">
             <div class="store-info">
               <div class="store-title">${esc(s.name)}</div>
               ${s.address ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
-              ${metaParts.length ? `<div class="task-card-date">${esc(metaParts.join(' • '))}</div>` : ''}
+              ${metaParts.length ? `<div class="task-card-date">${esc(metaParts.join(' · '))}</div>` : ''}
             </div>
             <button type="button" class="btn-sm btn-ghost" onclick="restoreStore('${s.id}', event)">Вернуть</button>
           </div>
@@ -1704,7 +1904,7 @@
       document.getElementById('viewStoreDetail').classList.add('hidden');
       document.getElementById('mainTopbar').classList.remove('hidden');
       tg?.BackButton?.hide();
-      switchTab(state.tab);
+      applyTabUI();
     }
 
     function switchStoreTab(tab) {
@@ -1727,10 +1927,8 @@
 
       document.getElementById('detailArchivedBanner').classList.toggle('hidden', !archived);
       document.getElementById('detailName').textContent = store.name;
-
-      const subEl = document.getElementById('detailSub');
-      subEl.textContent = hasAddress ? store.address : 'Адрес не указан';
-      subEl.classList.remove('hidden');
+      document.getElementById('detailSub').textContent = hasAddress ? store.address : 'Адрес не указан';
+      document.getElementById('detailHeaderMapBtn').classList.toggle('hidden', !hasAddress);
 
       const noteBox = document.getElementById('detailStoreNote');
       if (storeNote) {
@@ -1740,11 +1938,8 @@
         noteBox.classList.add('hidden');
       }
 
-      const showHeaderMap = hasAddress && (state.storeTab === 'archive' || openTasks.length === 0);
-      document.getElementById('detailHeaderMapWrap').classList.toggle('hidden', !showHeaderMap);
-
       document.getElementById('storeTabOpen').textContent = `Замены (${openTasks.length})`;
-      document.getElementById('storeTabArchive').textContent = `Архив замен (${storeArchive.length})`;
+      document.getElementById('storeTabArchive').textContent = `Архив (${storeArchive.length})`;
       document.getElementById('storeTabOpen').classList.toggle('active', state.storeTab === 'open');
       document.getElementById('storeTabArchive').classList.toggle('active', state.storeTab === 'archive');
       document.getElementById('storeOpenView').classList.toggle('hidden', state.storeTab !== 'open');
@@ -1770,25 +1965,25 @@
                 : '');
 
           const mapBtn = hasAddress
-            ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${PIN_ICON} Яндекс Карты</button>`
+            ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${NAV_ICON} Карты</button>`
             : '';
 
           const editBtn = !archived
             ? `<button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="Редактировать заявку">${EDIT_ICON}</button>`
             : '';
 
-          const statusTag = t.urgent
-            ? '<span class="urgent-badge">Срочно</span>'
-            : '<span class="need-badge">Нужна замена</span>';
+          const statusPill = t.urgent
+            ? '<span class="status-pill is-urgent">Срочно</span>'
+            : '<span class="status-pill is-need">Нужна замена</span>';
 
           return `
-            <div class="card ${t.urgent ? 'card-urgent' : ''}">
+            <div class="card task-card ${t.urgent ? 'card-urgent' : ''}" id="taskCard_${esc(t.id)}">
               <div class="task-card-header">
                 <div class="task-card-info">
-                  ${statusTag}
+                  ${statusPill}
                   <div class="task-card-title">${esc(t.part)}</div>
                   ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
-                  <div class="task-card-date">Добавлено: ${esc(t.created_at)}</div>
+                  <div class="task-card-date">${esc(t.created_at)}</div>
                   ${syncBadge}
                 </div>
                 ${editBtn}
@@ -1796,7 +1991,7 @@
               ${photoBlock}
               <div class="task-actions">
                 ${mapBtn}
-                <button type="button" class="btn-confirm" onclick="completeTask('${t.id}')">✓ Подтвердить замену</button>
+                <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">✓ Подтвердить замену</button>
               </div>
             </div>
           `;
@@ -1811,7 +2006,7 @@
           <div class="card archive-row">
             ${t.photo_url ? `<img class="archive-thumb" src="${esc(t.photo_url)}" referrerpolicy="no-referrer" alt="Фото" onclick="openPhotoByTask('${t.id}')" />` : ''}
             <div class="store-info">
-              <span class="archive-badge">Заменено</span>
+              <span class="status-pill is-done">Заменено</span>
               <div class="task-card-title" style="font-size: 15px;">${esc(t.part)}</div>
               ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
               <div class="task-card-date">${esc(t.replaced_at)}</div>
@@ -1846,7 +2041,7 @@
       document.getElementById('storeNoteInput').value = '';
       document.getElementById('modalArchiveWrap').classList.add('hidden');
       document.getElementById('storeModal').classList.add('open');
-      setTimeout(() => document.getElementById('storeNameInput').focus(), 100);
+      setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
     }
 
     function openEditStoreModal() {
@@ -1861,7 +2056,7 @@
       document.getElementById('storeNoteInput').value = store.note || '';
       document.getElementById('modalArchiveWrap').classList.toggle('hidden', isStoreArchived(store.id));
       document.getElementById('storeModal').classList.add('open');
-      setTimeout(() => document.getElementById('storeNameInput').focus(), 100);
+      setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
     }
 
     function closeModal(modalId, e) {
@@ -2021,7 +2216,7 @@
       document.getElementById('modalDeleteTaskWrap').classList.add('hidden');
 
       document.getElementById('taskModal').classList.add('open');
-      setTimeout(() => document.getElementById('partInput').focus(), 100);
+      setTimeout(() => document.getElementById('partInput').focus(), 140);
     }
 
     function openEditTaskModal(taskId) {
@@ -2052,7 +2247,7 @@
       }
 
       document.getElementById('taskModal').classList.add('open');
-      setTimeout(() => document.getElementById('partInput').focus(), 100);
+      setTimeout(() => document.getElementById('partInput').focus(), 140);
     }
 
     function clearTaskPhoto() {
@@ -2162,7 +2357,7 @@
         editingTaskId = null;
         state.openTasks = state.openTasks.filter(t => t.id !== taskId);
         saveCache();
-        syncSmartFilter();
+        syncSmartTab();
         renderAll();
         showToast('Заявка удалена');
         queueAction({ action: 'deleteTask', task_id: taskId }, `Удаление: ${task ? task.part : 'заявка'}`);
@@ -2201,24 +2396,38 @@
       }
     }
 
-    function completeTask(taskId) {
+    function completeTask(taskId, btnEl) {
       const idx = state.openTasks.findIndex(t => t.id === taskId);
       if (idx === -1) return;
 
       const task = state.openTasks[idx];
       haptic('medium');
-      state.openTasks.splice(idx, 1);
-      state.archive.unshift({
-        ...task,
-        status: 'replaced',
-        replaced_at: nowLocalStr()
-      });
-      saveCache();
-      syncSmartFilter();
-      renderAll();
-      showToast('Замена перенесена в архив');
 
-      queueAction({ action: 'completeTask', task_id: taskId }, `Выполнено: ${task.part}`);
+      if (btnEl) {
+        btnEl.classList.add('is-done');
+        btnEl.textContent = '✓ Заменено';
+        btnEl.disabled = true;
+      }
+
+      const cardEl = document.getElementById('taskCard_' + taskId);
+      if (cardEl) cardEl.classList.add('is-completing');
+
+      setTimeout(() => {
+        const curIdx = state.openTasks.findIndex(t => t.id === taskId);
+        if (curIdx === -1) return;
+        const doneTask = state.openTasks[curIdx];
+        state.openTasks.splice(curIdx, 1);
+        state.archive.unshift({
+          ...doneTask,
+          status: 'replaced',
+          replaced_at: nowLocalStr()
+        });
+        saveCache();
+        syncSmartTab();
+        renderAll();
+        showToast('Перенесено в архив');
+        queueAction({ action: 'completeTask', task_id: taskId }, `Выполнено: ${doneTask.part}`);
+      }, 220);
     }
 
     function restoreTask(taskId) {
@@ -2394,18 +2603,14 @@
     }, { passive: false });
 
     lbStage.addEventListener('touchend', e => {
-      if (e.touches.length < 2) {
-        lb.isPinching = false;
-      }
+      if (e.touches.length < 2) lb.isPinching = false;
       if (e.touches.length === 1 && lb.scale > 1) {
         lb.isPanning = true;
         lb.panStartX = e.touches[0].clientX - lb.x;
         lb.panStartY = e.touches[0].clientY - lb.y;
       } else if (e.touches.length === 0) {
         lb.isPanning = false;
-        if (lb.scale < 1.03) {
-          resetLightboxZoom(true);
-        }
+        if (lb.scale < 1.03) resetLightboxZoom(true);
       }
     });
 
@@ -2454,7 +2659,7 @@
       try { tg?.enableVerticalSwipes?.(); } catch (_) {}
     }
 
-    // Запуск: восстанавливаем кэш и неотправленную очередь, затем синхронизируемся
+    // Запуск
     loadOutbox();
     loadCache();
     renderOutboxBanner();
