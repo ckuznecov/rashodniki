@@ -1,0 +1,520 @@
+// === КОНФИГ, TELEGRAM WEBAPP И СОСТОЯНИЕ ===
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
+const CACHE_KEY = 'insibot_rashodniki_cache_v5';
+const OUTBOX_DB_NAME = 'insibot_rashodniki_db';
+const OUTBOX_STORE_NAME = 'outbox';
+
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+
+function applyTheme() {
+  const isDark = tg
+    ? tg.colorScheme === 'dark'
+    : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.classList.toggle('dark', isDark);
+  try {
+    tg?.setHeaderColor(isDark ? '#0f131a' : '#f2f4f8');
+    tg?.setBackgroundColor(isDark ? '#0f131a' : '#f2f4f8');
+  } catch (_) {}
+}
+
+applyTheme();
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+  try { tg.disableVerticalSwipes?.(); } catch (_) {}
+  tg.onEvent('themeChanged', applyTheme);
+  tg.BackButton.onClick(() => {
+    if (document.getElementById('photoLightbox').classList.contains('open')) {
+      closeLightbox();
+    } else if (document.getElementById('taskModal').classList.contains('open')) {
+      closeModal('taskModal');
+    } else if (document.getElementById('storeModal').classList.contains('open')) {
+      closeModal('storeModal');
+    } else {
+      closeStoreDetail();
+    }
+  });
+}
+
+let state = {
+  stores: [],
+  archivedStores: [],
+  openTasks: [],
+  archive: [],
+  tab: 'stores',
+  selectedStoreId: null,
+  storeTab: 'open'
+};
+
+let hasRenderedData = false;
+let outbox = [];
+let isFlushing = false;
+
+const localThumbUrls = {};
+
+// === БАЗОВЫЕ УТИЛИТЫ ===
+
+function makeId(prefix) {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function nowLocalStr() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function haptic(type = 'light') {
+  try { tg?.HapticFeedback?.impactOccurred(type); } catch (_) {}
+}
+
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.style.display = 'none', 2600);
+}
+
+function setSyncing(isSyncing) {
+  const dot = document.getElementById('syncDot');
+  if (dot) dot.classList.toggle('is-syncing', isSyncing);
+}
+
+function confirmDialog(msg, onConfirm) {
+  if (tg && typeof tg.showConfirm === 'function') {
+    tg.showConfirm(msg, ok => { if (ok) onConfirm(); });
+  } else if (confirm(msg)) {
+    onConfirm();
+  }
+}
+
+function normalizeTask(t) {
+  let media = [];
+  if (Array.isArray(t.media) && t.media.length) {
+    media = t.media.filter(m => m && m.type !== 'video' && (m.url || m.thumb)).map((m, i) => ({
+      id: String(m.id || ('m_' + t.id + '_' + i)),
+      type: 'image',
+      url: String(m.url || ''),
+      thumb: String(m.thumb || m.url || ''),
+      file_id: String(m.file_id || '')
+    }));
+  } else if (t.photo_url) {
+    media = [{
+      id: 'legacy_' + String(t.id || '0'),
+      type: 'image',
+      url: String(t.photo_url),
+      thumb: String(t.photo_url),
+      file_id: ''
+    }];
+  }
+  return { ...t, media };
+}
+
+function getTaskMedia(task) {
+  if (!task) return [];
+  if (Array.isArray(task.media)) return task.media;
+  return normalizeTask(task).media;
+}
+
+// === INDEXEDDB ДЛЯ ОЧЕРЕДИ ===
+
+function openOutboxDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('No IDB')); return; }
+    const req = indexedDB.open(OUTBOX_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(OUTBOX_STORE_NAME)) {
+        db.createObjectStore(OUTBOX_STORE_NAME, { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveOutbox() {
+  try {
+    const db = await openOutboxDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(OUTBOX_STORE_NAME, 'readwrite');
+      tx.objectStore(OUTBOX_STORE_NAME).put({ key: 'items', items: outbox });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (_) {}
+}
+
+async function loadOutbox() {
+  try {
+    const db = await openOutboxDB();
+    const items = await new Promise((resolve, reject) => {
+      const tx = db.transaction(OUTBOX_STORE_NAME, 'readonly');
+      const req = tx.objectStore(OUTBOX_STORE_NAME).get('items');
+      req.onsuccess = () => resolve(req.result ? req.result.items : []);
+      req.onerror = () => reject(req.error);
+    });
+    if (Array.isArray(items)) outbox = items;
+  } catch (_) {
+    outbox = [];
+  }
+}
+
+function stripHeavyForCache(tasks) {
+  return (tasks || []).map(t => {
+    const cleanMedia = getTaskMedia(t).map(m => ({
+      ...m,
+      url: (m.url && m.url.startsWith('data:') && m.url.length > 60000) ? '' : m.url,
+      thumb: (m.thumb && m.thumb.startsWith('data:') && m.thumb.length > 60000) ? '' : m.thumb
+    })).filter(m => m.url || m.thumb);
+    return {
+      ...t,
+      photo_url: (t.photo_url && t.photo_url.startsWith('data:') && t.photo_url.length > 60000) ? '' : (t.photo_url || ''),
+      media: cleanMedia
+    };
+  });
+}
+
+function saveCache() {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      stores: state.stores,
+      archivedStores: state.archivedStores,
+      openTasks: stripHeavyForCache(state.openTasks),
+      archive: stripHeavyForCache(state.archive)
+    }));
+  } catch (_) {}
+}
+
+function loadCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.stores)) return false;
+    state.stores = parsed.stores || [];
+    state.archivedStores = parsed.archivedStores || [];
+    state.openTasks = (parsed.openTasks || []).map(normalizeTask);
+    state.archive = (parsed.archive || []).map(normalizeTask);
+    hasRenderedData = true;
+    applyTabUI();
+    renderAll();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function applyServerData(data) {
+  state.stores = data.stores || [];
+  state.archivedStores = data.archivedStores || [];
+  state.openTasks = (data.openTasks || []).map(normalizeTask);
+  state.archive = (data.archive || []).map(normalizeTask);
+  hasRenderedData = true;
+  saveCache();
+  applyTabUI();
+  renderAll();
+}
+
+function findAnyStore(storeId) {
+  return state.stores.find(s => s.id === storeId) || state.archivedStores.find(s => s.id === storeId);
+}
+
+function isStoreArchived(storeId) {
+  return state.archivedStores.some(s => s.id === storeId);
+}
+
+function openYandexMaps(storeId, e) {
+  if (e) e.stopPropagation();
+  const store = findAnyStore(storeId);
+  const addr = (store?.address || '').trim();
+  if (!addr) return;
+
+  haptic('light');
+  let url;
+  if (/^https?:\/\//i.test(addr)) {
+    url = addr;
+  } else if (/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(addr)) {
+    const coords = addr.replace(/\s+/g, '');
+    url = `https://yandex.ru/maps/?rtext=~${encodeURIComponent(coords)}&rtt=auto`;
+  } else {
+    url = `https://yandex.ru/maps/?text=${encodeURIComponent(addr)}`;
+  }
+
+  if (tg && typeof tg.openLink === 'function') {
+    tg.openLink(url);
+  } else {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
+
+// === НАДЁЖНАЯ ОТПРАВКА (ОЧЕРЕДЬ ПРИ СЛАБОЙ СВЯЗИ) ===
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 18000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function getTaskOutboxStatus(taskId) {
+  const matches = outbox.filter(item =>
+    item.payload && (item.payload.id === taskId || item.payload.task_id === taskId)
+  );
+  if (!matches.length) return null;
+  if (matches.some(m => m.failed)) return 'failed';
+  return 'pending';
+}
+
+function getMediaOutboxStatus(mediaId) {
+  const match = outbox.find(item => item.payload && item.payload.media_id === mediaId);
+  if (!match) return null;
+  return match.failed ? 'failed' : 'pending';
+}
+
+function renderOutboxBanner() {
+  const bar = document.getElementById('outboxBanner');
+  if (!bar) return;
+
+  if (!outbox.length) {
+    bar.className = 'outbox-bar hidden';
+    bar.innerHTML = '';
+    return;
+  }
+
+  const failedItem = outbox.find(i => i.failed);
+  if (failedItem) {
+    const countText = outbox.length > 1 ? ` (${outbox.length})` : '';
+    bar.className = 'outbox-bar is-failed';
+    bar.innerHTML = `
+      <div class="outbox-info">
+        <div class="outbox-title">Не отправлено${countText}</div>
+        <div class="outbox-sub">${esc(failedItem.label)} — ${esc(failedItem.error || 'нет связи')}</div>
+      </div>
+      <div class="outbox-actions">
+        <button type="button" class="btn-retry" onclick="retryOutbox()">Повторить</button>
+        <button type="button" class="btn-discard" onclick="discardOutbox()" title="Отменить">×</button>
+      </div>
+    `;
+  } else {
+    const current = outbox[0];
+    const suffix = outbox.length > 1 ? ` (осталось ${outbox.length})` : '';
+    bar.className = 'outbox-bar is-syncing';
+    bar.innerHTML = `
+      <div class="outbox-info">
+        <div class="outbox-title">Отправка на сервер${suffix}...</div>
+        <div class="outbox-sub">${esc(current.label)}</div>
+      </div>
+    `;
+  }
+}
+
+function queueAction(payload, label) {
+  outbox.push({
+    qid: makeId('q'),
+    label: label || 'Сохранение',
+    payload,
+    failed: false,
+    error: ''
+  });
+  saveOutbox();
+  renderOutboxBanner();
+  flushOutbox(false);
+}
+
+async function flushOutbox(forceRetry = false) {
+  if (isFlushing || !outbox.length) {
+    renderOutboxBanner();
+    return;
+  }
+
+  if (forceRetry) {
+    outbox.forEach(item => { item.failed = false; item.error = ''; });
+  } else if (outbox[0].failed) {
+    renderOutboxBanner();
+    return;
+  }
+
+  isFlushing = true;
+  setSyncing(true);
+  renderOutboxBanner();
+
+  let lastServerData = null;
+
+  while (outbox.length > 0) {
+    const item = outbox[0];
+    item.failed = false;
+    item.error = '';
+    renderOutboxBanner();
+
+    const hasPhoto = Boolean(item.payload && (item.payload.file_base64 || item.payload.photo_base64));
+    const timeoutMs = hasPhoto ? 35000 : 15000;
+
+    try {
+      const res = await fetchWithTimeout(API_URL, {
+        method: 'POST',
+        body: JSON.stringify(item.payload)
+      }, timeoutMs);
+
+      const data = await res.json();
+      if (data && data.ok) {
+        outbox.shift();
+        lastServerData = data;
+        await saveOutbox();
+        if (state.selectedStoreId) renderStoreDetail();
+      } else {
+        item.failed = true;
+        item.error = (data && data.error) ? data.error : 'Ошибка сервера';
+        await saveOutbox();
+        showToast(item.error);
+        break;
+      }
+    } catch (err) {
+      item.failed = true;
+      item.error = navigator.onLine
+        ? (err && err.name === 'AbortError' ? 'Долгий ответ сервера' : 'Слабый сигнал')
+        : 'Нет интернета';
+      await saveOutbox();
+      showToast('Нет связи — нажми «Повторить», когда появится сеть');
+      break;
+    }
+  }
+
+  isFlushing = false;
+  setSyncing(false);
+
+  if (outbox.length === 0 && lastServerData) {
+    applyServerData(lastServerData);
+    if (forceRetry) showToast('Все фото и изменения отправлены');
+  } else {
+    renderAll();
+  }
+
+  renderOutboxBanner();
+}
+
+function retryOutbox() {
+  haptic('light');
+  flushOutbox(true);
+}
+
+function discardOutbox() {
+  const msg = 'Отменить неотправленные изменения и загрузить актуальные данные с сервера?';
+  confirmDialog(msg, async () => {
+    haptic('medium');
+    outbox = [];
+    await saveOutbox();
+    renderOutboxBanner();
+    loadData(true);
+  });
+}
+
+window.addEventListener('online', () => {
+  if (outbox.length > 0) flushOutbox(true);
+});
+
+async function loadData(forceFresh = false) {
+  if (outbox.length > 0) {
+    if (forceFresh) await flushOutbox(true);
+    return;
+  }
+
+  if (!hasRenderedData) {
+    document.getElementById('storesList').innerHTML = renderSkeletons();
+  }
+  setSyncing(true);
+  try {
+    const url = forceFresh ? `${API_URL}?fresh=1` : API_URL;
+    const res = await fetchWithTimeout(url, {}, 15000);
+    const data = await res.json();
+    if (data.ok && outbox.length === 0) {
+      applyServerData(data);
+    }
+  } catch (e) {
+    if (!hasRenderedData) {
+      document.getElementById('storesList').innerHTML = renderEmpty(
+        'wifi',
+        'Нет связи с сервером',
+        'Потяни экран вниз, чтобы попробовать снова'
+      );
+    } else {
+      showToast('Слабый сигнал — показаны сохранённые данные');
+    }
+  } finally {
+    setSyncing(false);
+  }
+}
+
+// === ОБРАБОТКА ФОТО ===
+
+function compressImage(file, maxSize = 1400, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = img.width;
+      let h = img.height;
+      if (w > maxSize || h > maxSize) {
+        if (w >= h) {
+          h = Math.round(h * (maxSize / w));
+          w = maxSize;
+        } else {
+          w = Math.round(w * (maxSize / h));
+          h = maxSize;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Не удалось обработать фото'));
+    };
+    img.src = url;
+  });
+}
+
+async function preparePhotoFiles(fileList) {
+  const files = Array.from(fileList || []);
+  const prepared = [];
+
+  for (const file of files) {
+    if (file.type && !file.type.startsWith('image/')) continue;
+    try {
+      const id = makeId('img');
+      const base64 = await compressImage(file);
+      localThumbUrls[id] = base64;
+      prepared.push({
+        id,
+        type: 'image',
+        isNew: true,
+        url: base64,
+        thumb: base64,
+        file_base64: base64,
+        mime_type: 'image/jpeg'
+      });
+    } catch (_) {}
+  }
+
+  return prepared;
+}

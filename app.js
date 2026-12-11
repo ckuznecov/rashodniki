@@ -1,0 +1,943 @@
+// === ИКОНКИ И СОСТОЯНИЕ МОДАЛОК ===
+
+const YMAP_PIN_ICON = '<svg viewBox="0 0 32 32" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 2C10.37 2 5.8 6.57 5.8 12.2C5.8 17.8 9.2 21.6 12.4 25.0C14.1 26.8 15.0 28.4 15.45 29.7C15.62 30.15 16.38 30.15 16.55 29.7C17.0 28.4 17.9 26.8 19.6 25.0C22.8 21.6 26.2 17.8 26.2 12.2C26.2 6.57 21.63 2 16 2ZM16 7.9A4.3 4.3 0 1 0 16 16.5A4.3 4.3 0 1 0 16 7.9Z" fill="currentColor"/></svg>';
+const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+const CAM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+const NOTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+
+const EMPTY_ICONS = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+  store: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>',
+  archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
+  wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>'
+};
+
+const PTR_ARROW_SVG = '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>';
+const PTR_SPIN_SVG = '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>';
+
+let storeModalMode = 'add';
+let taskModalMode = 'add';
+let editingTaskId = null;
+let modalMediaItems = [];
+let mediaUploadTargetTaskId = null;
+
+// === РЕНДЕР ЭКРАНОВ ===
+
+function renderEmpty(iconKey, title, sub, isSuccess = false) {
+  return `
+    <div class="empty-state">
+      <div class="empty-icon-circle ${isSuccess ? 'is-success' : ''}">
+        ${EMPTY_ICONS[iconKey] || EMPTY_ICONS.store}
+      </div>
+      <div class="empty-title">${esc(title)}</div>
+      ${sub ? `<div class="empty-sub">${esc(sub)}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderSkeletons() {
+  return [1, 2, 3, 4].map(() => `
+    <div class="skeleton-card">
+      <div class="sk-line w-60"></div>
+      <div class="sk-line w-42"></div>
+    </div>
+  `).join('');
+}
+
+function applyTabUI() {
+  document.getElementById('tabStores').classList.toggle('active', state.tab === 'stores');
+  document.getElementById('tabArchive').classList.toggle('active', state.tab === 'archive');
+  if (!state.selectedStoreId) {
+    document.getElementById('viewStores').classList.toggle('hidden', state.tab !== 'stores');
+    document.getElementById('viewArchive').classList.toggle('hidden', state.tab !== 'archive');
+  }
+}
+
+function renderAll() {
+  renderStores();
+  renderArchivedStores();
+  if (state.selectedStoreId) renderStoreDetail();
+  renderOutboxBanner();
+}
+
+function switchTab(tab) {
+  haptic('light');
+  state.tab = tab;
+  applyTabUI();
+  if (tab === 'archive') {
+    renderArchivedStores();
+  } else {
+    renderStores();
+  }
+}
+
+function renderStoreCardHtml(s, tasks) {
+  const sortedTasks = [...(tasks || [])].sort((a, b) => Number(b.urgent) - Number(a.urgent));
+  const hasTasks = sortedTasks.length > 0;
+  const hasUrgent = sortedTasks.some(t => t.urgent);
+  const hasAddress = Boolean((s.address || '').trim());
+  const hasNote = Boolean((s.note || '').trim());
+
+  let statusHtml = '';
+  if (hasTasks && hasUrgent) {
+    statusHtml = `<span class="badge badge-urgent">! ${sortedTasks.length}</span>`;
+  } else if (hasTasks) {
+    statusHtml = `<span class="badge badge-need">${sortedTasks.length}</span>`;
+  }
+
+  const noteIconHtml = hasNote
+    ? `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`
+    : '';
+
+  const previewHtml = hasTasks
+    ? `<div class="store-preview">${sortedTasks.map(t => {
+        const imgCount = getTaskMedia(t).length;
+        const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
+        return `<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${mediaIcon}</span>`;
+      }).join('')}</div>`
+    : '';
+
+  const mapBtnHtml = hasAddress
+    ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
+    : '';
+
+  return `
+    <div class="card store-card ${hasUrgent ? 'card-urgent' : ''}" onclick="openStoreDetail('${s.id}')">
+      <div class="store-info">
+        <div class="store-title-row">
+          <div class="store-title">${esc(s.name)}</div>
+          ${noteIconHtml}
+        </div>
+        ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
+        ${previewHtml}
+      </div>
+      <div class="store-right">
+        ${statusHtml}
+        ${mapBtnHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderStores() {
+  const tasksByStore = {};
+  state.openTasks.forEach(t => {
+    if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
+    tasksByStore[t.store_id].push(t);
+  });
+
+  document.getElementById('countStores').textContent = state.stores.length;
+
+  const countArchEl = document.getElementById('countArchive');
+  countArchEl.textContent = state.archivedStores.length;
+  countArchEl.classList.toggle('hidden', state.archivedStores.length === 0);
+
+  const list = [...state.stores].sort((a, b) => {
+    const aTasks = tasksByStore[a.id] || [];
+    const bTasks = tasksByStore[b.id] || [];
+    const aUrgent = aTasks.some(t => t.urgent) ? 1 : 0;
+    const bUrgent = bTasks.some(t => t.urgent) ? 1 : 0;
+    if (bUrgent !== aUrgent) return bUrgent - aUrgent;
+    if (bTasks.length !== aTasks.length) return bTasks.length - aTasks.length;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+  });
+
+  const container = document.getElementById('storesList');
+  if (!list.length) {
+    container.innerHTML = renderEmpty(
+      'store',
+      'Пока нет магазинов',
+      'Нажми «+» в правом верхнем углу, чтобы добавить первую точку'
+    );
+    return;
+  }
+
+  const withTasks = list.filter(s => (tasksByStore[s.id] || []).length > 0);
+  const withoutTasks = list.filter(s => (tasksByStore[s.id] || []).length === 0);
+
+  if (withTasks.length > 0 && withoutTasks.length > 0) {
+    container.innerHTML = `
+      <div class="section-label">
+        <span>Нужна замена</span>
+        <span class="section-label-count">${withTasks.length}</span>
+      </div>
+      ${withTasks.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('')}
+      <div class="section-label">
+        <span>Остальные</span>
+        <span class="section-label-count">${withoutTasks.length}</span>
+      </div>
+      ${withoutTasks.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('')}
+    `;
+    return;
+  }
+
+  if (withTasks.length > 0) {
+    container.innerHTML = `
+      <div class="section-label">
+        <span>Нужна замена</span>
+        <span class="section-label-count">${withTasks.length}</span>
+      </div>
+      ${withTasks.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('')}
+    `;
+    return;
+  }
+
+  container.innerHTML = withoutTasks.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');
+}
+
+function renderArchivedStores() {
+  const box = document.getElementById('archivedStoresList');
+
+  if (!state.archivedStores.length) {
+    box.innerHTML = renderEmpty(
+      'archive',
+      'Архив магазинов пуст',
+      'Заархивированные точки и их история замен появятся здесь'
+    );
+    return;
+  }
+
+  box.innerHTML = state.archivedStores.map(s => {
+    const replacedCount = state.archive.filter(t => t.store_id === s.id).length;
+    const metaParts = [];
+    if (s.archived_at) metaParts.push(`С ${s.archived_at}`);
+    if (replacedCount) metaParts.push(`Замен: ${replacedCount}`);
+
+    return `
+      <div class="card store-card" onclick="openStoreDetail('${s.id}')">
+        <div class="store-info">
+          <div class="store-title-row">
+            <div class="store-title">${esc(s.name)}</div>
+            ${(s.note || '').trim() ? `<span class="note-indicator" title="Есть заметка">${NOTE_ICON}</span>` : ''}
+          </div>
+          ${s.address ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
+          ${metaParts.length ? `<div class="task-card-date">${esc(metaParts.join(' · '))}</div>` : ''}
+        </div>
+        <button type="button" class="btn-sm btn-ghost" onclick="restoreStore('${s.id}', event)">Вернуть</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateDetailBottomBar(archived) {
+  const showBar = Boolean(state.selectedStoreId) && !archived && state.storeTab === 'open';
+  document.getElementById('detailBottomBar').classList.toggle('hidden', !showBar);
+  document.getElementById('viewStoreDetail').classList.toggle('detail-with-bottom-bar', showBar);
+}
+
+function openStoreDetail(storeId) {
+  haptic('light');
+  state.selectedStoreId = storeId;
+  state.storeTab = isStoreArchived(storeId) ? 'archive' : 'open';
+
+  document.getElementById('mainTopbar').classList.add('hidden');
+  document.getElementById('viewStores').classList.add('hidden');
+  document.getElementById('viewArchive').classList.add('hidden');
+  document.getElementById('viewStoreDetail').classList.remove('hidden');
+
+  tg?.BackButton?.show();
+  renderStoreDetail();
+  window.scrollTo(0, 0);
+}
+
+function closeStoreDetail() {
+  state.selectedStoreId = null;
+  document.getElementById('viewStoreDetail').classList.add('hidden');
+  document.getElementById('detailBottomBar').classList.add('hidden');
+  document.getElementById('mainTopbar').classList.remove('hidden');
+  tg?.BackButton?.hide();
+  applyTabUI();
+}
+
+function switchStoreTab(tab) {
+  haptic('light');
+  state.storeTab = tab;
+  renderStoreDetail();
+}
+
+function renderMediaGridHtml(task) {
+  const media = getTaskMedia(task);
+  if (!media.length) return '';
+
+  const gridClass = media.length === 1 ? 'count-1' : (media.length === 2 ? 'count-2' : 'count-3');
+  const tiles = media.map((m, idx) => {
+    const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
+    const uploadStatus = getMediaOutboxStatus(m.id);
+    const statusOverlay = uploadStatus === 'failed'
+      ? '<span class="media-tile-status failed">!</span>'
+      : (uploadStatus === 'pending' ? '<span class="media-tile-status">↑</span>' : '');
+
+    return `
+      <div class="media-tile" onclick="openMediaLightbox('${task.id}', ${idx})">
+        <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="${esc(task.part)}" loading="lazy" />
+        ${statusOverlay}
+      </div>
+    `;
+  }).join('');
+
+  return `<div class="media-grid ${gridClass}">${tiles}</div>`;
+}
+
+function renderStoreDetail() {
+  const store = findAnyStore(state.selectedStoreId);
+  if (!store) { closeStoreDetail(); return; }
+
+  const archived = isStoreArchived(store.id);
+  const hasAddress = Boolean((store.address || '').trim());
+  const storeNote = (store.note || '').trim();
+  const openTasks = state.openTasks
+    .filter(t => t.store_id === store.id)
+    .sort((a, b) => Number(b.urgent) - Number(a.urgent));
+  const storeArchive = state.archive.filter(t => t.store_id === store.id);
+
+  document.getElementById('detailArchivedBanner').classList.toggle('hidden', !archived);
+  document.getElementById('detailName').textContent = store.name;
+  document.getElementById('detailSub').textContent = hasAddress ? store.address : 'Адрес не указан';
+  document.getElementById('detailHeaderMapBtn').classList.toggle('hidden', !hasAddress);
+
+  const noteBox = document.getElementById('detailStoreNote');
+  if (storeNote) {
+    document.getElementById('detailStoreNoteText').textContent = storeNote;
+    noteBox.classList.remove('hidden');
+  } else {
+    noteBox.classList.add('hidden');
+  }
+
+  document.getElementById('storeTabOpen').textContent = `Замены (${openTasks.length})`;
+  document.getElementById('storeTabArchive').textContent = `Архив (${storeArchive.length})`;
+  document.getElementById('storeTabOpen').classList.toggle('active', state.storeTab === 'open');
+  document.getElementById('storeTabArchive').classList.toggle('active', state.storeTab === 'archive');
+  document.getElementById('storeOpenView').classList.toggle('hidden', state.storeTab !== 'open');
+  document.getElementById('storeArchiveView').classList.toggle('hidden', state.storeTab !== 'archive');
+  updateDetailBottomBar(archived);
+
+  const tasksBox = document.getElementById('detailTasks');
+  if (!openTasks.length) {
+    tasksBox.innerHTML = renderEmpty(
+      'check',
+      'Замен не требуется',
+      archived ? '' : 'Нажми «Добавить расходник» внизу, если нужно создать заявку',
+      true
+    );
+  } else {
+    tasksBox.innerHTML = openTasks.map(t => {
+      const media = getTaskMedia(t);
+      const syncStatus = getTaskOutboxStatus(t.id);
+      const syncBadge = syncStatus === 'failed'
+        ? `<div class="task-sync-flag">Не отправлено — проверь связь</div>`
+        : (syncStatus === 'pending' ? `<div class="task-sync-flag pending">Отправляется...</div>` : '');
+
+      const mediaGridHtml = renderMediaGridHtml(t);
+
+      const addMediaBtn = !archived
+        ? `<button type="button" class="btn-add-photo-inline" onclick="triggerExistingTaskMedia('${t.id}')">${CAM_ICON} ${media.length ? '+ Ещё фото' : 'Добавить фото'}</button>`
+        : '';
+
+      const mapBtn = hasAddress
+        ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${YMAP_PIN_ICON} Карты</button>`
+        : '';
+
+      const editBtn = !archived
+        ? `<button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="Редактировать заявку">${EDIT_ICON}</button>`
+        : '';
+
+      const statusPill = t.urgent
+        ? '<span class="status-pill is-urgent">Срочно</span>'
+        : '<span class="status-pill is-need">Нужна замена</span>';
+
+      return `
+        <div class="card task-card ${t.urgent ? 'card-urgent' : ''}" id="taskCard_${esc(t.id)}">
+          <div class="task-card-header">
+            <div class="task-card-info">
+              ${statusPill}
+              <div class="task-card-title">${esc(t.part)}</div>
+              ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
+              <div class="task-card-date">${esc(t.created_at)}</div>
+              ${syncBadge}
+            </div>
+            ${editBtn}
+          </div>
+          ${mediaGridHtml}
+          ${addMediaBtn}
+          <div class="task-actions">
+            ${mapBtn}
+            <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">✓ Подтвердить замену</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const archiveBox = document.getElementById('detailArchive');
+  if (!storeArchive.length) {
+    archiveBox.innerHTML = renderEmpty('archive', 'История замен пуста', 'Выполненные замены по этому магазину появятся здесь');
+  } else {
+    archiveBox.innerHTML = storeArchive.map(t => {
+      const media = getTaskMedia(t);
+      let thumbHtml = '';
+      if (media.length) {
+        const first = media[0];
+        const src = localThumbUrls[first.id] || first.thumb || first.url;
+        thumbHtml = `
+          <div class="archive-thumb-wrap" onclick="openMediaLightbox('${t.id}', 0)">
+            <img src="${esc(src)}" referrerpolicy="no-referrer" alt="Фото" />
+            ${media.length > 1 ? `<span class="archive-media-count">+${media.length - 1}</span>` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="card archive-row">
+          ${thumbHtml}
+          <div class="store-info">
+            <span class="status-pill is-done">Заменено</span>
+            <div class="task-card-title" style="font-size: 15px;">${esc(t.part)}</div>
+            ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
+            <div class="task-card-date">${esc(t.replaced_at)}</div>
+          </div>
+          ${!archived ? `<button type="button" class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  const footer = document.getElementById('detailFooterActions');
+  if (archived) {
+    footer.classList.remove('hidden');
+    footer.innerHTML = `
+      <button type="button" class="btn-sm btn-ghost" onclick="restoreStore('${store.id}')">Восстановить магазин</button>
+      <button type="button" class="btn-sm btn-danger" onclick="deleteStorePermanently('${store.id}')">Удалить навсегда</button>
+    `;
+  } else {
+    footer.classList.add('hidden');
+    footer.innerHTML = '';
+  }
+}
+
+// === МОДАЛКИ МАГАЗИНА ===
+
+function openStoreModal() {
+  haptic('light');
+  storeModalMode = 'add';
+  document.getElementById('storeModalTitle').textContent = 'Новый магазин';
+  document.getElementById('saveStoreBtn').textContent = 'Сохранить магазин';
+  document.getElementById('storeNameInput').value = '';
+  document.getElementById('storeAddrInput').value = '';
+  document.getElementById('storeNoteInput').value = '';
+  document.getElementById('modalArchiveWrap').classList.add('hidden');
+  document.getElementById('storeModal').classList.add('open');
+  setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
+}
+
+function openEditStoreModal() {
+  const store = findAnyStore(state.selectedStoreId);
+  if (!store) return;
+  haptic('light');
+  storeModalMode = 'edit';
+  document.getElementById('storeModalTitle').textContent = 'Редактировать магазин';
+  document.getElementById('saveStoreBtn').textContent = 'Сохранить изменения';
+  document.getElementById('storeNameInput').value = store.name || '';
+  document.getElementById('storeAddrInput').value = store.address || '';
+  document.getElementById('storeNoteInput').value = store.note || '';
+  document.getElementById('modalArchiveWrap').classList.toggle('hidden', isStoreArchived(store.id));
+  document.getElementById('storeModal').classList.add('open');
+  setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
+}
+
+function closeModal(modalId, e) {
+  if (!e || e.target.id === modalId) {
+    document.getElementById(modalId).classList.remove('open');
+  }
+}
+
+function saveStore() {
+  const name = document.getElementById('storeNameInput').value.trim();
+  const address = document.getElementById('storeAddrInput').value.trim();
+  const note = document.getElementById('storeNoteInput').value.trim();
+  if (!name) { showToast('Введи название магазина'); return; }
+
+  haptic('medium');
+  closeModal('storeModal');
+
+  if (storeModalMode === 'edit') {
+    const id = state.selectedStoreId;
+    const target = findAnyStore(id);
+    if (target) {
+      target.name = name;
+      target.address = address;
+      target.note = note;
+      saveCache();
+      renderAll();
+    }
+    showToast('Изменения сохранены');
+    queueAction({ action: 'editStore', store_id: id, name, address, note }, `Магазин: ${name}`);
+  } else {
+    const id = makeId('st');
+    state.stores.push({
+      id,
+      name,
+      address,
+      note,
+      created_at: nowLocalStr(),
+      status: 'active',
+      archived_at: ''
+    });
+    saveCache();
+    showToast('Магазин добавлен');
+    openStoreDetail(id);
+    queueAction({ action: 'addStore', id, name, address, note }, `Новый магазин: ${name}`);
+  }
+}
+
+function archiveCurrentStore() {
+  const store = findAnyStore(state.selectedStoreId);
+  if (!store) return;
+  const msg = `Перенести «${store.name}» в архив магазинов? Его история замен сохранится.`;
+
+  confirmDialog(msg, () => {
+    haptic('medium');
+    const id = store.id;
+    closeModal('storeModal');
+    state.stores = state.stores.filter(s => s.id !== id);
+    state.archivedStores.unshift({ ...store, status: 'archived', archived_at: nowLocalStr() });
+    saveCache();
+    closeStoreDetail();
+    showToast('Магазин перенесён в архив');
+    queueAction({ action: 'archiveStore', store_id: id }, `В архив: ${store.name}`);
+  });
+}
+
+function restoreStore(storeId, e) {
+  if (e) e.stopPropagation();
+  const store = state.archivedStores.find(s => s.id === storeId);
+  if (!store) return;
+
+  haptic('medium');
+  state.archivedStores = state.archivedStores.filter(s => s.id !== storeId);
+  state.stores.push({ ...store, status: 'active', archived_at: '' });
+  saveCache();
+  if (state.selectedStoreId === storeId) state.storeTab = 'open';
+  renderAll();
+  showToast('Магазин восстановлен');
+  queueAction({ action: 'restoreStore', store_id: storeId }, `Восстановление: ${store.name}`);
+}
+
+function deleteStorePermanently(storeId) {
+  const store = findAnyStore(storeId);
+  const msg = 'Удалить этот магазин навсегда?';
+  confirmDialog(msg, () => {
+    haptic('heavy');
+    closeStoreDetail();
+    state.archivedStores = state.archivedStores.filter(s => s.id !== storeId);
+    state.openTasks = state.openTasks.filter(t => t.store_id !== storeId);
+    saveCache();
+    renderAll();
+    showToast('Магазин удалён');
+    queueAction({ action: 'deleteStore', store_id: storeId }, `Удаление: ${store ? store.name : 'магазин'}`);
+  });
+}
+
+// === МОДАЛКА ЗАЯВКИ (ДОБАВИТЬ / РЕДАКТИРОВАТЬ) ===
+
+function renderModalMediaGrid() {
+  const grid = document.getElementById('taskMediaGrid');
+  const pickerText = document.getElementById('mediaPickerText');
+
+  if (!modalMediaItems.length) {
+    grid.classList.add('hidden');
+    grid.innerHTML = '';
+    pickerText.textContent = 'Прикрепить фото';
+    return;
+  }
+
+  pickerText.textContent = '+ Добавить ещё фото';
+  grid.classList.remove('hidden');
+  grid.innerHTML = modalMediaItems.map((m, idx) => {
+    const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
+    return `
+      <div class="modal-media-item">
+        <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="Фото" />
+        <button type="button" class="modal-media-remove" onclick="removeModalMedia(${idx})">×</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function removeModalMedia(idx) {
+  haptic('light');
+  modalMediaItems.splice(idx, 1);
+  renderModalMediaGrid();
+}
+
+function openAddTaskModal() {
+  haptic('light');
+  taskModalMode = 'add';
+  editingTaskId = null;
+  modalMediaItems = [];
+
+  document.getElementById('taskModalTitle').textContent = 'Добавить расходник';
+  document.getElementById('saveTaskBtn').textContent = 'Добавить в список замен';
+  document.getElementById('partInput').value = '';
+  document.getElementById('noteInput').value = '';
+  document.getElementById('urgentInput').checked = false;
+  document.getElementById('taskMediaInput').value = '';
+  document.getElementById('modalDeleteTaskWrap').classList.add('hidden');
+  renderModalMediaGrid();
+
+  document.getElementById('taskModal').classList.add('open');
+  setTimeout(() => document.getElementById('partInput').focus(), 140);
+}
+
+function openEditTaskModal(taskId) {
+  const task = state.openTasks.find(t => t.id === taskId);
+  if (!task) return;
+  haptic('light');
+
+  taskModalMode = 'edit';
+  editingTaskId = taskId;
+  modalMediaItems = getTaskMedia(task).map(m => ({ ...m, isNew: false }));
+
+  document.getElementById('taskModalTitle').textContent = 'Редактировать заявку';
+  document.getElementById('saveTaskBtn').textContent = 'Сохранить изменения';
+  document.getElementById('partInput').value = task.part || '';
+  document.getElementById('noteInput').value = task.note || '';
+  document.getElementById('urgentInput').checked = Boolean(task.urgent);
+  document.getElementById('taskMediaInput').value = '';
+  document.getElementById('modalDeleteTaskWrap').classList.remove('hidden');
+  renderModalMediaGrid();
+
+  document.getElementById('taskModal').classList.add('open');
+  setTimeout(() => document.getElementById('partInput').focus(), 140);
+}
+
+async function handleTaskMediaChange(e) {
+  const files = e.target.files;
+  if (!files || !files.length) return;
+
+  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
+  const added = await preparePhotoFiles(files);
+  e.target.value = '';
+
+  if (added.length) {
+    modalMediaItems.push(...added);
+    renderModalMediaGrid();
+  }
+}
+
+function saveTask() {
+  const part = document.getElementById('partInput').value.trim();
+  if (!part) { showToast('Напиши название расходника'); return; }
+
+  const note = document.getElementById('noteInput').value.trim();
+  const urgent = document.getElementById('urgentInput').checked;
+  const newMedia = modalMediaItems.filter(m => m.isNew);
+  const keepExistingIds = modalMediaItems.filter(m => !m.isNew).map(m => m.id);
+
+  const uiMediaList = modalMediaItems.map(m => ({
+    id: m.id,
+    type: 'image',
+    url: m.url,
+    thumb: m.thumb,
+    file_id: m.file_id || ''
+  }));
+
+  closeModal('taskModal');
+  haptic('medium');
+
+  let targetTaskId = editingTaskId;
+
+  if (taskModalMode === 'edit' && editingTaskId) {
+    const task = state.openTasks.find(t => t.id === editingTaskId);
+    if (task) {
+      task.part = part;
+      task.note = note;
+      task.urgent = urgent;
+      task.media = uiMediaList;
+      task.photo_url = uiMediaList.length ? uiMediaList[0].url : '';
+      saveCache();
+      renderAll();
+    }
+
+    queueAction({
+      action: 'editTask',
+      task_id: editingTaskId,
+      part,
+      note,
+      urgent,
+      keep_media_ids: keepExistingIds
+    }, `Правка: ${part}`);
+
+    showToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Заявка обновлена');
+  } else {
+    const storeId = state.selectedStoreId;
+    targetTaskId = makeId('tk');
+    const store = findAnyStore(storeId);
+
+    state.openTasks.push({
+      id: targetTaskId,
+      store_id: storeId,
+      store_name: store ? store.name : '',
+      part,
+      note,
+      urgent,
+      status: 'open',
+      created_at: nowLocalStr(),
+      photo_url: uiMediaList.length ? uiMediaList[0].url : '',
+      media: uiMediaList
+    });
+    state.storeTab = 'open';
+    saveCache();
+    renderAll();
+
+    queueAction({
+      action: 'addTask',
+      id: targetTaskId,
+      store_id: storeId,
+      store_name: store ? store.name : '',
+      part,
+      note,
+      urgent
+    }, `Замена: ${part}`);
+
+    showToast(newMedia.length ? `Заявка создана, загружаю фото (${newMedia.length})...` : 'Добавлено в список');
+  }
+
+  newMedia.forEach((m, idx) => {
+    queueAction({
+      action: 'addTaskMedia',
+      task_id: targetTaskId,
+      media_id: m.id,
+      media_type: 'image',
+      mime_type: m.mime_type,
+      file_base64: m.file_base64
+    }, `Фото ${idx + 1}: ${part}`);
+  });
+
+  modalMediaItems = [];
+  editingTaskId = null;
+}
+
+function deleteCurrentTask() {
+  if (!editingTaskId) return;
+  const taskId = editingTaskId;
+  const task = state.openTasks.find(t => t.id === taskId);
+  const msg = 'Удалить эту заявку? Она не попадёт в архив.';
+
+  confirmDialog(msg, () => {
+    haptic('heavy');
+    closeModal('taskModal');
+    editingTaskId = null;
+    modalMediaItems = [];
+    state.openTasks = state.openTasks.filter(t => t.id !== taskId);
+    saveCache();
+    renderAll();
+    showToast('Заявка удалена');
+    queueAction({ action: 'deleteTask', task_id: taskId }, `Удаление: ${task ? task.part : 'заявка'}`);
+  });
+}
+
+function triggerExistingTaskMedia(taskId) {
+  mediaUploadTargetTaskId = taskId;
+  const input = document.getElementById('existingTaskMediaInput');
+  input.value = '';
+  input.click();
+}
+
+async function handleExistingTaskMediaChange(e) {
+  const files = e.target.files;
+  const taskId = mediaUploadTargetTaskId;
+  mediaUploadTargetTaskId = null;
+  if (!files || !files.length || !taskId) return;
+
+  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
+  const added = await preparePhotoFiles(files);
+  e.target.value = '';
+  if (!added.length) return;
+
+  const task = state.openTasks.find(t => t.id === taskId);
+  if (task) {
+    if (!Array.isArray(task.media)) task.media = getTaskMedia(task);
+    added.forEach(m => {
+      task.media.push({
+        id: m.id,
+        type: 'image',
+        url: m.url,
+        thumb: m.thumb,
+        file_id: ''
+      });
+    });
+    if (!task.photo_url && task.media.length) task.photo_url = task.media[0].url;
+    saveCache();
+    renderAll();
+  }
+
+  added.forEach((m, idx) => {
+    queueAction({
+      action: 'addTaskMedia',
+      task_id: taskId,
+      media_id: m.id,
+      media_type: 'image',
+      mime_type: m.mime_type,
+      file_base64: m.file_base64
+    }, `Фото ${idx + 1}: ${task ? task.part : 'расходник'}`);
+  });
+}
+
+function completeTask(taskId, btnEl) {
+  const idx = state.openTasks.findIndex(t => t.id === taskId);
+  if (idx === -1) return;
+
+  haptic('medium');
+
+  if (btnEl) {
+    btnEl.classList.add('is-done');
+    btnEl.textContent = '✓ Заменено';
+    btnEl.disabled = true;
+  }
+
+  const cardEl = document.getElementById('taskCard_' + taskId);
+  if (cardEl) cardEl.classList.add('is-completing');
+
+  setTimeout(() => {
+    const curIdx = state.openTasks.findIndex(t => t.id === taskId);
+    if (curIdx === -1) return;
+    const doneTask = state.openTasks[curIdx];
+    state.openTasks.splice(curIdx, 1);
+    state.archive.unshift({
+      ...doneTask,
+      status: 'replaced',
+      replaced_at: nowLocalStr()
+    });
+    saveCache();
+    renderAll();
+    showToast('Перенесено в архив');
+    queueAction({ action: 'completeTask', task_id: taskId }, `Выполнено: ${doneTask.part}`);
+  }, 220);
+}
+
+function restoreTask(taskId) {
+  const idx = state.archive.findIndex(t => t.id === taskId);
+  if (idx === -1) return;
+
+  const task = state.archive[idx];
+  haptic('light');
+  state.archive.splice(idx, 1);
+  state.openTasks.push({
+    ...task,
+    status: 'open',
+    replaced_at: ''
+  });
+  saveCache();
+  renderAll();
+  showToast('Возвращено в работу');
+
+  queueAction({ action: 'restoreTask', task_id: taskId }, `Возврат: ${task.part}`);
+}
+
+// === PULL-TO-REFRESH (ПОТЯНУТЬ ВНИЗ ДЛЯ ОБНОВЛЕНИЯ) ===
+
+const ptr = {
+  startY: 0,
+  pulling: false,
+  ready: false,
+  refreshing: false,
+  threshold: 64
+};
+
+const ptrWrap = document.getElementById('ptrWrap');
+const ptrIcon = document.getElementById('ptrIcon');
+const ptrText = document.getElementById('ptrText');
+
+function isAnyOverlayOpen() {
+  return (
+    document.getElementById('photoLightbox').classList.contains('open') ||
+    document.getElementById('storeModal').classList.contains('open') ||
+    document.getElementById('taskModal').classList.contains('open')
+  );
+}
+
+document.addEventListener('touchstart', e => {
+  if (ptr.refreshing || isAnyOverlayOpen() || e.touches.length !== 1) return;
+  if (window.scrollY <= 1) {
+    ptr.startY = e.touches[0].clientY;
+    ptr.pulling = true;
+    ptr.ready = false;
+  }
+}, { passive: true });
+
+document.addEventListener('touchmove', e => {
+  if (!ptr.pulling || ptr.refreshing || e.touches.length !== 1) return;
+  if (window.scrollY > 1) {
+    ptr.pulling = false;
+    ptrWrap.className = 'ptr-wrap';
+    ptrWrap.style.height = '0px';
+    return;
+  }
+
+  const dy = e.touches[0].clientY - ptr.startY;
+  if (dy <= 6) {
+    ptrWrap.style.height = '0px';
+    ptrWrap.classList.remove('is-visible', 'is-ready');
+    return;
+  }
+
+  const damped = Math.min(82, Math.pow(dy, 0.85));
+  ptrWrap.classList.add('is-pulling', 'is-visible');
+  ptrWrap.style.height = `${damped}px`;
+  ptrIcon.innerHTML = PTR_ARROW_SVG;
+
+  const nowReady = damped >= ptr.threshold;
+  if (nowReady !== ptr.ready) {
+    ptr.ready = nowReady;
+    ptrWrap.classList.toggle('is-ready', nowReady);
+    ptrText.textContent = nowReady ? 'Отпусти, чтобы обновить' : 'Потяни для обновления';
+    if (nowReady) haptic('light');
+  }
+}, { passive: true });
+
+document.addEventListener('touchend', async () => {
+  if (!ptr.pulling) return;
+  ptr.pulling = false;
+  ptrWrap.classList.remove('is-pulling');
+
+  if (ptr.ready) {
+    ptr.ready = false;
+    ptr.refreshing = true;
+    ptrWrap.classList.remove('is-ready');
+    ptrWrap.classList.add('is-visible', 'is-refreshing');
+    ptrWrap.style.height = '54px';
+    ptrIcon.innerHTML = PTR_SPIN_SVG;
+    ptrText.textContent = 'Обновляю...';
+
+    try {
+      if (outbox.length > 0) {
+        await flushOutbox(true);
+      } else {
+        await loadData(true);
+      }
+    } finally {
+      setTimeout(() => {
+        ptr.refreshing = false;
+        ptrWrap.className = 'ptr-wrap';
+        ptrWrap.style.height = '0px';
+        ptrIcon.innerHTML = PTR_ARROW_SVG;
+        ptrText.textContent = 'Потяни для обновления';
+      }, 260);
+    }
+  } else {
+    ptrWrap.className = 'ptr-wrap';
+    ptrWrap.style.height = '0px';
+  }
+});
+
+// Запуск приложения
+(async function initApp() {
+  await loadOutbox();
+  loadCache();
+  renderOutboxBanner();
+  if (outbox.length > 0) {
+    flushOutbox(true);
+  } else {
+    loadData(false);
+  }
+})();
