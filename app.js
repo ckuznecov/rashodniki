@@ -4,6 +4,9 @@ const YMAP_PIN_ICON = '<svg viewBox="0 0 32 32" fill="none"><path fill-rule="eve
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
 const CAM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
 const NOTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+const EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const USER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+const WRENCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
 
 const EMPTY_ICONS = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
@@ -89,13 +92,47 @@ function renderStoreCardHtml(s, tasks) {
     ? `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`
     : '';
 
-  const previewHtml = hasTasks
-    ? `<div class="store-preview">${sortedTasks.map(t => {
-        const imgCount = getTaskMedia(t).length;
-        const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
-        return `<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${mediaIcon}</span>`;
-      }).join('')}</div>`
-    : '';
+  let previewHtml = '';
+  let viewersHtml = '';
+
+  if (hasTasks) {
+    const partTags = sortedTasks.map(t => {
+      const imgCount = getTaskMedia(t).length;
+      const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
+      return `<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${mediaIcon}</span>`;
+    });
+
+    const assignees = [];
+    const seenAssignees = new Set();
+    sortedTasks.forEach(t => {
+      if (t.assigned_name && !seenAssignees.has(t.assigned_name)) {
+        seenAssignees.add(t.assigned_name);
+        assignees.push(t.assigned_name);
+      }
+    });
+
+    const workTags = assignees.map(name =>
+      `<span class="part-tag part-tag-work">${USER_ICON} В работе · ${esc(name)}</span>`
+    );
+
+    previewHtml = `<div class="store-preview">${partTags.join('')}${workTags.join('')}</div>`;
+
+    const viewerNames = [];
+    const seenViewers = new Set();
+    sortedTasks.forEach(t => {
+      (t.viewed_by || []).forEach(v => {
+        const key = v.id || v.name;
+        if (key && !seenViewers.has(key)) {
+          seenViewers.add(key);
+          viewerNames.push(v.name);
+        }
+      });
+    });
+
+    viewersHtml = viewerNames.length
+      ? `<div class="store-viewers">${EYE_ICON}<span>${esc(viewerNames.join(', '))}</span></div>`
+      : `<div class="store-viewers is-unseen">${EYE_ICON}<span>Не просмотрено</span></div>`;
+  }
 
   const mapBtnHtml = hasAddress
     ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
@@ -110,6 +147,7 @@ function renderStoreCardHtml(s, tasks) {
         </div>
         ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
         ${previewHtml}
+        ${viewersHtml}
       </div>
       <div class="store-right">
         ${statusHtml}
@@ -238,6 +276,10 @@ function openStoreDetail(storeId) {
   tg?.BackButton?.show();
   renderStoreDetail();
   window.scrollTo(0, 0);
+
+  if (!isStoreArchived(storeId)) {
+    markStoreTasksViewed(storeId);
+  }
 }
 
 function closeStoreDetail() {
@@ -285,6 +327,7 @@ function renderStoreDetail() {
   const archived = isStoreArchived(store.id);
   const hasAddress = Boolean((store.address || '').trim());
   const storeNote = (store.note || '').trim();
+  const me = getCurrentUser();
   const openTasks = state.openTasks
     .filter(t => t.store_id === store.id)
     .sort((a, b) => Number(b.urgent) - Number(a.urgent));
@@ -322,6 +365,7 @@ function renderStoreDetail() {
   } else {
     tasksBox.innerHTML = openTasks.map(t => {
       const media = getTaskMedia(t);
+      const viewers = Array.isArray(t.viewed_by) ? t.viewed_by : [];
       const syncStatus = getTaskOutboxStatus(t.id);
       const syncBadge = syncStatus === 'failed'
         ? `<div class="task-sync-flag">Не отправлено — проверь связь</div>`
@@ -341,15 +385,44 @@ function renderStoreDetail() {
         ? `<button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="Редактировать заявку">${EDIT_ICON}</button>`
         : '';
 
-      const statusPill = t.urgent
-        ? '<span class="status-pill is-urgent">Срочно</span>'
-        : '<span class="status-pill is-need">Нужна замена</span>';
+      const pills = [];
+      if (t.urgent) pills.push('<span class="status-pill is-urgent">Срочно</span>');
+      if (t.assigned_name) {
+        pills.push(`<span class="status-pill is-work">В работе · ${esc(t.assigned_name)}</span>`);
+      } else if (!t.urgent) {
+        pills.push('<span class="status-pill is-need">Нужна замена</span>');
+      }
+
+      const viewersHtml = viewers.length
+        ? `<div class="task-viewers">${EYE_ICON}<span>Просмотрели: ${esc(viewers.map(v => v.name).join(', '))}</span></div>`
+        : `<div class="task-viewers is-unseen">${EYE_ICON}<span>Ещё никто не смотрел</span></div>`;
+
+      let workBlockHtml = '';
+      if (!archived) {
+        if (!t.assigned_id) {
+          workBlockHtml = `<button type="button" class="btn-take" onclick="takeTask('${t.id}')">${WRENCH_ICON} Беру в работу</button>`;
+        } else if (me.id && String(t.assigned_id) === String(me.id)) {
+          workBlockHtml = `
+            <div class="task-work-bar is-mine">
+              <span class="task-work-text">${USER_ICON} В работе у тебя</span>
+              <button type="button" class="btn-work-link" onclick="releaseTask('${t.id}')">Снять с себя</button>
+            </div>
+          `;
+        } else {
+          workBlockHtml = `
+            <div class="task-work-bar">
+              <span class="task-work-text">${USER_ICON} В работе: <b>${esc(t.assigned_name)}</b></span>
+              <button type="button" class="btn-work-link" onclick="takeTask('${t.id}')">Забрать себе</button>
+            </div>
+          `;
+        }
+      }
 
       return `
         <div class="card task-card ${t.urgent ? 'card-urgent' : ''}" id="taskCard_${esc(t.id)}">
           <div class="task-card-header">
             <div class="task-card-info">
-              ${statusPill}
+              <div class="status-pills-row">${pills.join('')}</div>
               <div class="task-card-title">${esc(t.part)}</div>
               ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
               <div class="task-card-date">${esc(t.created_at)}</div>
@@ -359,6 +432,8 @@ function renderStoreDetail() {
           </div>
           ${mediaGridHtml}
           ${addMediaBtn}
+          ${viewersHtml}
+          ${workBlockHtml}
           <div class="task-actions">
             ${mapBtn}
             <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">✓ Подтвердить замену</button>
@@ -386,6 +461,9 @@ function renderStoreDetail() {
         `;
       }
 
+      const metaParts = [t.replaced_at];
+      if (t.assigned_name) metaParts.push(t.assigned_name);
+
       return `
         <div class="card archive-row">
           ${thumbHtml}
@@ -393,7 +471,7 @@ function renderStoreDetail() {
             <span class="status-pill is-done">Заменено</span>
             <div class="task-card-title" style="font-size: 15px;">${esc(t.part)}</div>
             ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
-            <div class="task-card-date">${esc(t.replaced_at)}</div>
+            <div class="task-card-date">${esc(metaParts.filter(Boolean).join(' · '))}</div>
           </div>
           ${!archived ? `<button type="button" class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>` : ''}
         </div>
@@ -632,6 +710,7 @@ function saveTask() {
   const urgent = document.getElementById('urgentInput').checked;
   const newMedia = modalMediaItems.filter(m => m.isNew);
   const keepExistingIds = modalMediaItems.filter(m => !m.isNew).map(m => m.id);
+  const me = getCurrentUser();
 
   const uiMediaList = modalMediaItems.map(m => ({
     id: m.id,
@@ -672,6 +751,7 @@ function saveTask() {
     const storeId = state.selectedStoreId;
     targetTaskId = makeId('tk');
     const store = findAnyStore(storeId);
+    const ts = nowLocalStr();
 
     state.openTasks.push({
       id: targetTaskId,
@@ -681,9 +761,13 @@ function saveTask() {
       note,
       urgent,
       status: 'open',
-      created_at: nowLocalStr(),
+      created_at: ts,
       photo_url: uiMediaList.length ? uiMediaList[0].url : '',
-      media: uiMediaList
+      media: uiMediaList,
+      viewed_by: me.id ? [{ id: me.id, name: me.name || 'Техник', at: ts }] : [],
+      assigned_id: '',
+      assigned_name: '',
+      assigned_at: ''
     });
     state.storeTab = 'open';
     saveCache();
@@ -696,7 +780,9 @@ function saveTask() {
       store_name: store ? store.name : '',
       part,
       note,
-      urgent
+      urgent,
+      user_id: me.id,
+      user_name: me.name
     }, `Замена: ${part}`);
 
     showToast(newMedia.length ? `Заявка создана, загружаю фото (${newMedia.length})...` : 'Добавлено в список');
@@ -715,6 +801,57 @@ function saveTask() {
 
   modalMediaItems = [];
   editingTaskId = null;
+}
+
+function takeTask(taskId) {
+  const task = state.openTasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  const me = getCurrentUser();
+  if (!me.id) {
+    showToast('Открой приложение в Telegram, чтобы взять задачу');
+    return;
+  }
+
+  haptic('medium');
+  const ts = nowLocalStr();
+  task.assigned_id = me.id;
+  task.assigned_name = me.name || 'Техник';
+  task.assigned_at = ts;
+
+  if (!Array.isArray(task.viewed_by)) task.viewed_by = [];
+  if (!task.viewed_by.some(v => String(v.id) === me.id)) {
+    task.viewed_by.push({ id: me.id, name: task.assigned_name, at: ts });
+  }
+
+  saveCache();
+  renderAll();
+  showToast('Задача взята в работу');
+
+  queueAction({
+    action: 'takeTask',
+    task_id: taskId,
+    user_id: me.id,
+    user_name: me.name
+  }, `В работу: ${task.part}`);
+}
+
+function releaseTask(taskId) {
+  const task = state.openTasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  haptic('light');
+  task.assigned_id = '';
+  task.assigned_name = '';
+  task.assigned_at = '';
+  saveCache();
+  renderAll();
+  showToast('Задача снята с работы');
+
+  queueAction({
+    action: 'releaseTask',
+    task_id: taskId
+  }, `Снято: ${task.part}`);
 }
 
 function deleteCurrentTask() {
@@ -825,7 +962,10 @@ function restoreTask(taskId) {
   state.openTasks.push({
     ...task,
     status: 'open',
-    replaced_at: ''
+    replaced_at: '',
+    assigned_id: '',
+    assigned_name: '',
+    assigned_at: ''
   });
   saveCache();
   renderAll();

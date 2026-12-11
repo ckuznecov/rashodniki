@@ -1,7 +1,7 @@
 // === КОНФИГ, TELEGRAM WEBAPP И СОСТОЯНИЕ ===
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
-const CACHE_KEY = 'insibot_rashodniki_cache_v5';
+const CACHE_KEY = 'insibot_rashodniki_cache_v6';
 const OUTBOX_DB_NAME = 'insibot_rashodniki_db';
 const OUTBOX_STORE_NAME = 'outbox';
 
@@ -43,6 +43,7 @@ let state = {
   archivedStores: [],
   openTasks: [],
   archive: [],
+  technicians: {},
   tab: 'stores',
   selectedStoreId: null,
   storeTab: 'open'
@@ -53,6 +54,22 @@ let outbox = [];
 let isFlushing = false;
 
 const localThumbUrls = {};
+const sentViewTaskIds = new Set();
+
+// === ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ TELEGRAM ===
+
+function getCurrentUser() {
+  const u = tg?.initDataUnsafe?.user;
+  const id = u && u.id ? String(u.id) : '';
+  const registeredName = id && state.technicians ? state.technicians[id] : '';
+  const fallbackName = u
+    ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : ''))
+    : '';
+  return {
+    id,
+    name: registeredName || fallbackName || ''
+  };
+}
 
 // === БАЗОВЫЕ УТИЛИТЫ ===
 
@@ -117,7 +134,32 @@ function normalizeTask(t) {
       file_id: ''
     }];
   }
-  return { ...t, media };
+
+  const techMap = state.technicians || {};
+  const viewed_by = Array.isArray(t.viewed_by)
+    ? t.viewed_by.filter(v => v && (v.id || v.name)).map(v => {
+        const vid = String(v.id || '');
+        return {
+          id: vid,
+          name: (vid && techMap[vid]) ? techMap[vid] : String(v.name || 'Техник'),
+          at: String(v.at || '')
+        };
+      })
+    : [];
+
+  const assigned_id = String(t.assigned_id || '').trim();
+  const assigned_name = (assigned_id && techMap[assigned_id])
+    ? techMap[assigned_id]
+    : String(t.assigned_name || '').trim();
+
+  return {
+    ...t,
+    media,
+    viewed_by,
+    assigned_id,
+    assigned_name,
+    assigned_at: String(t.assigned_at || '')
+  };
 }
 
 function getTaskMedia(task) {
@@ -191,7 +233,8 @@ function saveCache() {
       stores: state.stores,
       archivedStores: state.archivedStores,
       openTasks: stripHeavyForCache(state.openTasks),
-      archive: stripHeavyForCache(state.archive)
+      archive: stripHeavyForCache(state.archive),
+      technicians: state.technicians || {}
     }));
   } catch (_) {}
 }
@@ -202,6 +245,7 @@ function loadCache() {
     if (!raw) return false;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.stores)) return false;
+    state.technicians = parsed.technicians || {};
     state.stores = parsed.stores || [];
     state.archivedStores = parsed.archivedStores || [];
     state.openTasks = (parsed.openTasks || []).map(normalizeTask);
@@ -216,6 +260,9 @@ function loadCache() {
 }
 
 function applyServerData(data) {
+  if (data.technicians && typeof data.technicians === 'object') {
+    state.technicians = data.technicians;
+  }
   state.stores = data.stores || [];
   state.archivedStores = data.archivedStores || [];
   state.openTasks = (data.openTasks || []).map(normalizeTask);
@@ -256,6 +303,59 @@ function openYandexMaps(storeId, e) {
   } else {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
+}
+
+// === ТИХИЕ ПРОСМОТРЫ ЗАЯВОК ===
+
+function markStoreTasksViewed(storeId) {
+  const me = getCurrentUser();
+  if (!me.id || !storeId || isStoreArchived(storeId)) return;
+
+  const pendingNewTaskIds = new Set(
+    outbox
+      .filter(item => item.payload && item.payload.action === 'addTask' && item.payload.id)
+      .map(item => String(item.payload.id))
+  );
+
+  const toMark = state.openTasks.filter(t => {
+    if (t.store_id !== storeId) return false;
+    if (sentViewTaskIds.has(t.id) || pendingNewTaskIds.has(t.id)) return false;
+    const viewers = Array.isArray(t.viewed_by) ? t.viewed_by : [];
+    return !viewers.some(v => String(v.id) === me.id);
+  });
+
+  if (!toMark.length) return;
+
+  const taskIds = toMark.map(t => t.id);
+  const ts = nowLocalStr();
+
+  toMark.forEach(t => {
+    if (!Array.isArray(t.viewed_by)) t.viewed_by = [];
+    t.viewed_by.push({ id: me.id, name: me.name || 'Техник', at: ts });
+    sentViewTaskIds.add(t.id);
+  });
+
+  saveCache();
+  renderAll();
+
+  fetchWithTimeout(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'markViewed',
+      task_ids: taskIds,
+      user_id: me.id,
+      user_name: me.name
+    })
+  }, 12000)
+    .then(res => res.json())
+    .then(data => {
+      if (data && data.ok && outbox.length === 0) {
+        applyServerData(data);
+      }
+    })
+    .catch(() => {
+      taskIds.forEach(id => sentViewTaskIds.delete(id));
+    });
 }
 
 // === НАДЁЖНАЯ ОТПРАВКА (ОЧЕРЕДЬ ПРИ СЛАБОЙ СВЯЗИ) ===
