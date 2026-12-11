@@ -145,6 +145,27 @@ function confirmDialog(msg, onConfirm) {
   }
 }
 
+function formatDateDisplay(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  if (/^\d{2}\.\d{2}\.\d{4}(\s+\d{2}:\d{2})?$/.test(s)) return s;
+  const cleaned = s.replace(/\s*\([^)]*\)\s*$/, '');
+  const d = new Date(cleaned);
+  if (!isNaN(d.getTime())) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  return s;
+}
+
+function normalizeStore(s) {
+  return {
+    ...s,
+    created_at: formatDateDisplay(s.created_at),
+    archived_at: formatDateDisplay(s.archived_at)
+  };
+}
+
 function normalizeTask(t) {
   let media = [];
   if (Array.isArray(t.media) && t.media.length) {
@@ -193,7 +214,9 @@ function normalizeTask(t) {
     viewed_by,
     assigned_id,
     assigned_name,
-    assigned_at: String(t.assigned_at || ''),
+    created_at: formatDateDisplay(t.created_at),
+    replaced_at: formatDateDisplay(t.replaced_at),
+    assigned_at: formatDateDisplay(t.assigned_at),
     replaced_by_id,
     replaced_by_name
   };
@@ -306,8 +329,8 @@ function loadCache() {
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.stores)) return false;
     state.technicians = parsed.technicians || {};
-    state.stores = parsed.stores || [];
-    state.archivedStores = parsed.archivedStores || [];
+    state.stores = (parsed.stores || []).map(normalizeStore);
+    state.archivedStores = (parsed.archivedStores || []).map(normalizeStore);
     state.openTasks = (parsed.openTasks || []).map(normalizeTask);
     state.archive = (parsed.archive || []).map(normalizeTask);
     hasRenderedData = true;
@@ -323,8 +346,8 @@ function applyServerData(data) {
   if (data.technicians && typeof data.technicians === 'object') {
     state.technicians = data.technicians;
   }
-  state.stores = data.stores || [];
-  state.archivedStores = data.archivedStores || [];
+  state.stores = (data.stores || []).map(normalizeStore);
+  state.archivedStores = (data.archivedStores || []).map(normalizeStore);
   state.openTasks = (data.openTasks || []).map(normalizeTask);
   state.archive = (data.archive || []).map(normalizeTask);
   hasRenderedData = true;
