@@ -117,20 +117,18 @@ function renderStoreCardHtml(s, tasks) {
 
     previewHtml = `<div class="store-preview">${partTags.join('')}${workTags.join('')}</div>`;
 
-    const viewerNames = [];
+    // На главном экране показываем компактный счётчик просмотров (без длинного списка имён)
     const seenViewers = new Set();
     sortedTasks.forEach(t => {
       (t.viewed_by || []).forEach(v => {
         const key = v.id || v.name;
-        if (key && !seenViewers.has(key)) {
-          seenViewers.add(key);
-          viewerNames.push(v.name);
-        }
+        if (key) seenViewers.add(key);
       });
     });
 
-    viewersHtml = viewerNames.length
-      ? `<div class="store-viewers">${EYE_ICON}<span>${esc(viewerNames.join(', '))}</span></div>`
+    const viewerCount = seenViewers.size;
+    viewersHtml = viewerCount > 0
+      ? `<div class="store-viewers" title="Количество просмотров">${EYE_ICON}<span>${viewerCount}</span></div>`
       : `<div class="store-viewers is-unseen">${EYE_ICON}<span>Не просмотрено</span></div>`;
   }
 
@@ -377,14 +375,11 @@ function renderStoreDetail() {
         ? `<button type="button" class="btn-add-photo-inline" onclick="triggerExistingTaskMedia('${t.id}')">${CAM_ICON} ${media.length ? '+ Ещё фото' : 'Добавить фото'}</button>`
         : '';
 
-      const mapBtn = hasAddress
-        ? `<button type="button" class="btn-map-action" onclick="openYandexMaps('${store.id}', event)">${YMAP_PIN_ICON} Карты</button>`
-        : '';
-
       const editBtn = !archived
         ? `<button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="Редактировать заявку">${EDIT_ICON}</button>`
         : '';
 
+      const isMine = Boolean(me.id && t.assigned_id && String(t.assigned_id) === String(me.id));
       const pills = [];
       if (t.urgent) pills.push('<span class="status-pill is-urgent">Срочно</span>');
       if (t.assigned_name) {
@@ -393,30 +388,27 @@ function renderStoreDetail() {
         pills.push('<span class="status-pill is-need">Нужна замена</span>');
       }
 
-      const viewersHtml = viewers.length
-        ? `<div class="task-viewers">${EYE_ICON}<span>Просмотрели: ${esc(viewers.map(v => v.name).join(', '))}</span></div>`
-        : `<div class="task-viewers is-unseen">${EYE_ICON}<span>Ещё никто не смотрел</span></div>`;
+      const viewersInlineHtml = viewers.length
+        ? `<span class="task-viewers-inline">${EYE_ICON}<span>${esc(viewers.map(v => v.name).join(', '))}</span></span>`
+        : `<span class="task-viewers-inline is-unseen">${EYE_ICON}<span>Не просмотрено</span></span>`;
 
-      let workBlockHtml = '';
+      let workBtnHtml = '';
       if (!archived) {
         if (!t.assigned_id) {
-          workBlockHtml = `<button type="button" class="btn-take" onclick="takeTask('${t.id}')">${WRENCH_ICON} Беру в работу</button>`;
-        } else if (me.id && String(t.assigned_id) === String(me.id)) {
-          workBlockHtml = `
-            <div class="task-work-bar is-mine">
-              <span class="task-work-text">${USER_ICON} В работе у тебя</span>
-              <button type="button" class="btn-work-link" onclick="releaseTask('${t.id}')">Снять с себя</button>
-            </div>
-          `;
+          workBtnHtml = `<button type="button" class="btn-work-action is-take" onclick="takeTask('${t.id}')">${WRENCH_ICON} Беру в работу</button>`;
+        } else if (isMine) {
+          workBtnHtml = `<button type="button" class="btn-work-action" onclick="releaseTask('${t.id}')">Снять с себя</button>`;
         } else {
-          workBlockHtml = `
-            <div class="task-work-bar">
-              <span class="task-work-text">${USER_ICON} В работе: <b>${esc(t.assigned_name)}</b></span>
-              <button type="button" class="btn-work-link" onclick="takeTask('${t.id}')">Забрать себе</button>
-            </div>
-          `;
+          workBtnHtml = `<button type="button" class="btn-work-action" onclick="takeTask('${t.id}')">Забрать себе</button>`;
         }
       }
+
+      const actionsHtml = !archived
+        ? `<div class="task-actions">
+             ${workBtnHtml}
+             <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">✓ Заменено</button>
+           </div>`
+        : '';
 
       return `
         <div class="card task-card ${t.urgent ? 'card-urgent' : ''}" id="taskCard_${esc(t.id)}">
@@ -425,19 +417,17 @@ function renderStoreDetail() {
               <div class="status-pills-row">${pills.join('')}</div>
               <div class="task-card-title">${esc(t.part)}</div>
               ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
-              <div class="task-card-date">${esc(t.created_at)}</div>
+              <div class="task-meta-line">
+                <span>${esc(t.created_at)}</span>
+                ${viewersInlineHtml}
+              </div>
               ${syncBadge}
             </div>
             ${editBtn}
           </div>
           ${mediaGridHtml}
           ${addMediaBtn}
-          ${viewersHtml}
-          ${workBlockHtml}
-          <div class="task-actions">
-            ${mapBtn}
-            <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">✓ Подтвердить замену</button>
-          </div>
+          ${actionsHtml}
         </div>
       `;
     }).join('');
@@ -461,8 +451,9 @@ function renderStoreDetail() {
         `;
       }
 
+      const doneBy = t.replaced_by_name || t.assigned_name || '';
       const metaParts = [t.replaced_at];
-      if (t.assigned_name) metaParts.push(t.assigned_name);
+      if (doneBy) metaParts.push(doneBy);
 
       return `
         <div class="card archive-row">
@@ -743,7 +734,9 @@ function saveTask() {
       part,
       note,
       urgent,
-      keep_media_ids: keepExistingIds
+      keep_media_ids: keepExistingIds,
+      user_id: me.id,
+      user_name: me.name
     }, `Правка: ${part}`);
 
     showToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Заявка обновлена');
@@ -767,7 +760,9 @@ function saveTask() {
       viewed_by: me.id ? [{ id: me.id, name: me.name || 'Техник', at: ts }] : [],
       assigned_id: '',
       assigned_name: '',
-      assigned_at: ''
+      assigned_at: '',
+      replaced_by_id: '',
+      replaced_by_name: ''
     });
     state.storeTab = 'open';
     saveCache();
@@ -920,10 +915,35 @@ async function handleExistingTaskMediaChange(e) {
   });
 }
 
+function undoCompleteTask(taskId) {
+  const entry = pendingCompletions[taskId];
+  if (!entry) return;
+
+  clearTimeout(entry.timer);
+  delete pendingCompletions[taskId];
+  haptic('light');
+
+  state.archive = state.archive.filter(t => t.id !== taskId);
+  if (!state.openTasks.some(t => t.id === taskId)) {
+    const insertIdx = Math.min(entry.originalIndex, state.openTasks.length);
+    state.openTasks.splice(insertIdx, 0, entry.originalTask);
+  }
+
+  saveCache();
+  renderAll();
+  showToast('Замена отменена');
+}
+
 function completeTask(taskId, btnEl) {
   const idx = state.openTasks.findIndex(t => t.id === taskId);
   if (idx === -1) return;
 
+  // Если уже была другая отложенная замена — сразу фиксируем её, чтобы не потерять
+  Object.keys(pendingCompletions).forEach(otherId => {
+    if (otherId !== taskId) commitPendingCompletion(otherId);
+  });
+
+  const me = getCurrentUser();
   haptic('medium');
 
   if (btnEl) {
@@ -938,21 +958,55 @@ function completeTask(taskId, btnEl) {
   setTimeout(() => {
     const curIdx = state.openTasks.findIndex(t => t.id === taskId);
     if (curIdx === -1) return;
-    const doneTask = state.openTasks[curIdx];
+
+    const originalTask = { ...state.openTasks[curIdx] };
     state.openTasks.splice(curIdx, 1);
     state.archive.unshift({
-      ...doneTask,
+      ...originalTask,
       status: 'replaced',
-      replaced_at: nowLocalStr()
+      replaced_at: nowLocalStr(),
+      replaced_by_id: me.id,
+      replaced_by_name: me.name || originalTask.assigned_name || ''
     });
+
     saveCache();
     renderAll();
-    showToast('Перенесено в архив');
-    queueAction({ action: 'completeTask', task_id: taskId }, `Выполнено: ${doneTask.part}`);
+
+    const payload = {
+      action: 'completeTask',
+      task_id: taskId,
+      user_id: me.id,
+      user_name: me.name
+    };
+    const label = `Выполнено: ${originalTask.part}`;
+
+    const timer = setTimeout(() => {
+      commitPendingCompletion(taskId);
+    }, 4000);
+
+    pendingCompletions[taskId] = {
+      timer,
+      originalTask,
+      originalIndex: curIdx,
+      payload,
+      label
+    };
+
+    showToast('Замена выполнена', {
+      duration: 4000,
+      actionText: 'Отменить',
+      onAction: () => undoCompleteTask(taskId)
+    });
   }, 220);
 }
 
 function restoreTask(taskId) {
+  if (pendingCompletions[taskId]) {
+    hideToast();
+    undoCompleteTask(taskId);
+    return;
+  }
+
   const idx = state.archive.findIndex(t => t.id === taskId);
   if (idx === -1) return;
 
@@ -965,7 +1019,9 @@ function restoreTask(taskId) {
     replaced_at: '',
     assigned_id: '',
     assigned_name: '',
-    assigned_at: ''
+    assigned_at: '',
+    replaced_by_id: '',
+    replaced_by_name: ''
   });
   saveCache();
   renderAll();
@@ -1050,6 +1106,7 @@ document.addEventListener('touchend', async () => {
     ptrText.textContent = 'Обновляю...';
 
     try {
+      if (hasPendingCompletions()) flushAllPendingCompletions();
       if (outbox.length > 0) {
         await flushOutbox(true);
       } else {

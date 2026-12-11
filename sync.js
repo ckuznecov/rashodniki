@@ -1,7 +1,7 @@
 // === КОНФИГ, TELEGRAM WEBAPP И СОСТОЯНИЕ ===
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
-const CACHE_KEY = 'insibot_rashodniki_cache_v6';
+const CACHE_KEY = 'insibot_rashodniki_cache_v7';
 const OUTBOX_DB_NAME = 'insibot_rashodniki_db';
 const OUTBOX_STORE_NAME = 'outbox';
 
@@ -55,6 +55,7 @@ let isFlushing = false;
 
 const localThumbUrls = {};
 const sentViewTaskIds = new Set();
+const pendingCompletions = {};
 
 // === ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ TELEGRAM ===
 
@@ -94,12 +95,41 @@ function esc(s) {
     .replace(/>/g, '&gt;');
 }
 
-function showToast(msg) {
+function hideToast() {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.style.display = 'block';
+  if (!el) return;
+  el.classList.remove('is-open');
+  el.innerHTML = '';
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.style.display = 'none', 2600);
+}
+
+function showToast(msg, options = {}) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+
+  clearTimeout(window._toastTimer);
+  el.innerHTML = '';
+
+  const textSpan = document.createElement('span');
+  textSpan.className = 'toast-text';
+  textSpan.textContent = msg;
+  el.appendChild(textSpan);
+
+  if (options && options.actionText && typeof options.onAction === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-undo-btn';
+    btn.textContent = options.actionText;
+    btn.onclick = () => {
+      hideToast();
+      options.onAction();
+    };
+    el.appendChild(btn);
+  }
+
+  el.classList.add('is-open');
+  const duration = options && options.duration ? options.duration : 2600;
+  window._toastTimer = setTimeout(() => hideToast(), duration);
 }
 
 function setSyncing(isSyncing) {
@@ -152,13 +182,20 @@ function normalizeTask(t) {
     ? techMap[assigned_id]
     : String(t.assigned_name || '').trim();
 
+  const replaced_by_id = String(t.replaced_by_id || '').trim();
+  const replaced_by_name = (replaced_by_id && techMap[replaced_by_id])
+    ? techMap[replaced_by_id]
+    : String(t.replaced_by_name || '').trim();
+
   return {
     ...t,
     media,
     viewed_by,
     assigned_id,
     assigned_name,
-    assigned_at: String(t.assigned_at || '')
+    assigned_at: String(t.assigned_at || ''),
+    replaced_by_id,
+    replaced_by_name
   };
 }
 
@@ -167,6 +204,29 @@ function getTaskMedia(task) {
   if (Array.isArray(task.media)) return task.media;
   return normalizeTask(task).media;
 }
+
+function hasPendingCompletions() {
+  return Object.keys(pendingCompletions).length > 0;
+}
+
+function commitPendingCompletion(taskId) {
+  const entry = pendingCompletions[taskId];
+  if (!entry) return;
+  clearTimeout(entry.timer);
+  delete pendingCompletions[taskId];
+  queueAction(entry.payload, entry.label);
+}
+
+function flushAllPendingCompletions() {
+  Object.keys(pendingCompletions).forEach(id => commitPendingCompletion(id));
+}
+
+window.addEventListener('pagehide', flushAllPendingCompletions);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    flushAllPendingCompletions();
+  }
+});
 
 // === INDEXEDDB ДЛЯ ОЧЕРЕДИ ===
 
@@ -349,7 +409,7 @@ function markStoreTasksViewed(storeId) {
   }, 12000)
     .then(res => res.json())
     .then(data => {
-      if (data && data.ok && outbox.length === 0) {
+      if (data && data.ok && outbox.length === 0 && !hasPendingCompletions()) {
         applyServerData(data);
       }
     })
@@ -496,7 +556,7 @@ async function flushOutbox(forceRetry = false) {
   isFlushing = false;
   setSyncing(false);
 
-  if (outbox.length === 0 && lastServerData) {
+  if (outbox.length === 0 && lastServerData && !hasPendingCompletions()) {
     applyServerData(lastServerData);
     if (forceRetry) showToast('Все фото и изменения отправлены');
   } else {
@@ -527,6 +587,11 @@ window.addEventListener('online', () => {
 });
 
 async function loadData(forceFresh = false) {
+  if (hasPendingCompletions()) {
+    if (forceFresh) flushAllPendingCompletions();
+    else return;
+  }
+
   if (outbox.length > 0) {
     if (forceFresh) await flushOutbox(true);
     return;
@@ -540,7 +605,7 @@ async function loadData(forceFresh = false) {
     const url = forceFresh ? `${API_URL}?fresh=1` : API_URL;
     const res = await fetchWithTimeout(url, {}, 15000);
     const data = await res.json();
-    if (data.ok && outbox.length === 0) {
+    if (data.ok && outbox.length === 0 && !hasPendingCompletions()) {
       applyServerData(data);
     }
   } catch (e) {
