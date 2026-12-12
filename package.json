@@ -1,8 +1,8 @@
 {
   "name": "recon-app",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
-  "description": "ReCon — Замена расходников",
+  "description": "ReCon",
   "dependencies": {
     "@capacitor/android": "^6.1.2",
     "@capacitor/app": "^6.0.1",

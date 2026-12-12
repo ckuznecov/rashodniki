@@ -1,9 +1,9 @@
 // === КОНФИГ, СРЕДА ЗАПУСКА (TELEGRAM / APK) И СОСТОЯНИЕ ===
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
-const CACHE_KEY = 'insibot_rashodniki_cache_v8';
-const AUTH_USER_KEY = 'insibot_auth_user_id_v1';
-const OUTBOX_DB_NAME = 'insibot_rashodniki_db';
+const CACHE_KEY = 'recon_cache_v1';
+const AUTH_USER_KEY = 'recon_auth_user_id_v1';
+const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
 
