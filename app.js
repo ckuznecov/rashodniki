@@ -12,13 +12,15 @@ const EMPTY_ICONS = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
   store: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>',
   archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
-  wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>'
+  wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
 };
 
 const PTR_ARROW_SVG = '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>';
 const PTR_SPIN_SVG = '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>';
 
 let storeModalMode = 'add';
+let modalSelectedCity = '';
 let taskModalMode = 'add';
 let editingTaskId = null;
 let modalMediaItems = [];
@@ -56,7 +58,75 @@ function applyTabUI() {
   }
 }
 
+function renderCityFilterBar() {
+  const bar = document.getElementById('cityFilterBar');
+  const addBtn = document.getElementById('addStoreTopBtn');
+  const me = getCurrentUser();
+
+  if (addBtn) {
+    addBtn.classList.toggle('hidden', me.accessStatus !== 'ok');
+  }
+
+  if (!bar) return;
+
+  if (!canSwitchCities()) {
+    bar.classList.add('hidden');
+    bar.innerHTML = '';
+    return;
+  }
+
+  const cities = getAllowedCities();
+  const tasksByStore = {};
+  state.openTasks.forEach(t => {
+    if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
+    tasksByStore[t.store_id].push(t);
+  });
+
+  const activeList = state.tab === 'archive' ? state.archivedStores : state.stores;
+
+  const pills = [
+    `<button type="button" class="city-pill ${state.selectedCity === 'all' ? 'active' : ''}" onclick="selectCityFilter('all')">
+      Все <span class="city-pill-count">${activeList.length}</span>
+    </button>`
+  ];
+
+  cities.forEach(city => {
+    const cityStores = activeList.filter(s => s.city === city);
+    const cityOpenStores = state.stores.filter(s => s.city === city);
+    let hasNeed = false;
+    let hasUrgent = false;
+
+    if (state.tab !== 'archive') {
+      cityOpenStores.forEach(s => {
+        const ts = tasksByStore[s.id] || [];
+        if (ts.length) hasNeed = true;
+        if (ts.some(t => t.urgent)) hasUrgent = true;
+      });
+    }
+
+    const dotHtml = hasUrgent
+      ? '<span class="city-pill-dot is-urgent"></span>'
+      : (hasNeed ? '<span class="city-pill-dot"></span>' : '');
+
+    pills.push(`
+      <button type="button" class="city-pill ${state.selectedCity === city ? 'active' : ''}" onclick="selectCityFilter('${esc(city)}')">
+        ${dotHtml}${esc(shortCityLabel(city))} <span class="city-pill-count">${cityStores.length}</span>
+      </button>
+    `);
+  });
+
+  bar.innerHTML = pills.join('');
+  bar.classList.remove('hidden');
+}
+
+function selectCityFilter(city) {
+  haptic('light');
+  state.selectedCity = city;
+  renderAll();
+}
+
 function renderAll() {
+  renderCityFilterBar();
   renderStores();
   renderArchivedStores();
   if (state.selectedStoreId) renderStoreDetail();
@@ -67,11 +137,41 @@ function switchTab(tab) {
   haptic('light');
   state.tab = tab;
   applyTabUI();
+  renderCityFilterBar();
   if (tab === 'archive') {
     renderArchivedStores();
   } else {
     renderStores();
   }
+}
+
+function renderAccessBlockedEmpty(container) {
+  const me = getCurrentUser();
+  if (me.accessStatus === 'no_city') {
+    container.innerHTML = renderEmpty(
+      'pin',
+      'Город не назначен',
+      'Попроси администратора указать твой город в таблице, затем потяни экран вниз для обновления'
+    );
+    return true;
+  }
+  if (me.accessStatus === 'unregistered') {
+    container.innerHTML = renderEmpty(
+      'pin',
+      'Нужна регистрация',
+      'Отправь /start в чате с ботом, чтобы указать имя и выбрать свой город'
+    );
+    return true;
+  }
+  if (me.accessStatus === 'no_auth') {
+    container.innerHTML = renderEmpty(
+      'pin',
+      'Открой в Telegram',
+      'Запусти приложение через кнопку в Telegram-боте, чтобы увидеть объекты своего города'
+    );
+    return true;
+  }
+  return false;
 }
 
 function renderStoreCardHtml(s, tasks) {
@@ -80,6 +180,7 @@ function renderStoreCardHtml(s, tasks) {
   const hasUrgent = sortedTasks.some(t => t.urgent);
   const hasAddress = Boolean((s.address || '').trim());
   const hasNote = Boolean((s.note || '').trim());
+  const showCityChip = canSwitchCities() && state.selectedCity === 'all' && Boolean(s.city);
 
   let statusHtml = '';
   if (hasTasks && hasUrgent) {
@@ -87,6 +188,10 @@ function renderStoreCardHtml(s, tasks) {
   } else if (hasTasks) {
     statusHtml = `<span class="badge badge-need">${sortedTasks.length}</span>`;
   }
+
+  const cityChipHtml = showCityChip
+    ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>`
+    : '';
 
   const noteIconHtml = hasNote
     ? `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`
@@ -117,7 +222,6 @@ function renderStoreCardHtml(s, tasks) {
 
     previewHtml = `<div class="store-preview">${partTags.join('')}${workTags.join('')}</div>`;
 
-    // На главном экране показываем компактный счётчик просмотров (без длинного списка имён)
     const seenViewers = new Set();
     sortedTasks.forEach(t => {
       (t.viewed_by || []).forEach(v => {
@@ -141,6 +245,7 @@ function renderStoreCardHtml(s, tasks) {
       <div class="store-info">
         <div class="store-title-row">
           <div class="store-title">${esc(s.name)}</div>
+          ${cityChipHtml}
           ${noteIconHtml}
         </div>
         ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
@@ -155,20 +260,37 @@ function renderStoreCardHtml(s, tasks) {
   `;
 }
 
+function getFilteredStores(sourceList) {
+  if (!canSwitchCities() || state.selectedCity === 'all') {
+    return sourceList;
+  }
+  return sourceList.filter(s => s.city === state.selectedCity);
+}
+
 function renderStores() {
+  const container = document.getElementById('storesList');
+  if (renderAccessBlockedEmpty(container)) {
+    document.getElementById('countStores').textContent = '0';
+    document.getElementById('countArchive').classList.add('hidden');
+    return;
+  }
+
   const tasksByStore = {};
   state.openTasks.forEach(t => {
     if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
     tasksByStore[t.store_id].push(t);
   });
 
-  document.getElementById('countStores').textContent = state.stores.length;
+  const filteredStores = getFilteredStores(state.stores);
+  const filteredArchived = getFilteredStores(state.archivedStores);
+
+  document.getElementById('countStores').textContent = filteredStores.length;
 
   const countArchEl = document.getElementById('countArchive');
-  countArchEl.textContent = state.archivedStores.length;
-  countArchEl.classList.toggle('hidden', state.archivedStores.length === 0);
+  countArchEl.textContent = filteredArchived.length;
+  countArchEl.classList.toggle('hidden', filteredArchived.length === 0);
 
-  const list = [...state.stores].sort((a, b) => {
+  const list = [...filteredStores].sort((a, b) => {
     const aTasks = tasksByStore[a.id] || [];
     const bTasks = tasksByStore[b.id] || [];
     const aUrgent = aTasks.some(t => t.urgent) ? 1 : 0;
@@ -178,13 +300,11 @@ function renderStores() {
     return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
   });
 
-  const container = document.getElementById('storesList');
   if (!list.length) {
-    container.innerHTML = renderEmpty(
-      'store',
-      'Пока нет магазинов',
-      'Нажми «+» в правом верхнем углу, чтобы добавить первую точку'
-    );
+    const emptySub = state.selectedCity !== 'all'
+      ? `В городе ${state.selectedCity} пока нет точек — нажми «+», чтобы добавить`
+      : 'Нажми «+» в правом верхнем углу, чтобы добавить первую точку';
+    container.innerHTML = renderEmpty('store', 'Пока нет магазинов', emptySub);
     return;
   }
 
@@ -223,8 +343,10 @@ function renderStores() {
 
 function renderArchivedStores() {
   const box = document.getElementById('archivedStoresList');
+  if (renderAccessBlockedEmpty(box)) return;
 
-  if (!state.archivedStores.length) {
+  const list = getFilteredStores(state.archivedStores);
+  if (!list.length) {
     box.innerHTML = renderEmpty(
       'archive',
       'Архив магазинов пуст',
@@ -233,7 +355,9 @@ function renderArchivedStores() {
     return;
   }
 
-  box.innerHTML = state.archivedStores.map(s => {
+  const showCityChip = canSwitchCities() && state.selectedCity === 'all';
+
+  box.innerHTML = list.map(s => {
     const replacedCount = state.archive.filter(t => t.store_id === s.id).length;
     const metaParts = [];
     if (s.archived_at) metaParts.push(`С ${s.archived_at}`);
@@ -244,6 +368,7 @@ function renderArchivedStores() {
         <div class="store-info">
           <div class="store-title-row">
             <div class="store-title">${esc(s.name)}</div>
+            ${showCityChip && s.city ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : ''}
             ${(s.note || '').trim() ? `<span class="note-indicator" title="Есть заметка">${NOTE_ICON}</span>` : ''}
           </div>
           ${s.address ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
@@ -333,7 +458,11 @@ function renderStoreDetail() {
 
   document.getElementById('detailArchivedBanner').classList.toggle('hidden', !archived);
   document.getElementById('detailName').textContent = store.name;
-  document.getElementById('detailSub').textContent = hasAddress ? store.address : 'Адрес не указан';
+
+  const subParts = [];
+  if (store.city && canSwitchCities()) subParts.push(store.city);
+  subParts.push(hasAddress ? store.address : 'Адрес не указан');
+  document.getElementById('detailSub').textContent = subParts.join(' · ');
   document.getElementById('detailHeaderMapBtn').classList.toggle('hidden', !hasAddress);
 
   const noteBox = document.getElementById('detailStoreNote');
@@ -485,15 +614,62 @@ function renderStoreDetail() {
 
 // === МОДАЛКИ МАГАЗИНА ===
 
+function renderModalCityPicker() {
+  const wrap = document.getElementById('storeCityWrap');
+  const box = document.getElementById('storeCityPills');
+  if (!wrap || !box) return;
+
+  if (!canSwitchCities()) {
+    wrap.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  const cities = getAllowedCities();
+  if (!modalSelectedCity || !cities.includes(modalSelectedCity)) {
+    modalSelectedCity = cities[0] || DEFAULT_CITIES[0];
+  }
+
+  box.innerHTML = cities.map(c => `
+    <button type="button" class="city-choice-btn ${modalSelectedCity === c ? 'active' : ''}" onclick="pickModalCity('${esc(c)}')">
+      ${esc(c)}
+    </button>
+  `).join('');
+  wrap.classList.remove('hidden');
+}
+
+function pickModalCity(city) {
+  haptic('light');
+  modalSelectedCity = city;
+  renderModalCityPicker();
+}
+
 function openStoreModal() {
+  const me = getCurrentUser();
+  if (me.accessStatus !== 'ok') {
+    showToast('Сначала нужно назначить город');
+    return;
+  }
+
   haptic('light');
   storeModalMode = 'add';
+  const cities = getAllowedCities();
+  if (canSwitchCities()) {
+    modalSelectedCity = (state.selectedCity !== 'all' && cities.includes(state.selectedCity))
+      ? state.selectedCity
+      : (cities[0] || DEFAULT_CITIES[0]);
+  } else {
+    modalSelectedCity = me.city || '';
+  }
+
   document.getElementById('storeModalTitle').textContent = 'Новый магазин';
   document.getElementById('saveStoreBtn').textContent = 'Сохранить магазин';
   document.getElementById('storeNameInput').value = '';
   document.getElementById('storeAddrInput').value = '';
   document.getElementById('storeNoteInput').value = '';
   document.getElementById('modalArchiveWrap').classList.add('hidden');
+  renderModalCityPicker();
+
   document.getElementById('storeModal').classList.add('open');
   setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
 }
@@ -503,12 +679,17 @@ function openEditStoreModal() {
   if (!store) return;
   haptic('light');
   storeModalMode = 'edit';
+  const me = getCurrentUser();
+  modalSelectedCity = store.city || (canSwitchCities() ? (getAllowedCities()[0] || DEFAULT_CITIES[0]) : me.city);
+
   document.getElementById('storeModalTitle').textContent = 'Редактировать магазин';
   document.getElementById('saveStoreBtn').textContent = 'Сохранить изменения';
   document.getElementById('storeNameInput').value = store.name || '';
   document.getElementById('storeAddrInput').value = store.address || '';
   document.getElementById('storeNoteInput').value = store.note || '';
   document.getElementById('modalArchiveWrap').classList.toggle('hidden', isStoreArchived(store.id));
+  renderModalCityPicker();
+
   document.getElementById('storeModal').classList.add('open');
   setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
 }
@@ -525,6 +706,9 @@ function saveStore() {
   const note = document.getElementById('storeNoteInput').value.trim();
   if (!name) { showToast('Введи название магазина'); return; }
 
+  const me = getCurrentUser();
+  const city = canSwitchCities() ? modalSelectedCity : (me.city || '');
+
   haptic('medium');
   closeModal('storeModal');
 
@@ -535,17 +719,19 @@ function saveStore() {
       target.name = name;
       target.address = address;
       target.note = note;
+      if (city) target.city = city;
       saveCache();
       renderAll();
     }
     showToast('Изменения сохранены');
-    queueAction({ action: 'editStore', store_id: id, name, address, note }, `Магазин: ${name}`);
+    queueAction({ action: 'editStore', store_id: id, name, address, city, note }, `Магазин: ${name}`);
   } else {
     const id = makeId('st');
     state.stores.push({
       id,
       name,
       address,
+      city,
       note,
       created_at: nowLocalStr(),
       status: 'active',
@@ -554,7 +740,7 @@ function saveStore() {
     saveCache();
     showToast('Магазин добавлен');
     openStoreDetail(id);
-    queueAction({ action: 'addStore', id, name, address, note }, `Новый магазин: ${name}`);
+    queueAction({ action: 'addStore', id, name, address, city, note }, `Новый магазин: ${name}`);
   }
 }
 
@@ -938,7 +1124,6 @@ function completeTask(taskId, btnEl) {
   const idx = state.openTasks.findIndex(t => t.id === taskId);
   if (idx === -1) return;
 
-  // Если уже была другая отложенная замена — сразу фиксируем её, чтобы не потерять
   Object.keys(pendingCompletions).forEach(otherId => {
     if (otherId !== taskId) commitPendingCompletion(otherId);
   });

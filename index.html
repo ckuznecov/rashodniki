@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Замена расходников</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
 
@@ -31,13 +31,14 @@
         </button>
       </div>
 
-      <button type="button" class="top-icon-btn primary" onclick="openStoreModal()" title="Добавить магазин">
+      <button type="button" class="top-icon-btn primary" id="addStoreTopBtn" onclick="openStoreModal()" title="Добавить магазин">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"/>
           <line x1="5" y1="12" x2="19" y2="12"/>
         </svg>
       </button>
     </div>
+    <div class="city-filter-bar hidden" id="cityFilterBar"></div>
   </div>
 
   <!-- Индикатор Pull-to-Refresh -->
@@ -140,6 +141,10 @@
       <div class="sheet-handle"></div>
       <h3 id="storeModalTitle">Новый магазин</h3>
       <input class="input" id="storeNameInput" type="text" placeholder="Название магазина *" />
+      <div class="city-picker-wrap hidden" id="storeCityWrap">
+        <div class="city-picker-label">Город</div>
+        <div class="city-picker-pills" id="storeCityPills"></div>
+      </div>
       <input class="input" id="storeAddrInput" type="text" placeholder="Адрес (необязательно)" />
       <textarea class="input textarea" id="storeNoteInput" rows="3" placeholder="Постоянная заметка (вход, где база, код двери, контакты...)"></textarea>
       <button class="btn" id="saveStoreBtn" onclick="saveStore()">Сохранить</button>
@@ -207,8 +212,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=10"></script>
-  <script src="lightbox.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="sync.js?v=11"></script>
+  <script src="lightbox.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

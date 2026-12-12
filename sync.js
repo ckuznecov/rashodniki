@@ -1,9 +1,10 @@
 // === КОНФИГ, TELEGRAM WEBAPP И СОСТОЯНИЕ ===
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
-const CACHE_KEY = 'insibot_rashodniki_cache_v7';
+const CACHE_KEY = 'insibot_rashodniki_cache_v8';
 const OUTBOX_DB_NAME = 'insibot_rashodniki_db';
 const OUTBOX_STORE_NAME = 'outbox';
+const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
 
 const tg = window.Telegram ? window.Telegram.WebApp : null;
 
@@ -44,6 +45,16 @@ let state = {
   openTasks: [],
   archive: [],
   technicians: {},
+  cities: [...DEFAULT_CITIES],
+  currentUser: {
+    id: '',
+    name: '',
+    city: '',
+    cities: [],
+    isAdmin: false,
+    accessStatus: 'loading'
+  },
+  selectedCity: 'all',
   tab: 'stores',
   selectedStoreId: null,
   storeTab: 'open'
@@ -61,15 +72,32 @@ const pendingCompletions = {};
 
 function getCurrentUser() {
   const u = tg?.initDataUnsafe?.user;
-  const id = u && u.id ? String(u.id) : '';
-  const registeredName = id && state.technicians ? state.technicians[id] : '';
+  const id = u && u.id ? String(u.id) : (state.currentUser?.id || '');
+  const registeredName = (state.currentUser && state.currentUser.name) || (id && state.technicians ? state.technicians[id] : '');
   const fallbackName = u
     ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : ''))
     : '';
   return {
     id,
-    name: registeredName || fallbackName || ''
+    name: registeredName || fallbackName || '',
+    city: state.currentUser?.city || '',
+    cities: Array.isArray(state.currentUser?.cities) ? state.currentUser.cities : [],
+    isAdmin: Boolean(state.currentUser?.isAdmin),
+    accessStatus: state.currentUser?.accessStatus || 'loading'
   };
+}
+
+function canSwitchCities() {
+  const me = getCurrentUser();
+  return me.accessStatus === 'ok' && (me.isAdmin || me.cities.length > 1);
+}
+
+function getAllowedCities() {
+  const me = getCurrentUser();
+  if (me.isAdmin) {
+    return (Array.isArray(state.cities) && state.cities.length) ? state.cities : DEFAULT_CITIES;
+  }
+  return me.cities.length ? me.cities : [];
 }
 
 // === БАЗОВЫЕ УТИЛИТЫ ===
@@ -158,9 +186,16 @@ function formatDateDisplay(val) {
   return s;
 }
 
+function shortCityLabel(city) {
+  const c = String(city || '').trim();
+  if (c === 'Санкт-Петербург') return 'СПб';
+  return c;
+}
+
 function normalizeStore(s) {
   return {
     ...s,
+    city: String(s.city || '').trim(),
     created_at: formatDateDisplay(s.created_at),
     archived_at: formatDateDisplay(s.archived_at)
   };
@@ -193,7 +228,7 @@ function normalizeTask(t) {
         return {
           id: vid,
           name: (vid && techMap[vid]) ? techMap[vid] : String(v.name || 'Техник'),
-          at: String(v.at || '')
+          at: formatDateDisplay(v.at)
         };
       })
     : [];
@@ -317,7 +352,9 @@ function saveCache() {
       archivedStores: state.archivedStores,
       openTasks: stripHeavyForCache(state.openTasks),
       archive: stripHeavyForCache(state.archive),
-      technicians: state.technicians || {}
+      technicians: state.technicians || {},
+      cities: state.cities || DEFAULT_CITIES,
+      currentUser: state.currentUser
     }));
   } catch (_) {}
 }
@@ -328,7 +365,15 @@ function loadCache() {
     if (!raw) return false;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.stores)) return false;
+
+    const tgUserId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : '';
+    if (tgUserId && parsed.currentUser && parsed.currentUser.id && String(parsed.currentUser.id) !== tgUserId) {
+      return false;
+    }
+
     state.technicians = parsed.technicians || {};
+    state.cities = (Array.isArray(parsed.cities) && parsed.cities.length) ? parsed.cities : [...DEFAULT_CITIES];
+    if (parsed.currentUser) state.currentUser = parsed.currentUser;
     state.stores = (parsed.stores || []).map(normalizeStore);
     state.archivedStores = (parsed.archivedStores || []).map(normalizeStore);
     state.openTasks = (parsed.openTasks || []).map(normalizeTask);
@@ -346,10 +391,23 @@ function applyServerData(data) {
   if (data.technicians && typeof data.technicians === 'object') {
     state.technicians = data.technicians;
   }
+  if (Array.isArray(data.cities) && data.cities.length) {
+    state.cities = data.cities;
+  }
+  if (data.currentUser && typeof data.currentUser === 'object') {
+    state.currentUser = data.currentUser;
+  }
+
   state.stores = (data.stores || []).map(normalizeStore);
   state.archivedStores = (data.archivedStores || []).map(normalizeStore);
   state.openTasks = (data.openTasks || []).map(normalizeTask);
   state.archive = (data.archive || []).map(normalizeTask);
+
+  const allowedCities = getAllowedCities();
+  if (state.selectedCity !== 'all' && !allowedCities.includes(state.selectedCity)) {
+    state.selectedCity = 'all';
+  }
+
   hasRenderedData = true;
   saveCache();
   applyTabUI();
@@ -392,7 +450,7 @@ function openYandexMaps(storeId, e) {
 
 function markStoreTasksViewed(storeId) {
   const me = getCurrentUser();
-  if (!me.id || !storeId || isStoreArchived(storeId)) return;
+  if (!me.id || me.accessStatus !== 'ok' || !storeId || isStoreArchived(storeId)) return;
 
   const pendingNewTaskIds = new Set(
     outbox
@@ -506,10 +564,16 @@ function renderOutboxBanner() {
 }
 
 function queueAction(payload, label) {
+  const me = getCurrentUser();
+  const enriched = {
+    ...payload,
+    user_id: payload.user_id || me.id,
+    user_name: payload.user_name || me.name
+  };
   outbox.push({
     qid: makeId('q'),
     label: label || 'Сохранение',
-    payload,
+    payload: enriched,
     failed: false,
     error: ''
   });
@@ -542,6 +606,10 @@ async function flushOutbox(forceRetry = false) {
     item.failed = false;
     item.error = '';
     renderOutboxBanner();
+
+    const me = getCurrentUser();
+    if (!item.payload.user_id && me.id) item.payload.user_id = me.id;
+    if (!item.payload.user_name && me.name) item.payload.user_name = me.name;
 
     const hasPhoto = Boolean(item.payload && (item.payload.file_base64 || item.payload.photo_base64));
     const timeoutMs = hasPhoto ? 35000 : 15000;
@@ -625,7 +693,12 @@ async function loadData(forceFresh = false) {
   }
   setSyncing(true);
   try {
-    const url = forceFresh ? `${API_URL}?fresh=1` : API_URL;
+    const me = getCurrentUser();
+    const params = [];
+    if (me.id) params.push(`user_id=${encodeURIComponent(me.id)}`);
+    if (forceFresh) params.push('fresh=1');
+    const url = params.length ? `${API_URL}?${params.join('&')}` : API_URL;
+
     const res = await fetchWithTimeout(url, {}, 15000);
     const data = await res.json();
     if (data.ok && outbox.length === 0 && !hasPendingCompletions()) {
