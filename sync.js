@@ -1,25 +1,64 @@
-// === КОНФИГ, TELEGRAM WEBAPP И СОСТОЯНИЕ ===
+// === КОНФИГ, СРЕДА ЗАПУСКА (TELEGRAM / APK) И СОСТОЯНИЕ ===
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
 const CACHE_KEY = 'insibot_rashodniki_cache_v8';
+const AUTH_USER_KEY = 'insibot_auth_user_id_v1';
 const OUTBOX_DB_NAME = 'insibot_rashodniki_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
 
-const tg = window.Telegram ? window.Telegram.WebApp : null;
+const tgRaw = window.Telegram ? window.Telegram.WebApp : null;
+const isTelegramEnv = Boolean(tgRaw && (tgRaw.initData || tgRaw.initDataUnsafe?.user?.id));
+const tg = isTelegramEnv ? tgRaw : null;
+const isCapacitorEnv = Boolean(
+  window.Capacitor &&
+  typeof window.Capacitor.isNativePlatform === 'function' &&
+  window.Capacitor.isNativePlatform()
+);
+
+function getSavedAuthUserId() {
+  try { return String(localStorage.getItem(AUTH_USER_KEY) || '').trim(); } catch (_) { return ''; }
+}
+
+function setSavedAuthUserId(uid) {
+  try {
+    if (uid) localStorage.setItem(AUTH_USER_KEY, String(uid).trim());
+    else localStorage.removeItem(AUTH_USER_KEY);
+  } catch (_) {}
+}
+
+function needsStandaloneLogin() {
+  return !isTelegramEnv && !getSavedAuthUserId();
+}
 
 function applyTheme() {
   const isDark = tg
     ? tg.colorScheme === 'dark'
     : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.classList.toggle('dark', isDark);
+
+  const bgHex = isDark ? '#0f131a' : '#f2f4f8';
   try {
-    tg?.setHeaderColor(isDark ? '#0f131a' : '#f2f4f8');
-    tg?.setBackgroundColor(isDark ? '#0f131a' : '#f2f4f8');
+    tg?.setHeaderColor(bgHex);
+    tg?.setBackgroundColor(bgHex);
   } catch (_) {}
+
+  if (isCapacitorEnv && window.Capacitor?.Plugins?.StatusBar) {
+    try {
+      const sb = window.Capacitor.Plugins.StatusBar;
+      sb.setBackgroundColor({ color: bgHex });
+      sb.setStyle({ style: isDark ? 'DARK' : 'LIGHT' });
+    } catch (_) {}
+  }
 }
 
 applyTheme();
+
+if (window.matchMedia) {
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  } catch (_) {}
+}
 
 if (tg) {
   tg.ready();
@@ -27,14 +66,8 @@ if (tg) {
   try { tg.disableVerticalSwipes?.(); } catch (_) {}
   tg.onEvent('themeChanged', applyTheme);
   tg.BackButton.onClick(() => {
-    if (document.getElementById('photoLightbox').classList.contains('open')) {
-      closeLightbox();
-    } else if (document.getElementById('taskModal').classList.contains('open')) {
-      closeModal('taskModal');
-    } else if (document.getElementById('storeModal').classList.contains('open')) {
-      closeModal('storeModal');
-    } else {
-      closeStoreDetail();
+    if (typeof handleSystemBack === 'function') {
+      handleSystemBack();
     }
   });
 }
@@ -63,16 +96,18 @@ let state = {
 let hasRenderedData = false;
 let outbox = [];
 let isFlushing = false;
+let pendingConfirmCallback = null;
 
 const localThumbUrls = {};
 const sentViewTaskIds = new Set();
 const pendingCompletions = {};
 
-// === ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ TELEGRAM ===
+// === ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ ===
 
 function getCurrentUser() {
   const u = tg?.initDataUnsafe?.user;
-  const id = u && u.id ? String(u.id) : (state.currentUser?.id || '');
+  const savedId = !isTelegramEnv ? getSavedAuthUserId() : '';
+  const id = (u && u.id ? String(u.id) : '') || savedId || (state.currentUser?.id || '');
   const registeredName = (state.currentUser && state.currentUser.name) || (id && state.technicians ? state.technicians[id] : '');
   const fallbackName = u
     ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : ''))
@@ -168,9 +203,31 @@ function setSyncing(isSyncing) {
 function confirmDialog(msg, onConfirm) {
   if (tg && typeof tg.showConfirm === 'function') {
     tg.showConfirm(msg, ok => { if (ok) onConfirm(); });
+    return;
+  }
+  const modal = document.getElementById('confirmModal');
+  const textEl = document.getElementById('confirmMessage');
+  if (modal && textEl) {
+    pendingConfirmCallback = onConfirm;
+    textEl.textContent = msg;
+    modal.classList.add('open');
   } else if (confirm(msg)) {
     onConfirm();
   }
+}
+
+function closeConfirmModal(e) {
+  if (!e || e.target.id === 'confirmModal') {
+    const modal = document.getElementById('confirmModal');
+    if (modal) modal.classList.remove('open');
+    pendingConfirmCallback = null;
+  }
+}
+
+function acceptConfirmModal() {
+  const cb = pendingConfirmCallback;
+  closeConfirmModal();
+  if (typeof cb === 'function') cb();
 }
 
 function formatDateDisplay(val) {
@@ -366,8 +423,10 @@ function loadCache() {
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.stores)) return false;
 
-    const tgUserId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : '';
-    if (tgUserId && parsed.currentUser && parsed.currentUser.id && String(parsed.currentUser.id) !== tgUserId) {
+    const activeUserId = isTelegramEnv
+      ? (tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : '')
+      : getSavedAuthUserId();
+    if (activeUserId && parsed.currentUser && parsed.currentUser.id && String(parsed.currentUser.id) !== activeUserId) {
       return false;
     }
 
@@ -530,7 +589,7 @@ function renderOutboxBanner() {
   const bar = document.getElementById('outboxBanner');
   if (!bar) return;
 
-  if (!outbox.length) {
+  if (!outbox.length || needsStandaloneLogin()) {
     bar.className = 'outbox-bar hidden';
     bar.innerHTML = '';
     return;
@@ -583,7 +642,7 @@ function queueAction(payload, label) {
 }
 
 async function flushOutbox(forceRetry = false) {
-  if (isFlushing || !outbox.length) {
+  if (isFlushing || !outbox.length || needsStandaloneLogin()) {
     renderOutboxBanner();
     return;
   }
@@ -674,10 +733,12 @@ function discardOutbox() {
 }
 
 window.addEventListener('online', () => {
-  if (outbox.length > 0) flushOutbox(true);
+  if (outbox.length > 0 && !needsStandaloneLogin()) flushOutbox(true);
 });
 
 async function loadData(forceFresh = false) {
+  if (needsStandaloneLogin()) return;
+
   if (hasPendingCompletions()) {
     if (forceFresh) flushAllPendingCompletions();
     else return;

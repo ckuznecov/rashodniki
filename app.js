@@ -25,6 +25,188 @@ let taskModalMode = 'add';
 let editingTaskId = null;
 let modalMediaItems = [];
 let mediaUploadTargetTaskId = null;
+let lastExitBackTs = 0;
+
+// === ВХОД ПО КОДУ И АККАУНТ (APK / БРАУЗЕР) ===
+
+function showAuthScreen() {
+  document.getElementById('viewAuth').classList.remove('hidden');
+  document.getElementById('mainTopbar').classList.add('hidden');
+  document.getElementById('detailTopbar').classList.add('hidden');
+  document.getElementById('viewStores').classList.add('hidden');
+  document.getElementById('viewArchive').classList.add('hidden');
+  document.getElementById('viewStoreDetail').classList.add('hidden');
+  document.getElementById('detailBottomBar').classList.add('hidden');
+  document.getElementById('outboxBanner').classList.add('hidden');
+
+  const input = document.getElementById('authCodeInput');
+  const errEl = document.getElementById('authError');
+  if (input) {
+    input.value = '';
+    setTimeout(() => input.focus(), 160);
+  }
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+  }
+}
+
+function hideAuthScreen() {
+  document.getElementById('viewAuth').classList.add('hidden');
+  document.getElementById('mainTopbar').classList.remove('hidden');
+  applyTabUI();
+}
+
+function handleAuthCodeInput(el) {
+  el.value = el.value.replace(/\D/g, '').slice(0, 6);
+  const errEl = document.getElementById('authError');
+  if (errEl) errEl.classList.add('hidden');
+}
+
+async function submitLoginCode() {
+  const input = document.getElementById('authCodeInput');
+  const btn = document.getElementById('authSubmitBtn');
+  const errEl = document.getElementById('authError');
+  const code = (input?.value || '').replace(/\D/g, '');
+
+  if (code.length !== 6) {
+    if (errEl) {
+      errEl.textContent = 'Введи все 6 цифр кода из бота';
+      errEl.classList.remove('hidden');
+    }
+    return;
+  }
+
+  if (errEl) errEl.classList.add('hidden');
+  btn.disabled = true;
+  btn.textContent = 'Проверяю...';
+
+  try {
+    const res = await fetchWithTimeout(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'loginByCode', code })
+    }, 15000);
+    const data = await res.json();
+
+    if (data && data.ok && data.user_id) {
+      setSavedAuthUserId(data.user_id);
+      hideAuthScreen();
+      applyServerData(data);
+      showToast('Вход выполнен');
+    } else {
+      if (errEl) {
+        errEl.textContent = (data && data.error) ? data.error : 'Не удалось войти';
+        errEl.classList.remove('hidden');
+      }
+    }
+  } catch (_) {
+    if (errEl) {
+      errEl.textContent = 'Нет связи с сервером — проверь интернет и попробуй снова';
+      errEl.classList.remove('hidden');
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Войти';
+  }
+}
+
+function handleBrandLogoClick() {
+  if (isTelegramEnv) return;
+  openAccountModal();
+}
+
+function openAccountModal() {
+  const me = getCurrentUser();
+  haptic('light');
+  document.getElementById('accountName').textContent = me.name || 'Пользователь';
+  const scopeText = me.isAdmin
+    ? 'Админ · все города'
+    : (me.cities.length ? me.cities.join(', ') : 'Город не назначен');
+  document.getElementById('accountScope').textContent = scopeText;
+  document.getElementById('accountModal').classList.add('open');
+}
+
+function logoutAccount() {
+  confirmDialog('Выйти из аккаунта на этом устройстве?', () => {
+    closeModal('accountModal');
+    setSavedAuthUserId('');
+    try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
+    state.stores = [];
+    state.archivedStores = [];
+    state.openTasks = [];
+    state.archive = [];
+    state.selectedStoreId = null;
+    state.selectedCity = 'all';
+    state.currentUser = {
+      id: '',
+      name: '',
+      city: '',
+      cities: [],
+      isAdmin: false,
+      accessStatus: 'loading'
+    };
+    hasRenderedData = false;
+    showAuthScreen();
+  });
+}
+
+// === СИСТЕМНАЯ КНОПКА «НАЗАД» (ANDROID / CAPACITOR / TELEGRAM) ===
+
+function handleSystemBack() {
+  if (document.getElementById('confirmModal')?.classList.contains('open')) {
+    closeConfirmModal();
+    return;
+  }
+  if (document.getElementById('accountModal')?.classList.contains('open')) {
+    closeModal('accountModal');
+    return;
+  }
+  if (document.getElementById('photoLightbox')?.classList.contains('open')) {
+    closeLightbox();
+    return;
+  }
+  if (document.getElementById('taskModal')?.classList.contains('open')) {
+    closeModal('taskModal');
+    return;
+  }
+  if (document.getElementById('storeModal')?.classList.contains('open')) {
+    closeModal('storeModal');
+    return;
+  }
+  if (state.selectedStoreId) {
+    closeStoreDetail();
+    return;
+  }
+  if (state.tab !== 'stores' && !needsStandaloneLogin()) {
+    switchTab('stores');
+    return;
+  }
+
+  if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.exitApp) {
+    const now = Date.now();
+    if (now - lastExitBackTs < 2000) {
+      flushAllPendingCompletions();
+      window.Capacitor.Plugins.App.exitApp();
+    } else {
+      lastExitBackTs = now;
+      showToast('Нажми «Назад» ещё раз для выхода', { duration: 2000 });
+    }
+  }
+}
+
+if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.addListener) {
+  window.Capacitor.Plugins.App.addListener('backButton', () => {
+    handleSystemBack();
+  });
+}
+
+if (!isTelegramEnv && !isCapacitorEnv) {
+  window.addEventListener('popstate', () => {
+    if (state.selectedStoreId) {
+      closeStoreDetail(true);
+    }
+  });
+}
 
 // === РЕНДЕР ЭКРАНОВ ===
 
@@ -52,7 +234,7 @@ function renderSkeletons() {
 function applyTabUI() {
   document.getElementById('tabStores').classList.toggle('active', state.tab === 'stores');
   document.getElementById('tabArchive').classList.toggle('active', state.tab === 'archive');
-  if (!state.selectedStoreId) {
+  if (!state.selectedStoreId && !needsStandaloneLogin()) {
     document.getElementById('viewStores').classList.toggle('hidden', state.tab !== 'stores');
     document.getElementById('viewArchive').classList.toggle('hidden', state.tab !== 'archive');
   }
@@ -126,6 +308,7 @@ function selectCityFilter(city) {
 }
 
 function renderAll() {
+  if (needsStandaloneLogin()) return;
   renderCityFilterBar();
   renderStores();
   renderArchivedStores();
@@ -166,8 +349,8 @@ function renderAccessBlockedEmpty(container) {
   if (me.accessStatus === 'no_auth') {
     container.innerHTML = renderEmpty(
       'pin',
-      'Открой в Telegram',
-      'Запусти приложение через кнопку в Telegram-боте, чтобы увидеть объекты своего города'
+      'Нужен вход',
+      'Отправь /code в Telegram-боте, чтобы войти в приложение'
     );
     return true;
   }
@@ -396,7 +579,15 @@ function openStoreDetail(storeId) {
   document.getElementById('viewArchive').classList.add('hidden');
   document.getElementById('viewStoreDetail').classList.remove('hidden');
 
-  tg?.BackButton?.show();
+  if (!isTelegramEnv) {
+    document.getElementById('detailTopbar').classList.remove('hidden');
+    if (!isCapacitorEnv) {
+      try { history.pushState({ view: 'store', id: storeId }, ''); } catch (_) {}
+    }
+  } else {
+    tg?.BackButton?.show();
+  }
+
   renderStoreDetail();
   window.scrollTo(0, 0);
 
@@ -405,13 +596,20 @@ function openStoreDetail(storeId) {
   }
 }
 
-function closeStoreDetail() {
+function closeStoreDetail(fromPopState = false) {
+  if (!state.selectedStoreId) return;
   state.selectedStoreId = null;
+
   document.getElementById('viewStoreDetail').classList.add('hidden');
   document.getElementById('detailBottomBar').classList.add('hidden');
+  document.getElementById('detailTopbar').classList.add('hidden');
   document.getElementById('mainTopbar').classList.remove('hidden');
   tg?.BackButton?.hide();
   applyTabUI();
+
+  if (!isTelegramEnv && !isCapacitorEnv && !fromPopState && history.state && history.state.view === 'store') {
+    try { history.back(); } catch (_) {}
+  }
 }
 
 function switchStoreTab(tab) {
@@ -456,11 +654,21 @@ function renderStoreDetail() {
     .sort((a, b) => Number(b.urgent) - Number(a.urgent));
   const storeArchive = state.archive.filter(t => t.store_id === store.id);
 
+  const topbarCityEl = document.getElementById('detailTopbarCity');
+  if (topbarCityEl) {
+    if (store.city) {
+      topbarCityEl.textContent = store.city;
+      topbarCityEl.classList.remove('hidden');
+    } else {
+      topbarCityEl.classList.add('hidden');
+    }
+  }
+
   document.getElementById('detailArchivedBanner').classList.toggle('hidden', !archived);
   document.getElementById('detailName').textContent = store.name;
 
   const subParts = [];
-  if (store.city && canSwitchCities()) subParts.push(store.city);
+  if (store.city && canSwitchCities() && isTelegramEnv) subParts.push(store.city);
   subParts.push(hasAddress ? store.address : 'Адрес не указан');
   document.getElementById('detailSub').textContent = subParts.join(' · ');
   document.getElementById('detailHeaderMapBtn').classList.toggle('hidden', !hasAddress);
@@ -990,7 +1198,7 @@ function takeTask(taskId) {
 
   const me = getCurrentUser();
   if (!me.id) {
-    showToast('Открой приложение в Telegram, чтобы взять задачу');
+    showToast('Войди в аккаунт, чтобы взять задачу');
     return;
   }
 
@@ -1231,9 +1439,12 @@ const ptrText = document.getElementById('ptrText');
 
 function isAnyOverlayOpen() {
   return (
+    needsStandaloneLogin() ||
     document.getElementById('photoLightbox').classList.contains('open') ||
     document.getElementById('storeModal').classList.contains('open') ||
-    document.getElementById('taskModal').classList.contains('open')
+    document.getElementById('taskModal').classList.contains('open') ||
+    document.getElementById('accountModal').classList.contains('open') ||
+    document.getElementById('confirmModal').classList.contains('open')
   );
 }
 
@@ -1314,6 +1525,12 @@ document.addEventListener('touchend', async () => {
 
 // Запуск приложения
 (async function initApp() {
+  if (needsStandaloneLogin()) {
+    showAuthScreen();
+    return;
+  }
+
+  hideAuthScreen();
   await loadOutbox();
   loadCache();
   renderOutboxBanner();

@@ -3,16 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Замена расходников</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?v=11" />
+  <title>Insibot — Замена расходников</title>
+  <script>
+    if (!window.Capacitor) {
+      document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
+    }
+  </script>
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
+
+  <!-- Экран входа по 6-значному коду из бота (для APK и браузера) -->
+  <div class="auth-screen hidden" id="viewAuth">
+    <div class="auth-card">
+      <div class="auth-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="6.5" width="16" height="11" rx="4.5" stroke="#ffffff" stroke-width="2.1"/>
+          <circle cx="9.2" cy="12" r="1.5" fill="#ffffff"/>
+          <circle cx="14.8" cy="12" r="1.5" fill="#ffffff"/>
+          <line x1="12" y1="3.5" x2="12" y2="6.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h2 class="auth-title">Вход в Insibot</h2>
+      <p class="auth-sub">Отправь команду <b>/code</b> в Telegram-боте и введи полученный 6-значный код</p>
+
+      <input
+        class="input auth-code-input"
+        id="authCodeInput"
+        type="tel"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength="6"
+        autocomplete="one-time-code"
+        placeholder="000000"
+        oninput="handleAuthCodeInput(this)"
+        onkeydown="if(event.key==='Enter') submitLoginCode()"
+      />
+
+      <div class="auth-error hidden" id="authError"></div>
+
+      <button type="button" class="btn" id="authSubmitBtn" onclick="submitLoginCode()">Войти</button>
+    </div>
+  </div>
 
   <!-- Компактная однострочная шапка: [Логотип] [Магазины | Архив] [+] -->
   <div class="topbar" id="mainTopbar">
     <div class="topbar-row">
-      <div class="brand-logo" aria-hidden="true">
+      <button type="button" class="brand-logo" id="brandLogoBtn" onclick="handleBrandLogoClick()" aria-label="Аккаунт">
         <svg viewBox="0 0 24 24" fill="none">
           <rect x="4" y="6.5" width="16" height="11" rx="4.5" stroke="#ffffff" stroke-width="2.1"/>
           <circle cx="9.2" cy="12" r="1.5" fill="#ffffff"/>
@@ -20,7 +57,7 @@
           <line x1="12" y1="3.5" x2="12" y2="6.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
         </svg>
         <span class="brand-sync-dot" id="syncDot"></span>
-      </div>
+      </button>
 
       <div class="segmented">
         <button class="seg-btn active" id="tabStores" onclick="switchTab('stores')">
@@ -39,6 +76,18 @@
       </button>
     </div>
     <div class="city-filter-bar hidden" id="cityFilterBar"></div>
+  </div>
+
+  <!-- Шапка со стрелкой «Назад» для экрана магазина (видна в APK и браузере) -->
+  <div class="detail-topbar hidden" id="detailTopbar">
+    <button type="button" class="detail-back-btn" onclick="closeStoreDetail()" aria-label="Назад">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"/>
+        <polyline points="12 19 5 12 12 5"/>
+      </svg>
+      <span>Назад</span>
+    </button>
+    <span class="detail-topbar-city hidden" id="detailTopbarCity"></span>
   </div>
 
   <!-- Индикатор Pull-to-Refresh -->
@@ -191,6 +240,31 @@
     </div>
   </div>
 
+  <!-- Шторка: профиль и выход (для APK / браузера) -->
+  <div class="modal-bg" id="accountModal" onclick="closeModal('accountModal', event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h3>Аккаунт</h3>
+      <div class="account-box">
+        <div class="account-name" id="accountName">—</div>
+        <div class="account-scope" id="accountScope">—</div>
+      </div>
+      <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
+    </div>
+  </div>
+
+  <!-- Шторка подтверждения (вместо системного confirm в APK) -->
+  <div class="modal-bg" id="confirmModal" onclick="closeConfirmModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="confirm-message" id="confirmMessage"></div>
+      <div class="confirm-actions">
+        <button type="button" class="btn-modal-secondary" onclick="closeConfirmModal()">Отмена</button>
+        <button type="button" class="btn" id="confirmOkBtn" onclick="acceptConfirmModal()">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Полноэкранная галерея фото с зумом и перелистыванием -->
   <div class="lightbox" id="photoLightbox">
     <div class="lb-counter hidden" id="lbCounter">1 / 1</div>
@@ -212,8 +286,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=11"></script>
-  <script src="lightbox.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="sync.js?v=12"></script>
+  <script src="lightbox.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
