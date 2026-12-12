@@ -389,18 +389,13 @@ body {
 
 .store-info { min-width: 0; flex: 1; }
 
-.store-title-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 2px;
-}
-
 .store-title {
   font-weight: 650;
   font-size: 15.5px;
+  line-height: 1.32;
   letter-spacing: -0.01em;
   word-break: break-word;
+  margin-bottom: 3px;
 }
 
 .note-indicator {
@@ -409,7 +404,8 @@ body {
   justify-content: center;
   color: var(--hint);
   opacity: 0.78;
-  flex-shrink: 0;
+  margin-left: 5px;
+  vertical-align: -1.5px;
 }
 
 .note-indicator svg { width: 13.5px; height: 13.5px; display: block; }
@@ -417,6 +413,7 @@ body {
 .store-sub {
   color: var(--hint);
   font-size: 13px;
+  line-height: 1.42;
   word-break: break-word;
 }
 
@@ -1529,14 +1526,22 @@ body {
 }
 
 .store-city-chip {
-  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
   font-size: 11px;
   font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 7px;
+  padding: 1.5px 7px;
+  border-radius: 6.5px;
   background: var(--surface-elevated);
   color: var(--hint);
   line-height: 1.35;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+
+.store-city-chip.is-missing {
+  background: var(--need-soft);
+  color: var(--need);
 }
 
 .city-picker-wrap {

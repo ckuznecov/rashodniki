@@ -463,7 +463,10 @@ function applyServerData(data) {
   state.archive = (data.archive || []).map(normalizeTask);
 
   const allowedCities = getAllowedCities();
-  if (state.selectedCity !== 'all' && !allowedCities.includes(state.selectedCity)) {
+  const hasUnassigned = state.stores.some(s => !s.city) || state.archivedStores.some(s => !s.city);
+  if (state.selectedCity === '__none__') {
+    if (!hasUnassigned) state.selectedCity = 'all';
+  } else if (state.selectedCity !== 'all' && !allowedCities.includes(state.selectedCity)) {
     state.selectedCity = 'all';
   }
 

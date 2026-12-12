@@ -297,6 +297,15 @@ function renderCityFilterBar() {
     `);
   });
 
+  const unassignedCount = activeList.filter(s => !s.city).length;
+  if (unassignedCount > 0) {
+    pills.push(`
+      <button type="button" class="city-pill ${state.selectedCity === '__none__' ? 'active' : ''}" onclick="selectCityFilter('__none__')">
+        <span class="city-pill-dot"></span>Без города <span class="city-pill-count">${unassignedCount}</span>
+      </button>
+    `);
+  }
+
   bar.innerHTML = pills.join('');
   bar.classList.remove('hidden');
 }
@@ -363,7 +372,8 @@ function renderStoreCardHtml(s, tasks) {
   const hasUrgent = sortedTasks.some(t => t.urgent);
   const hasAddress = Boolean((s.address || '').trim());
   const hasNote = Boolean((s.note || '').trim());
-  const showCityChip = canSwitchCities() && state.selectedCity === 'all' && Boolean(s.city);
+  const isMissingCity = canSwitchCities() && !s.city;
+  const showCityChip = canSwitchCities() && ((state.selectedCity === 'all' && Boolean(s.city)) || isMissingCity);
 
   let statusHtml = '';
   if (hasTasks && hasUrgent) {
@@ -372,9 +382,9 @@ function renderStoreCardHtml(s, tasks) {
     statusHtml = `<span class="badge badge-need">${sortedTasks.length}</span>`;
   }
 
-  const cityChipHtml = showCityChip
-    ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>`
-    : '';
+  const cityChipHtml = isMissingCity
+    ? '<span class="store-city-chip is-missing">Без города</span>'
+    : (showCityChip ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '');
 
   const noteIconHtml = hasNote
     ? `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`
@@ -426,12 +436,8 @@ function renderStoreCardHtml(s, tasks) {
   return `
     <div class="card store-card ${hasUrgent ? 'card-urgent' : ''}" onclick="openStoreDetail('${s.id}')">
       <div class="store-info">
-        <div class="store-title-row">
-          <div class="store-title">${esc(s.name)}</div>
-          ${cityChipHtml}
-          ${noteIconHtml}
-        </div>
-        ${hasAddress ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
+        <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
+        ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
         ${previewHtml}
         ${viewersHtml}
       </div>
@@ -446,6 +452,9 @@ function renderStoreCardHtml(s, tasks) {
 function getFilteredStores(sourceList) {
   if (!canSwitchCities() || state.selectedCity === 'all') {
     return sourceList;
+  }
+  if (state.selectedCity === '__none__') {
+    return sourceList.filter(s => !s.city);
   }
   return sourceList.filter(s => s.city === state.selectedCity);
 }
@@ -484,9 +493,11 @@ function renderStores() {
   });
 
   if (!list.length) {
-    const emptySub = state.selectedCity !== 'all'
-      ? `В городе ${state.selectedCity} пока нет точек — нажми «+», чтобы добавить`
-      : 'Нажми «+» в правом верхнем углу, чтобы добавить первую точку';
+    const emptySub = state.selectedCity === '__none__'
+      ? 'У всех магазинов уже указан город'
+      : (state.selectedCity !== 'all'
+        ? `В городе ${state.selectedCity} пока нет точек — нажми «+», чтобы добавить`
+        : 'Нажми «+» в правом верхнем углу, чтобы добавить первую точку');
     container.innerHTML = renderEmpty('store', 'Пока нет магазинов', emptySub);
     return;
   }
@@ -545,16 +556,20 @@ function renderArchivedStores() {
     const metaParts = [];
     if (s.archived_at) metaParts.push(`С ${s.archived_at}`);
     if (replacedCount) metaParts.push(`Замен: ${replacedCount}`);
+    const hasAddr = Boolean((s.address || '').trim());
+    const isMissingCity = canSwitchCities() && !s.city;
+    const chipHtml = isMissingCity
+      ? '<span class="store-city-chip is-missing">Без города</span>'
+      : (showCityChip && s.city ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '');
+    const noteHtml = (s.note || '').trim()
+      ? `<span class="note-indicator" title="Есть заметка">${NOTE_ICON}</span>`
+      : '';
 
     return `
       <div class="card store-card" onclick="openStoreDetail('${s.id}')">
         <div class="store-info">
-          <div class="store-title-row">
-            <div class="store-title">${esc(s.name)}</div>
-            ${showCityChip && s.city ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : ''}
-            ${(s.note || '').trim() ? `<span class="note-indicator" title="Есть заметка">${NOTE_ICON}</span>` : ''}
-          </div>
-          ${s.address ? `<div class="store-sub">${esc(s.address)}</div>` : ''}
+          <div class="store-title">${esc(s.name)}${noteHtml}</div>
+          ${(chipHtml || hasAddr) ? `<div class="store-sub">${chipHtml}${hasAddr ? esc(s.address) : ''}</div>` : ''}
           ${metaParts.length ? `<div class="task-card-date">${esc(metaParts.join(' · '))}</div>` : ''}
         </div>
         <button type="button" class="btn-sm btn-ghost" onclick="restoreStore('${s.id}', event)">Вернуть</button>
