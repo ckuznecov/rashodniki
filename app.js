@@ -156,6 +156,76 @@ function enablePushFromModal() {
   initPushNotifications(true);
 }
 
+let tgNotifySaving = false;
+
+function renderTgNotifyInModal() {
+  const row = document.getElementById('tgNotifyRow');
+  const input = document.getElementById('tgNotifyInput');
+  const sub = document.getElementById('tgNotifySub');
+  if (!row || !input || !sub) return;
+
+  const me = getCurrentUser();
+  if (isTelegramEnv || !me.id || me.accessStatus !== 'ok') {
+    row.classList.add('hidden');
+    return;
+  }
+
+  row.classList.remove('hidden');
+  input.checked = Boolean(me.tgNotify);
+  input.disabled = tgNotifySaving;
+  sub.textContent = me.tgNotify
+    ? 'Срочные заявки и сводки в 09:00'
+    : 'Только push-уведомления в приложении';
+}
+
+async function toggleTgNotify(checkboxEl) {
+  const me = getCurrentUser();
+  if (!me.id || tgNotifySaving) {
+    renderTgNotifyInModal();
+    return;
+  }
+
+  const enabled = Boolean(checkboxEl && checkboxEl.checked);
+  const prev = Boolean(state.currentUser?.tgNotify);
+
+  haptic('light');
+  tgNotifySaving = true;
+  if (!state.currentUser) state.currentUser = {};
+  state.currentUser.tgNotify = enabled;
+  saveCache();
+  renderTgNotifyInModal();
+
+  try {
+    const res = await fetchWithTimeout(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'setTgNotify',
+        user_id: me.id,
+        enabled
+      })
+    }, 12000);
+    const data = await res.json();
+    if (data && data.ok) {
+      state.currentUser.tgNotify = Boolean(data.tgNotify !== undefined ? data.tgNotify : enabled);
+      saveCache();
+      showToast(state.currentUser.tgNotify
+        ? 'Дублирование в Telegram включено'
+        : 'Дублирование в Telegram отключено');
+    } else {
+      state.currentUser.tgNotify = prev;
+      saveCache();
+      showToast((data && data.error) ? data.error : 'Не удалось сохранить настройку');
+    }
+  } catch (_) {
+    state.currentUser.tgNotify = prev;
+    saveCache();
+    showToast('Нет связи — не удалось сохранить настройку');
+  } finally {
+    tgNotifySaving = false;
+    renderTgNotifyInModal();
+  }
+}
+
 function openAccountModal() {
   const me = getCurrentUser();
   haptic('light');
@@ -165,6 +235,7 @@ function openAccountModal() {
     : (me.cities.length ? me.cities.join(', ') : 'Город не назначен');
   document.getElementById('accountScope').textContent = scopeText;
   renderPushStatusInModal();
+  renderTgNotifyInModal();
   document.getElementById('accountModal').classList.add('open');
 }
 
@@ -187,7 +258,8 @@ function logoutAccount() {
       city: '',
       cities: [],
       isAdmin: false,
-      accessStatus: 'loading'
+      accessStatus: 'loading',
+      tgNotify: false
     };
     hasRenderedData = false;
     showAuthScreen();
@@ -366,6 +438,10 @@ function renderAll() {
   renderStores();
   renderArchivedStores();
   if (state.selectedStoreId) renderStoreDetail();
+  if (document.getElementById('accountModal')?.classList.contains('open')) {
+    renderPushStatusInModal();
+    renderTgNotifyInModal();
+  }
   renderOutboxBanner();
 }
 

@@ -85,7 +85,8 @@ let state = {
     city: '',
     cities: [],
     isAdmin: false,
-    accessStatus: 'loading'
+    accessStatus: 'loading',
+    tgNotify: false
   },
   selectedCity: 'all',
   tab: 'stores',
@@ -118,7 +119,8 @@ function getCurrentUser() {
     city: state.currentUser?.city || '',
     cities: Array.isArray(state.currentUser?.cities) ? state.currentUser.cities : [],
     isAdmin: Boolean(state.currentUser?.isAdmin),
-    accessStatus: state.currentUser?.accessStatus || 'loading'
+    accessStatus: state.currentUser?.accessStatus || 'loading',
+    tgNotify: Boolean(state.currentUser?.tgNotify)
   };
 }
 
@@ -853,7 +855,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=16').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=17').catch(() => {});
   });
 }
 

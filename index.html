@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
 
@@ -256,6 +256,16 @@
         </div>
         <button type="button" class="btn-sm btn-push-enable hidden" id="pushEnableBtn" onclick="enablePushFromModal()">Включить</button>
       </div>
+      <label class="push-status-row tg-notify-row hidden" id="tgNotifyRow">
+        <div class="push-status-info">
+          <div class="push-status-title">Дублировать в Telegram</div>
+          <div class="push-status-sub" id="tgNotifySub">Только push-уведомления в приложении</div>
+        </div>
+        <span class="switch switch-accent">
+          <input type="checkbox" id="tgNotifyInput" onchange="toggleTgNotify(this)" />
+          <span class="switch-slider"></span>
+        </span>
+      </label>
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
   </div>
@@ -293,8 +303,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=16"></script>
-  <script src="lightbox.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="sync.js?v=17"></script>
+  <script src="lightbox.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

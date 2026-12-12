@@ -1787,3 +1787,12 @@ body {
   background: var(--accent-soft);
   color: var(--accent-tint);
 }
+.tg-notify-row {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.switch.switch-accent input:checked + .switch-slider {
+  background: var(--accent);
+}
