@@ -1,6 +1,6 @@
 {
-  "appId": "ru.insibot.rashodniki",
-  "appName": "Insibot",
+  "appId": "ru.recon.app",
+  "appName": "ReCon",
   "webDir": "www",
   "android": {
     "backgroundColor": "#0f131a",
