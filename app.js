@@ -92,6 +92,7 @@ async function submitLoginCode() {
       setSavedAuthUserId(data.user_id);
       hideAuthScreen();
       applyServerData(data);
+      initPushNotifications(false);
       showToast('Вход выполнен');
     } else {
       if (errEl) {
@@ -115,6 +116,46 @@ function handleBrandLogoClick() {
   openAccountModal();
 }
 
+function renderPushStatusInModal() {
+  const row = document.getElementById('pushStatusRow');
+  const textEl = document.getElementById('pushStatusText');
+  const btn = document.getElementById('pushEnableBtn');
+  if (!row || !textEl || !btn) return;
+
+  if (!isCapacitorEnv || !getPushPlugin()) {
+    row.classList.add('hidden');
+    return;
+  }
+
+  row.classList.remove('hidden');
+  textEl.className = 'push-status-sub';
+
+  if (pushPermissionState === 'granted' && currentPushToken) {
+    textEl.textContent = lastSyncedPushKey ? 'Включены и активны' : 'Подключаются к серверу...';
+    textEl.classList.add('is-ok');
+    btn.classList.add('hidden');
+  } else if (pushPermissionState === 'denied') {
+    textEl.textContent = 'Отключены в настройках Android';
+    textEl.classList.add('is-warn');
+    btn.classList.remove('hidden');
+    btn.textContent = 'Проверить';
+  } else if (pushPermissionState === 'error') {
+    textEl.textContent = 'Ожидают настройки Firebase';
+    textEl.classList.add('is-warn');
+    btn.classList.remove('hidden');
+    btn.textContent = 'Повторить';
+  } else {
+    textEl.textContent = 'Срочные замены и сводки в 09:00';
+    btn.classList.remove('hidden');
+    btn.textContent = 'Включить';
+  }
+}
+
+function enablePushFromModal() {
+  haptic('light');
+  initPushNotifications(true);
+}
+
 function openAccountModal() {
   const me = getCurrentUser();
   haptic('light');
@@ -123,12 +164,15 @@ function openAccountModal() {
     ? 'Админ · все города'
     : (me.cities.length ? me.cities.join(', ') : 'Город не назначен');
   document.getElementById('accountScope').textContent = scopeText;
+  renderPushStatusInModal();
   document.getElementById('accountModal').classList.add('open');
 }
 
 function logoutAccount() {
   confirmDialog('Выйти из аккаунта на этом устройстве?', () => {
+    const prevUid = getCurrentUser().id;
     closeModal('accountModal');
+    clearPushTokenOnServer(prevUid);
     setSavedAuthUserId('');
     try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
     state.stores = [];
@@ -1554,4 +1598,5 @@ document.addEventListener('touchend', async () => {
   } else {
     loadData(false);
   }
+  initPushNotifications(false);
 })();

@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
 
@@ -249,6 +249,13 @@
         <div class="account-name" id="accountName">—</div>
         <div class="account-scope" id="accountScope">—</div>
       </div>
+      <div class="push-status-row hidden" id="pushStatusRow">
+        <div class="push-status-info">
+          <div class="push-status-title">Уведомления</div>
+          <div class="push-status-sub" id="pushStatusText">Проверяю...</div>
+        </div>
+        <button type="button" class="btn-sm btn-push-enable hidden" id="pushEnableBtn" onclick="enablePushFromModal()">Включить</button>
+      </div>
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
   </div>
@@ -286,8 +293,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=15"></script>
-  <script src="lightbox.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="sync.js?v=16"></script>
+  <script src="lightbox.js?v=16"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

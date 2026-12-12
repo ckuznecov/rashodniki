@@ -474,6 +474,12 @@ function applyServerData(data) {
   saveCache();
   applyTabUI();
   renderAll();
+
+  if (pendingPushStoreId && findAnyStore(pendingPushStoreId) && typeof openStoreDetail === 'function') {
+    const targetId = pendingPushStoreId;
+    pendingPushStoreId = null;
+    openStoreDetail(targetId);
+  }
 }
 
 function findAnyStore(storeId) {
@@ -842,4 +848,153 @@ async function preparePhotoFiles(fileList) {
   }
 
   return prepared;
+}
+// === SERVICE WORKER (АВТООБНОВЛЕНИЕ + ОФЛАЙН-КЭШ) ===
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js?v=16').catch(() => {});
+  });
+}
+
+// === НАТИВНЫЕ ANDROID PUSH-УВЕДОМЛЕНИЯ (FIREBASE FCM) ===
+
+let pushListenersBound = false;
+let currentPushToken = '';
+let lastSyncedPushKey = '';
+let pushPermissionState = 'unknown';
+let pendingPushStoreId = null;
+
+function getPushPlugin() {
+  return isCapacitorEnv ? (window.Capacitor?.Plugins?.PushNotifications || null) : null;
+}
+
+async function sendPushTokenToServer(token) {
+  const me = getCurrentUser();
+  const cleanToken = String(token || '').trim();
+  if (!me.id || !cleanToken || needsStandaloneLogin()) return;
+
+  const key = `${me.id}:${cleanToken}`;
+  if (lastSyncedPushKey === key) return;
+
+  try {
+    const res = await fetchWithTimeout(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'savePushToken',
+        user_id: me.id,
+        token: cleanToken
+      })
+    }, 12000);
+    const data = await res.json();
+    if (data && data.ok) {
+      lastSyncedPushKey = key;
+      if (typeof renderPushStatusInModal === 'function') renderPushStatusInModal();
+    }
+  } catch (_) {}
+}
+
+function clearPushTokenOnServer(userId) {
+  const uid = String(userId || '').trim();
+  if (!uid || !isCapacitorEnv) return;
+  lastSyncedPushKey = '';
+  fetchWithTimeout(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'clearPushToken',
+      user_id: uid
+    })
+  }, 8000).catch(() => {});
+}
+
+async function ensurePushChannels(Push) {
+  if (!Push || typeof Push.createChannel !== 'function') return;
+  try {
+    await Push.createChannel({
+      id: 'recon_urgent',
+      name: 'Срочные замены',
+      description: 'Мгновенные уведомления о срочных заявках',
+      importance: 5,
+      visibility: 1,
+      sound: 'default',
+      vibration: true
+    });
+    await Push.createChannel({
+      id: 'recon_general',
+      name: 'Утренние сводки',
+      description: 'Ежедневная сводка по заменам в 09:00',
+      importance: 4,
+      visibility: 1,
+      sound: 'default',
+      vibration: true
+    });
+  } catch (_) {}
+}
+
+function bindPushListeners(Push) {
+  if (pushListenersBound || !Push) return;
+  pushListenersBound = true;
+
+  Push.addListener('registration', tokenObj => {
+    const tok = tokenObj && tokenObj.value ? String(tokenObj.value) : '';
+    if (tok) {
+      currentPushToken = tok;
+      pushPermissionState = 'granted';
+      sendPushTokenToServer(tok);
+      if (typeof renderPushStatusInModal === 'function') renderPushStatusInModal();
+    }
+  });
+
+  Push.addListener('registrationError', () => {
+    pushPermissionState = 'error';
+    if (typeof renderPushStatusInModal === 'function') renderPushStatusInModal();
+  });
+
+  Push.addListener('pushNotificationReceived', notification => {
+    const title = notification?.title || 'ReCon';
+    const body = notification?.body || '';
+    showToast(body ? `${title}: ${body}` : title, { duration: 4200 });
+    loadData(true);
+  });
+
+  Push.addListener('pushNotificationActionPerformed', action => {
+    const data = action?.notification?.data || {};
+    const storeId = data.store_id ? String(data.store_id).trim() : '';
+    if (storeId) {
+      pendingPushStoreId = storeId;
+      if (findAnyStore(storeId) && typeof openStoreDetail === 'function') {
+        pendingPushStoreId = null;
+        openStoreDetail(storeId);
+      }
+    }
+    loadData(true);
+  });
+}
+
+async function initPushNotifications(forcePrompt = false) {
+  const Push = getPushPlugin();
+  const me = getCurrentUser();
+  if (!Push || !me.id || needsStandaloneLogin()) return;
+
+  bindPushListeners(Push);
+  await ensurePushChannels(Push);
+
+  try {
+    let perm = await Push.checkPermissions();
+    if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale' || (forcePrompt && perm.receive !== 'granted')) {
+      perm = await Push.requestPermissions();
+    }
+    pushPermissionState = perm.receive || 'unknown';
+
+    if (perm.receive === 'granted') {
+      await Push.register();
+      if (currentPushToken) sendPushTokenToServer(currentPushToken);
+    }
+  } catch (_) {
+    pushPermissionState = 'error';
+  }
+
+  if (typeof renderPushStatusInModal === 'function') {
+    renderPushStatusInModal();
+  }
 }

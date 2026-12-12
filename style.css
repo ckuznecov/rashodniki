@@ -1746,3 +1746,44 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+/* === СТАТУС PUSH-УВЕДОМЛЕНИЙ В ПРОФИЛЕ === */
+.push-status-row {
+  background: var(--surface-elevated);
+  border-radius: 13px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.push-status-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.push-status-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.push-status-sub {
+  font-size: 12.5px;
+  color: var(--hint);
+  margin-top: 2px;
+}
+
+.push-status-sub.is-ok {
+  color: var(--success);
+}
+
+.push-status-sub.is-warn {
+  color: var(--need);
+}
+
+.btn-push-enable {
+  background: var(--accent-soft);
+  color: var(--accent-tint);
+}

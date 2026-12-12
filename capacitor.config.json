@@ -2,6 +2,10 @@
   "appId": "ru.recon.app",
   "appName": "ReCon",
   "webDir": "www",
+  "server": {
+    "url": "https://ckuznecov.github.io/rashodniki/",
+    "cleartext": false
+  },
   "android": {
     "backgroundColor": "#0f131a",
     "allowMixedContent": false
@@ -11,6 +15,13 @@
       "overlaysWebView": false,
       "style": "DARK",
       "backgroundColor": "#0f131a"
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
   }
 }
