@@ -236,7 +236,7 @@ function openAccountModal() {
   document.getElementById('accountScope').textContent = scopeText;
   renderPushStatusInModal();
   renderTgNotifyInModal();
-  document.getElementById('accountModal').classList.add('open');
+  openSheetModal('accountModal');
 }
 
 function logoutAccount() {
@@ -1013,7 +1013,7 @@ function openStoreModal() {
   document.getElementById('modalArchiveWrap').classList.add('hidden');
   renderModalCityPicker();
 
-  document.getElementById('storeModal').classList.add('open');
+  openSheetModal('storeModal');
   setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
 }
 
@@ -1033,13 +1033,13 @@ function openEditStoreModal() {
   document.getElementById('modalArchiveWrap').classList.toggle('hidden', isStoreArchived(store.id));
   renderModalCityPicker();
 
-  document.getElementById('storeModal').classList.add('open');
+  openSheetModal('storeModal');
   setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
 }
 
-function closeModal(modalId, e) {
+function closeModal(modalId, e, fromSwipe = false) {
   if (!e || e.target.id === modalId) {
-    document.getElementById(modalId).classList.remove('open');
+    closeSheetModal(modalId, fromSwipe);
   }
 }
 
@@ -1182,7 +1182,7 @@ function openAddTaskModal() {
   document.getElementById('modalDeleteTaskWrap').classList.add('hidden');
   renderModalMediaGrid();
 
-  document.getElementById('taskModal').classList.add('open');
+  openSheetModal('taskModal');
   setTimeout(() => document.getElementById('partInput').focus(), 140);
 }
 
@@ -1204,7 +1204,7 @@ function openEditTaskModal(taskId) {
   document.getElementById('modalDeleteTaskWrap').classList.remove('hidden');
   renderModalMediaGrid();
 
-  document.getElementById('taskModal').classList.add('open');
+  openSheetModal('taskModal');
   setTimeout(() => document.getElementById('partInput').focus(), 140);
 }
 
@@ -1660,12 +1660,6 @@ document.addEventListener('touchend', async () => {
 
 // === СВАЙП ВНИЗ ДЛЯ ЗАКРЫТИЯ ШТОРОК И БЛОКИРОВКА СКРОЛЛА ФОНА ===
 
-function syncBodyModalLock() {
-  const hasOpen = Boolean(document.querySelector('.modal-bg.open'));
-  document.documentElement.classList.toggle('modal-open', hasOpen);
-  document.body.classList.toggle('modal-open', hasOpen);
-}
-
 function initModalSwipeToClose() {
   const modalBgs = document.querySelectorAll('.modal-bg');
   if (!modalBgs.length) return;
@@ -1674,21 +1668,9 @@ function initModalSwipeToClose() {
     const modal = bg.querySelector('.modal');
     if (!modal) return;
 
-    // Сброс инлайн-стилей при открытии и блокировка фона
-    const observer = new MutationObserver(() => {
-      if (bg.classList.contains('open')) {
-        modal.classList.remove('is-dragging');
-        bg.classList.remove('is-dragging');
-        modal.style.transform = '';
-        bg.style.background = '';
-      }
-      syncBodyModalLock();
-    });
-    observer.observe(bg, { attributes: true, attributeFilter: ['class'] });
-
     // Запрет прокрутки фона при касании затемнённой области
     bg.addEventListener('touchmove', e => {
-      if (e.target === bg) {
+      if (bg.classList.contains('open') && e.target === bg) {
         e.preventDefault();
       }
     }, { passive: false });
@@ -1705,7 +1687,6 @@ function initModalSwipeToClose() {
       if (!bg.classList.contains('open') || e.touches.length !== 1) return;
 
       const target = e.target;
-      // Не мешаем скроллить текст внутри многострочной заметки
       if (
         target &&
         target.tagName === 'TEXTAREA' &&
@@ -1734,20 +1715,17 @@ function initModalSwipeToClose() {
       const dy = touch.clientY - startY;
 
       if (!dragging) {
-        // Если шторка сама не прокручивается, гасим свайп вверх, чтобы не крутился список под ней
         const canModalScroll = modal.scrollHeight > modal.clientHeight + 2;
         if (!canModalScroll && dy < -6 && Math.abs(dy) > Math.abs(dx)) {
           e.preventDefault();
           return;
         }
 
-        // Если это горизонтальный жест (например, переключение тумблера) — отпускаем
         if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
           tracking = false;
           return;
         }
 
-        // Активируем перетаскивание шторки вниз
         const atTop = modal.scrollTop <= 1;
         if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.15 && (atTop || startedOnHandle)) {
           dragging = true;
@@ -1779,7 +1757,7 @@ function initModalSwipeToClose() {
       bg.classList.remove('is-dragging');
 
       const elapsed = Math.max(1, Date.now() - startTime);
-      const velocity = currentDy / elapsed; // px/ms
+      const velocity = currentDy / elapsed;
       const modalH = modal.offsetHeight || 320;
       const shouldClose = currentDy > 78 || (currentDy > 34 && velocity > 0.38) || currentDy > modalH * 0.26;
 
@@ -1789,19 +1767,12 @@ function initModalSwipeToClose() {
           document.activeElement.blur();
         }
         modal.style.transform = 'translateY(100%)';
-        bg.style.background = '';
 
         if (bg.id === 'confirmModal') {
-          closeConfirmModal();
+          closeConfirmModal(null, true);
         } else {
-          closeModal(bg.id);
+          closeModal(bg.id, null, true);
         }
-
-        setTimeout(() => {
-          if (!bg.classList.contains('open')) {
-            modal.style.transform = '';
-          }
-        }, 250);
       } else {
         modal.style.transform = '';
         bg.style.background = '';

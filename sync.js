@@ -202,6 +202,48 @@ function setSyncing(isSyncing) {
   if (dot) dot.classList.toggle('is-syncing', isSyncing);
 }
 
+function syncBodyModalLock() {
+  const hasOpen = Boolean(document.querySelector('.modal-bg.open'));
+  document.documentElement.classList.toggle('modal-open', hasOpen);
+  document.body.classList.toggle('modal-open', hasOpen);
+}
+
+function openSheetModal(modalId) {
+  const bg = document.getElementById(modalId);
+  if (!bg) return;
+  const modal = bg.querySelector('.modal');
+  bg.classList.remove('is-dragging');
+  bg.style.background = '';
+  if (modal) {
+    modal.classList.remove('is-dragging');
+    modal.style.transform = '';
+    modal.scrollTop = 0;
+  }
+  bg.classList.add('open');
+  syncBodyModalLock();
+}
+
+function closeSheetModal(modalId, fromSwipe = false) {
+  const bg = document.getElementById(modalId);
+  if (!bg) return;
+  const modal = bg.querySelector('.modal');
+  bg.classList.remove('is-dragging');
+  bg.style.background = '';
+  if (modal) {
+    modal.classList.remove('is-dragging');
+    if (!fromSwipe) modal.style.transform = '';
+  }
+  bg.classList.remove('open');
+  syncBodyModalLock();
+  if (fromSwipe && modal) {
+    setTimeout(() => {
+      if (!bg.classList.contains('open')) {
+        modal.style.transform = '';
+      }
+    }, 260);
+  }
+}
+
 function confirmDialog(msg, onConfirm) {
   if (tg && typeof tg.showConfirm === 'function') {
     tg.showConfirm(msg, ok => { if (ok) onConfirm(); });
@@ -212,16 +254,15 @@ function confirmDialog(msg, onConfirm) {
   if (modal && textEl) {
     pendingConfirmCallback = onConfirm;
     textEl.textContent = msg;
-    modal.classList.add('open');
+    openSheetModal('confirmModal');
   } else if (confirm(msg)) {
     onConfirm();
   }
 }
 
-function closeConfirmModal(e) {
+function closeConfirmModal(e, fromSwipe = false) {
   if (!e || e.target.id === 'confirmModal') {
-    const modal = document.getElementById('confirmModal');
-    if (modal) modal.classList.remove('open');
+    closeSheetModal('confirmModal', fromSwipe);
     pendingConfirmCallback = null;
   }
 }
@@ -855,7 +896,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=18').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=19').catch(() => {});
   });
 }
 
