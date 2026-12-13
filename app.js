@@ -32,6 +32,7 @@ let lastExitBackTs = 0;
 function showAuthScreen() {
   document.getElementById('viewAuth').classList.remove('hidden');
   document.getElementById('mainTopbar').classList.add('hidden');
+  document.getElementById('archiveTopbar').classList.add('hidden');
   document.getElementById('detailTopbar').classList.add('hidden');
   document.getElementById('viewStores').classList.add('hidden');
   document.getElementById('viewArchive').classList.add('hidden');
@@ -53,7 +54,6 @@ function showAuthScreen() {
 
 function hideAuthScreen() {
   document.getElementById('viewAuth').classList.add('hidden');
-  document.getElementById('mainTopbar').classList.remove('hidden');
   applyTabUI();
 }
 
@@ -278,11 +278,74 @@ function renderAccountModalContent() {
     : (me.cities.length ? me.cities.join(', ') : 'Город не назначен');
   document.getElementById('accountScope').textContent = cityText;
 
+  const archiveSection = document.getElementById('profileArchiveSection');
+  if (archiveSection) {
+    const showArchive = me.accessStatus === 'ok';
+    archiveSection.classList.toggle('hidden', !showArchive);
+    if (showArchive) {
+      const archTotal = state.archivedStores.length;
+      const countEl = document.getElementById('profileArchiveCount');
+      const subEl = document.getElementById('profileArchiveSub');
+      if (countEl) {
+        countEl.textContent = archTotal;
+        countEl.classList.toggle('has-items', archTotal > 0);
+      }
+      if (subEl) {
+        subEl.textContent = archTotal > 0
+          ? 'Скрытые точки и история замен'
+          : 'Архивных точек пока нет';
+      }
+    }
+  }
+
   const logoutWrap = document.getElementById('accountLogoutWrap');
   if (logoutWrap) logoutWrap.classList.toggle('hidden', isTelegramEnv);
 
   renderPushStatusInModal();
   renderTgNotifyInModal();
+}
+
+function openArchiveFromProfile() {
+  haptic('light');
+  closeModal('accountModal');
+  openArchiveView();
+}
+
+function openArchiveView() {
+  if (needsStandaloneLogin()) return;
+  if (state.selectedStoreId) {
+    state.selectedStoreId = null;
+    document.getElementById('viewStoreDetail').classList.add('hidden');
+    document.getElementById('detailBottomBar').classList.add('hidden');
+    document.getElementById('detailTopbar').classList.add('hidden');
+  }
+  state.tab = 'archive';
+  applyTabUI();
+  renderCityFilterBar();
+  renderArchivedStores();
+  window.scrollTo(0, 0);
+
+  if (!isTelegramEnv && !isCapacitorEnv) {
+    try {
+      if (!history.state || history.state.view !== 'archive') {
+        history.pushState({ view: 'archive' }, '');
+      }
+    } catch (_) {}
+  }
+}
+
+function closeArchiveView(fromPopState = false) {
+  if (state.tab !== 'archive') return;
+  haptic('light');
+  state.tab = 'stores';
+  applyTabUI();
+  renderCityFilterBar();
+  renderStores();
+  window.scrollTo(0, 0);
+
+  if (!isTelegramEnv && !isCapacitorEnv && !fromPopState && history.state && history.state.view === 'archive') {
+    try { history.back(); } catch (_) {}
+  }
 }
 
 function openAccountModal() {
@@ -303,6 +366,7 @@ function logoutAccount() {
     state.openTasks = [];
     state.archive = [];
     state.selectedStoreId = null;
+    state.tab = 'stores';
     state.selectedCity = 'all';
     state.currentUser = {
       id: '',
@@ -345,6 +409,10 @@ function handleSystemBack() {
     closeStoreDetail();
     return;
   }
+  if (state.tab === 'archive' && !needsStandaloneLogin()) {
+    closeArchiveView();
+    return;
+  }
   if (state.tab !== 'stores' && !needsStandaloneLogin()) {
     switchTab('stores');
     return;
@@ -372,6 +440,8 @@ if (!isTelegramEnv && !isCapacitorEnv) {
   window.addEventListener('popstate', () => {
     if (state.selectedStoreId) {
       closeStoreDetail(true);
+    } else if (state.tab === 'archive') {
+      closeArchiveView(true);
     }
   });
 }
@@ -400,54 +470,53 @@ function renderSkeletons() {
 }
 
 function applyTabUI() {
-  document.getElementById('tabStores').classList.toggle('active', state.tab === 'stores');
-  document.getElementById('tabArchive').classList.toggle('active', state.tab === 'archive');
-  if (!state.selectedStoreId && !needsStandaloneLogin()) {
-    document.getElementById('viewStores').classList.toggle('hidden', state.tab !== 'stores');
-    document.getElementById('viewArchive').classList.toggle('hidden', state.tab !== 'archive');
-  }
-}
+  if (needsStandaloneLogin()) return;
 
-function renderCityFilterBar() {
-  const bar = document.getElementById('cityFilterBar');
-  const addBtn = document.getElementById('addStoreTopBtn');
-  const me = getCurrentUser();
+  const isArchive = state.tab === 'archive';
+  const mainTopbar = document.getElementById('mainTopbar');
+  const archiveTopbar = document.getElementById('archiveTopbar');
+  const archiveBackBtn = document.getElementById('archiveBackBtn');
 
-  if (addBtn) {
-    addBtn.classList.toggle('hidden', me.accessStatus !== 'ok');
+  if (archiveBackBtn) {
+    archiveBackBtn.classList.toggle('hidden', isTelegramEnv);
   }
 
-  if (!bar) return;
-
-  if (!canSwitchCities()) {
-    bar.classList.add('hidden');
-    bar.innerHTML = '';
+  if (state.selectedStoreId) {
+    if (mainTopbar) mainTopbar.classList.add('hidden');
+    if (archiveTopbar) archiveTopbar.classList.add('hidden');
+    document.getElementById('viewStores').classList.add('hidden');
+    document.getElementById('viewArchive').classList.add('hidden');
+    tg?.BackButton?.show();
     return;
   }
 
+  if (mainTopbar) mainTopbar.classList.toggle('hidden', isArchive);
+  if (archiveTopbar) archiveTopbar.classList.toggle('hidden', !isArchive);
+  document.getElementById('viewStores').classList.toggle('hidden', isArchive);
+  document.getElementById('viewArchive').classList.toggle('hidden', !isArchive);
+
+  if (isArchive) {
+    tg?.BackButton?.show();
+  } else {
+    tg?.BackButton?.hide();
+  }
+}
+
+function buildCityFilterPillsHtml(sourceList, includeStatusDots, tasksByStore) {
   const cities = getAllowedCities();
-  const tasksByStore = {};
-  state.openTasks.forEach(t => {
-    if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
-    tasksByStore[t.store_id].push(t);
-  });
-
-  const activeList = state.tab === 'archive' ? state.archivedStores : state.stores;
-
   const pills = [
     `<button type="button" class="city-pill ${state.selectedCity === 'all' ? 'active' : ''}" onclick="selectCityFilter('all')">
-      Все <span class="city-pill-count">${activeList.length}</span>
+      Все <span class="city-pill-count">${sourceList.length}</span>
     </button>`
   ];
 
   cities.forEach(city => {
-    const cityStores = activeList.filter(s => s.city === city);
-    const cityOpenStores = state.stores.filter(s => s.city === city);
+    const cityStores = sourceList.filter(s => s.city === city);
     let hasNeed = false;
     let hasUrgent = false;
 
-    if (state.tab !== 'archive') {
-      cityOpenStores.forEach(s => {
+    if (includeStatusDots) {
+      cityStores.forEach(s => {
         const ts = tasksByStore[s.id] || [];
         if (ts.length) hasNeed = true;
         if (ts.some(t => t.urgent)) hasUrgent = true;
@@ -465,7 +534,7 @@ function renderCityFilterBar() {
     `);
   });
 
-  const unassignedCount = activeList.filter(s => !s.city).length;
+  const unassignedCount = sourceList.filter(s => !s.city).length;
   if (unassignedCount > 0) {
     pills.push(`
       <button type="button" class="city-pill ${state.selectedCity === '__none__' ? 'active' : ''}" onclick="selectCityFilter('__none__')">
@@ -474,8 +543,39 @@ function renderCityFilterBar() {
     `);
   }
 
-  bar.innerHTML = pills.join('');
-  bar.classList.remove('hidden');
+  return pills.join('');
+}
+
+function renderCityFilterBar() {
+  const mainBar = document.getElementById('cityFilterBar');
+  const archiveBar = document.getElementById('archiveCityFilterBar');
+  const addBtn = document.getElementById('addStoreTopBtn');
+  const me = getCurrentUser();
+
+  if (addBtn) {
+    addBtn.classList.toggle('hidden', me.accessStatus !== 'ok');
+  }
+
+  if (!canSwitchCities()) {
+    if (mainBar) { mainBar.classList.add('hidden'); mainBar.innerHTML = ''; }
+    if (archiveBar) { archiveBar.classList.add('hidden'); archiveBar.innerHTML = ''; }
+    return;
+  }
+
+  const tasksByStore = {};
+  state.openTasks.forEach(t => {
+    if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
+    tasksByStore[t.store_id].push(t);
+  });
+
+  if (mainBar) {
+    mainBar.innerHTML = buildCityFilterPillsHtml(state.stores, true, tasksByStore);
+    mainBar.classList.remove('hidden');
+  }
+  if (archiveBar) {
+    archiveBar.innerHTML = buildCityFilterPillsHtml(state.archivedStores, false, tasksByStore);
+    archiveBar.classList.remove('hidden');
+  }
 }
 
 function selectCityFilter(city) {
@@ -634,7 +734,6 @@ function renderStores() {
   const container = document.getElementById('storesList');
   if (renderAccessBlockedEmpty(container)) {
     document.getElementById('countStores').textContent = '0';
-    document.getElementById('countArchive').classList.add('hidden');
     return;
   }
 
@@ -645,13 +744,7 @@ function renderStores() {
   });
 
   const filteredStores = getFilteredStores(state.stores);
-  const filteredArchived = getFilteredStores(state.archivedStores);
-
   document.getElementById('countStores').textContent = filteredStores.length;
-
-  const countArchEl = document.getElementById('countArchive');
-  countArchEl.textContent = filteredArchived.length;
-  countArchEl.classList.toggle('hidden', filteredArchived.length === 0);
 
   const list = [...filteredStores].sort((a, b) => {
     const aTasks = tasksByStore[a.id] || [];
@@ -708,9 +801,17 @@ function renderStores() {
 
 function renderArchivedStores() {
   const box = document.getElementById('archivedStoresList');
-  if (renderAccessBlockedEmpty(box)) return;
+  const countEl = document.getElementById('archiveTopbarCount');
+  if (renderAccessBlockedEmpty(box)) {
+    if (countEl) countEl.classList.add('hidden');
+    return;
+  }
 
   const list = getFilteredStores(state.archivedStores);
+  if (countEl) {
+    countEl.textContent = list.length;
+    countEl.classList.toggle('hidden', list.length === 0);
+  }
   if (!list.length) {
     box.innerHTML = renderEmpty(
       'archive',
@@ -761,6 +862,7 @@ function openStoreDetail(storeId) {
   state.storeTab = isStoreArchived(storeId) ? 'archive' : 'open';
 
   document.getElementById('mainTopbar').classList.add('hidden');
+  document.getElementById('archiveTopbar').classList.add('hidden');
   document.getElementById('viewStores').classList.add('hidden');
   document.getElementById('viewArchive').classList.add('hidden');
   document.getElementById('viewStoreDetail').classList.remove('hidden');
@@ -789,8 +891,6 @@ function closeStoreDetail(fromPopState = false) {
   document.getElementById('viewStoreDetail').classList.add('hidden');
   document.getElementById('detailBottomBar').classList.add('hidden');
   document.getElementById('detailTopbar').classList.add('hidden');
-  document.getElementById('mainTopbar').classList.remove('hidden');
-  tg?.BackButton?.hide();
   applyTabUI();
 
   if (!isTelegramEnv && !isCapacitorEnv && !fromPopState && history.state && history.state.view === 'store') {
