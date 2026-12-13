@@ -12,6 +12,7 @@ const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const UP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
 const DOWN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
 const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+const CLOSE_X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
 const EMPTY_ICONS = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
@@ -606,7 +607,7 @@ function renderCityFilterBar() {
   });
 
   if (mainBar) {
-    const mainSource = state.tab === 'route' ? getMyRouteStoresRaw() : state.stores;
+    const mainSource = state.tab === 'route' ? getAllRouteStoresTodayRaw() : state.stores;
     mainBar.innerHTML = buildCityFilterPillsHtml(mainSource, true, tasksByStore);
     mainBar.classList.remove('hidden');
   }
@@ -809,24 +810,51 @@ function getNextMyRouteOrder() {
   return maxOrder + 1;
 }
 
+function extractTimeShort(dateTimeStr) {
+  const m = String(dateTimeStr || '').match(/(\d{2}:\d{2})$/);
+  return m ? m[1] : '';
+}
+
 function applyLocalAddToRoute(store) {
   const me = getCurrentUser();
   const todayIso = getActiveTodayIso();
+  const ts = nowLocalStr();
+  const prevOwnerId = isStoreInRouteToday(store) ? String(store.route_user_id || '').trim() : '';
   const nextOrder = getNextMyRouteOrder();
+
   store.route_date = todayIso;
   store.route_user_id = String(me.id);
   store.route_user_name = me.name || 'Техник';
   store.route_order = nextOrder;
   store.route_done = false;
   store.route_done_at = '';
+
+  // Автоподхват открытых заявок этой точки в работу
+  let takenCount = 0;
+  state.openTasks.forEach(t => {
+    if (t.store_id !== store.id || t.status !== 'open') return;
+    const curAssigned = String(t.assigned_id || '').trim();
+    if (!curAssigned || (prevOwnerId && curAssigned === prevOwnerId)) {
+      t.assigned_id = String(me.id);
+      t.assigned_name = me.name || 'Техник';
+      t.assigned_at = ts;
+      if (!Array.isArray(t.viewed_by)) t.viewed_by = [];
+      if (!t.viewed_by.some(v => String(v.id) === String(me.id))) {
+        t.viewed_by.push({ id: String(me.id), name: t.assigned_name, at: ts });
+      }
+      takenCount++;
+    }
+  });
+
   saveCache();
   renderAll();
-  showToast('Добавлено в маршрут на сегодня');
+  showToast(takenCount > 0 ? 'В маршруте · заявки взяты в работу' : 'Добавлено в маршрут на сегодня');
   queueAction({
     action: 'addToRoute',
     store_id: store.id,
     user_id: me.id,
-    user_name: me.name
+    user_name: me.name,
+    auto_take_tasks: true
   }, `В маршрут: ${store.name}`);
 }
 
@@ -838,14 +866,96 @@ function applyLocalRemoveFromRoute(store) {
   store.route_order = 0;
   store.route_done = false;
   store.route_done_at = '';
+
+  // Снимаем «В работе» текущего техника с открытых заявок этой точки
+  state.openTasks.forEach(t => {
+    if (t.store_id !== store.id || t.status !== 'open') return;
+    if (String(t.assigned_id || '').trim() === String(me.id)) {
+      t.assigned_id = '';
+      t.assigned_name = '';
+      t.assigned_at = '';
+    }
+  });
+
   saveCache();
   renderAll();
   showToast('Убрано из маршрута');
   queueAction({
     action: 'removeFromRoute',
     store_id: store.id,
-    user_id: me.id
+    user_id: me.id,
+    release_tasks: true
   }, `Снято с маршрута: ${store.name}`);
+}
+
+function completeStoreVisit(storeId, e) {
+  if (e) e.stopPropagation();
+  const store = state.stores.find(s => s.id === storeId);
+  if (!store) return;
+
+  const me = getCurrentUser();
+  if (!me.id || me.accessStatus !== 'ok') return;
+
+  const ts = nowLocalStr();
+  haptic('medium');
+
+  store.last_visit_at = ts;
+  store.last_visit_by_id = String(me.id);
+  store.last_visit_by_name = me.name || 'Техник';
+
+  if (isStoreInRouteToday(store) && String(store.route_user_id) === String(me.id)) {
+    store.route_done = true;
+    store.route_done_at = ts;
+  }
+
+  // Открытые заявки НЕ закрываем и не переносим в архив — только снимаем «В работе»
+  let remainingOpen = 0;
+  state.openTasks.forEach(t => {
+    if (t.store_id !== store.id || t.status !== 'open') return;
+    remainingOpen++;
+    if (String(t.assigned_id || '').trim() === String(me.id)) {
+      t.assigned_id = '';
+      t.assigned_name = '';
+      t.assigned_at = '';
+    }
+  });
+
+  saveCache();
+  renderAll();
+  showToast(remainingOpen > 0
+    ? 'Визит завершён · открытые заявки сохранены'
+    : 'Визит завершён');
+
+  queueAction({
+    action: 'completeVisit',
+    store_id: store.id,
+    user_id: me.id,
+    user_name: me.name,
+    release_open_tasks: true
+  }, `Визит: ${store.name}`);
+}
+
+function reopenStoreVisit(storeId, e) {
+  if (e) e.stopPropagation();
+  const store = state.stores.find(s => s.id === storeId);
+  if (!store) return;
+
+  const me = getCurrentUser();
+  if (!me.id) return;
+
+  haptic('light');
+  store.route_done = false;
+  store.route_done_at = '';
+
+  saveCache();
+  renderAll();
+  showToast('Точка возвращена в маршрут');
+
+  queueAction({
+    action: 'reopenVisit',
+    store_id: store.id,
+    user_id: me.id
+  }, `Возврат: ${store.name}`);
 }
 
 function toggleStoreRoute(storeId, e) {
@@ -887,12 +997,37 @@ let pendingReorderTimer = null;
 let pendingReorderIds = null;
 let routePickerQuery = '';
 
+function getAllRouteStoresTodayRaw() {
+  const todayIso = getActiveTodayIso();
+  if (!todayIso) return [];
+  return state.stores.filter(s => s.route_date === todayIso && String(s.route_user_id || '').trim() !== '');
+}
+
 function getMyRouteStoresRaw() {
   const me = getCurrentUser();
   const todayIso = getActiveTodayIso();
   if (!me.id || !todayIso) return [];
   return state.stores
     .filter(s => s.route_date === todayIso && String(s.route_user_id || '') === String(me.id))
+    .sort((a, b) => {
+      if (Boolean(a.route_done) !== Boolean(b.route_done)) return Number(a.route_done) - Number(b.route_done);
+      const oa = Number(a.route_order) || 9999;
+      const ob = Number(b.route_order) || 9999;
+      if (oa !== ob) return oa - ob;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+    });
+}
+
+function getColleagueRouteStoresRaw() {
+  const me = getCurrentUser();
+  const todayIso = getActiveTodayIso();
+  if (!todayIso) return [];
+  return state.stores
+    .filter(s =>
+      s.route_date === todayIso &&
+      String(s.route_user_id || '').trim() !== '' &&
+      String(s.route_user_id || '') !== String(me.id || '')
+    )
     .sort((a, b) => {
       if (Boolean(a.route_done) !== Boolean(b.route_done)) return Number(a.route_done) - Number(b.route_done);
       const oa = Number(a.route_order) || 9999;
@@ -937,23 +1072,26 @@ function scheduleRouteReorderSync(orderedIds) {
 function moveRouteStore(storeId, delta, e) {
   if (e) e.stopPropagation();
   const allMine = getMyRouteStoresRaw();
-  const filteredMine = getFilteredStores(allMine);
-  const idx = filteredMine.findIndex(s => s.id === storeId);
+  const allActive = allMine.filter(s => !s.route_done);
+  const allDone = allMine.filter(s => s.route_done);
+  const filteredActive = getFilteredStores(allActive);
+
+  const idx = filteredActive.findIndex(s => s.id === storeId);
   const swapIdx = idx + delta;
-  if (idx === -1 || swapIdx < 0 || swapIdx >= filteredMine.length) return;
+  if (idx === -1 || swapIdx < 0 || swapIdx >= filteredActive.length) return;
 
-  const storeA = filteredMine[idx];
-  const storeB = filteredMine[swapIdx];
+  const storeA = filteredActive[idx];
+  const storeB = filteredActive[swapIdx];
 
-  // Swap their positions in the full user route array
-  const fullIds = allMine.map(s => s.id);
-  const fullIdxA = fullIds.indexOf(storeA.id);
-  const fullIdxB = fullIds.indexOf(storeB.id);
+  const activeIds = allActive.map(s => s.id);
+  const fullIdxA = activeIds.indexOf(storeA.id);
+  const fullIdxB = activeIds.indexOf(storeB.id);
   if (fullIdxA === -1 || fullIdxB === -1) return;
 
-  fullIds[fullIdxA] = storeB.id;
-  fullIds[fullIdxB] = storeA.id;
+  activeIds[fullIdxA] = storeB.id;
+  activeIds[fullIdxB] = storeA.id;
 
+  const fullIds = [...activeIds, ...allDone.map(s => s.id)];
   fullIds.forEach((sid, i) => {
     const st = state.stores.find(x => x.id === sid);
     if (st) st.route_order = i + 1;
@@ -965,12 +1103,13 @@ function moveRouteStore(storeId, delta, e) {
   scheduleRouteReorderSync(fullIds);
 }
 
-function renderRouteCardHtml(s, index, total, tasks) {
+function renderRouteCardHtml(s, index, activeTotal, tasks) {
   const sortedTasks = [...(tasks || [])].sort((a, b) => Number(b.urgent) - Number(a.urgent));
   const hasTasks = sortedTasks.length > 0;
   const hasUrgent = sortedTasks.some(t => t.urgent);
   const hasAddress = Boolean((s.address || '').trim());
   const hasNote = Boolean((s.note || '').trim());
+  const isDone = Boolean(s.route_done);
   const isMissingCity = canSwitchCities() && !s.city;
   const showCityChip = canSwitchCities() && ((state.selectedCity === 'all' && Boolean(s.city)) || isMissingCity);
 
@@ -996,21 +1135,35 @@ function renderRouteCardHtml(s, index, total, tasks) {
     ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
     : '';
 
-  const orderBadgeHtml = s.route_done
-    ? `<div class="route-order-num is-done" title="Визит завершён">${CHECK_ICON}</div>`
-    : `<div class="route-order-num">${index + 1}</div>`;
+  if (isDone) {
+    const doneTime = extractTimeShort(s.route_done_at);
+    const doneLabel = doneTime ? `Визит завершён в ${doneTime}` : 'Визит завершён';
+    return `
+      <div class="card route-card is-done">
+        <div class="route-card-main" onclick="openStoreDetail('${s.id}')">
+          <div class="route-order-num is-done" title="Визит завершён">${CHECK_ICON}</div>
+          <div class="store-info">
+            <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
+            ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
+            <div class="route-done-time">${esc(doneLabel)}</div>
+            ${previewHtml}
+          </div>
+          <button type="button" class="btn-sm btn-ghost" onclick="reopenStoreVisit('${s.id}', event)">Вернуть</button>
+        </div>
+      </div>
+    `;
+  }
 
-  const moveBtnsHtml = total > 1
-    ? `<div class="route-move-group">
-         <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', -1, event)" ${index === 0 ? 'disabled' : ''} title="Поднять выше" aria-label="Поднять выше">${UP_ICON}</button>
-         <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', 1, event)" ${index === total - 1 ? 'disabled' : ''} title="Опустить ниже" aria-label="Опустить ниже">${DOWN_ICON}</button>
-       </div>`
-    : '<div></div>';
+  const moveBtnsHtml = activeTotal > 1
+    ? `<button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', -1, event)" ${index === 0 ? 'disabled' : ''} title="Поднять выше" aria-label="Поднять выше">${UP_ICON}</button>
+       <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', 1, event)" ${index === activeTotal - 1 ? 'disabled' : ''} title="Опустить ниже" aria-label="Опустить ниже">${DOWN_ICON}</button>
+       <button type="button" class="route-ctrl-btn is-icon-remove" onclick="toggleStoreRoute('${s.id}', event)" title="Убрать из маршрута" aria-label="Убрать из маршрута">${CLOSE_X_ICON}</button>`
+    : `<button type="button" class="route-ctrl-btn is-remove" onclick="toggleStoreRoute('${s.id}', event)">Убрать</button>`;
 
   return `
     <div class="card route-card ${hasUrgent ? 'card-urgent' : ''}">
       <div class="route-card-main" onclick="openStoreDetail('${s.id}')">
-        ${orderBadgeHtml}
+        <div class="route-order-num">${index + 1}</div>
         <div class="store-info">
           <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
           ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
@@ -1019,9 +1172,114 @@ function renderRouteCardHtml(s, index, total, tasks) {
         ${mapBtnHtml}
       </div>
       <div class="route-card-controls">
-        ${moveBtnsHtml}
-        <button type="button" class="route-ctrl-btn is-remove" onclick="toggleStoreRoute('${s.id}', event)">Убрать</button>
+        <div class="route-move-group">${moveBtnsHtml}</div>
+        <button type="button" class="btn-visit-done" onclick="completeStoreVisit('${s.id}', event)">
+          ${CHECK_ICON}
+          <span>Визит завершён</span>
+        </button>
       </div>
+    </div>
+  `;
+}
+
+function renderColleagueTechGroupHtml(techName, stops, tasksByStore, showCityOnStop) {
+  const doneCount = stops.filter(s => s.route_done).length;
+  const allDone = stops.length > 0 && doneCount === stops.length;
+  const progressText = doneCount > 0 ? `${doneCount} / ${stops.length}` : pluralStops(stops.length);
+
+  const rowsHtml = stops.map(s => {
+    const ts = (tasksByStore[s.id] || []).sort((a, b) => Number(b.urgent) - Number(a.urgent));
+    const hasUrgent = ts.some(t => t.urgent);
+    const isDone = Boolean(s.route_done);
+    const hasAddress = Boolean((s.address || '').trim());
+    const cityChip = showCityOnStop && s.city ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '';
+
+    const dotClass = isDone ? 'is-done' : (hasUrgent ? 'is-urgent' : '');
+    const tagsHtml = ts.length
+      ? `<div class="colleague-stop-tags">${ts.slice(0, 3).map(t =>
+          `<span class="picker-mini-tag ${t.urgent ? 'is-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}</span>`
+        ).join('')}${ts.length > 3 ? `<span class="picker-mini-tag is-other">+${ts.length - 3}</span>` : ''}</div>`
+      : '';
+
+    const rightHtml = isDone
+      ? `<span class="colleague-done-pill">Пройден</span>`
+      : `<button type="button" class="btn-take-stop" onclick="toggleStoreRoute('${s.id}', event)">Забрать</button>`;
+
+    return `
+      <div class="colleague-stop-row ${isDone ? 'is-done' : ''}" onclick="openStoreDetail('${s.id}')">
+        <div class="colleague-stop-main">
+          <span class="colleague-stop-dot ${dotClass}"></span>
+          <div class="colleague-stop-info">
+            <div class="colleague-stop-name">${esc(s.name)}</div>
+            ${(cityChip || hasAddress) ? `<div class="colleague-stop-sub">${cityChip}${hasAddress ? esc(s.address) : ''}</div>` : ''}
+            ${tagsHtml}
+          </div>
+        </div>
+        ${rightHtml}
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="colleague-group-card">
+      <div class="colleague-group-header">
+        <div class="colleague-person">
+          <div class="colleague-avatar">${esc(getUserInitials(techName))}</div>
+          <div class="colleague-name">${esc(techName)}</div>
+        </div>
+        <span class="colleague-progress ${allDone ? 'is-all-done' : ''}">${esc(progressText)}</span>
+      </div>
+      <div>${rowsHtml}</div>
+    </div>
+  `;
+}
+
+function renderColleaguesRouteSectionHtml(colleagueStores, tasksByStore) {
+  if (!colleagueStores.length) return '';
+
+  const groupByTech = list => {
+    const map = {};
+    list.forEach(s => {
+      const uid = String(s.route_user_id || '');
+      const name = String(s.route_user_name || '').trim() || 'Техник';
+      if (!map[uid]) map[uid] = { name, stores: [] };
+      map[uid].stores.push(s);
+    });
+    return Object.values(map).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  };
+
+  const multiCityView = canSwitchCities() && state.selectedCity === 'all';
+  const distinctCities = [...new Set(colleagueStores.map(s => s.city || 'Без города'))];
+  let bodyHtml = '';
+
+  if (multiCityView && distinctCities.length > 1) {
+    const cityOrder = [...getAllowedCities()];
+    distinctCities.forEach(c => {
+      if (!cityOrder.includes(c)) cityOrder.push(c);
+    });
+    cityOrder.forEach(cityName => {
+      const cityStops = colleagueStores.filter(s => (s.city || 'Без города') === cityName);
+      if (!cityStops.length) return;
+      const techGroups = groupByTech(cityStops);
+      bodyHtml += `
+        <div class="colleague-city-heading">${esc(cityName)}</div>
+        ${techGroups.map(g => renderColleagueTechGroupHtml(g.name, g.stores, tasksByStore, false)).join('')}
+      `;
+    });
+  } else {
+    const techGroups = groupByTech(colleagueStores);
+    bodyHtml = techGroups.map(g =>
+      renderColleagueTechGroupHtml(g.name, g.stores, tasksByStore, multiCityView)
+    ).join('');
+  }
+
+  return `
+    <div class="colleagues-section">
+      <div class="section-label">
+        <span>У коллег сегодня</span>
+        <span class="section-label-count">${colleagueStores.length}</span>
+      </div>
+      ${bodyHtml}
     </div>
   `;
 }
@@ -1038,28 +1296,19 @@ function renderRouteView() {
 
   const allMine = getMyRouteStoresRaw();
   const list = getFilteredStores(allMine);
+  const activeStops = list.filter(s => !s.route_done);
+  const doneStops = list.filter(s => s.route_done);
+  const colleagueStops = getFilteredStores(getColleagueRouteStoresRaw());
 
   if (countEl) {
-    countEl.textContent = list.length;
-    countEl.classList.toggle('hidden', list.length === 0);
-  }
-
-  if (!list.length) {
-    const subText = (canSwitchCities() && state.selectedCity !== 'all' && state.selectedCity !== '__none__')
-      ? `В городе ${state.selectedCity} на сегодня точки ещё не выбраны`
-      : 'Выбери магазины, куда планируешь поехать сегодня — коллеги сразу увидят их в списке';
-    container.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon-circle">${EMPTY_ICONS.route}</div>
-        <div class="empty-title">Маршрут на сегодня пуст</div>
-        <div class="empty-sub">${esc(subText)}</div>
-        <button type="button" class="empty-action-btn" onclick="openRoutePickerModal()">
-          ${PLUS_ICON}
-          <span>Выбрать магазины</span>
-        </button>
-      </div>
-    `;
-    return;
+    if (list.length === 0) {
+      countEl.classList.add('hidden');
+      countEl.classList.remove('is-done');
+    } else {
+      countEl.textContent = doneStops.length > 0 ? `${doneStops.length}/${list.length}` : String(list.length);
+      countEl.classList.remove('hidden');
+      countEl.classList.toggle('is-done', activeStops.length === 0);
+    }
   }
 
   const tasksByStore = {};
@@ -1068,15 +1317,62 @@ function renderRouteView() {
     tasksByStore[t.store_id].push(t);
   });
 
+  const colleaguesHtml = renderColleaguesRouteSectionHtml(colleagueStops, tasksByStore);
+
+  if (!list.length) {
+    const subText = (canSwitchCities() && state.selectedCity !== 'all' && state.selectedCity !== '__none__')
+      ? `В городе ${state.selectedCity} на сегодня точки ещё не выбраны`
+      : 'Выбери магазины, куда планируешь поехать сегодня — коллеги сразу увидят их в списке';
+    container.innerHTML = `
+      <div class="empty-state ${colleagueStops.length ? 'is-compact' : ''}">
+        <div class="empty-icon-circle">${EMPTY_ICONS.route}</div>
+        <div class="empty-title">Твой маршрут на сегодня пуст</div>
+        <div class="empty-sub">${esc(subText)}</div>
+        <button type="button" class="empty-action-btn" onclick="openRoutePickerModal()">
+          ${PLUS_ICON}
+          <span>Выбрать магазины</span>
+        </button>
+      </div>
+      ${colleaguesHtml}
+    `;
+    return;
+  }
+
+  const headerTitle = doneStops.length > 0
+    ? (activeStops.length === 0
+      ? `Все ${pluralStops(list.length)} пройдены`
+      : `Пройдено ${doneStops.length} из ${list.length}`)
+    : `Сегодня · ${pluralStops(list.length)}`;
+
+  const progressPct = list.length ? Math.round((doneStops.length / list.length) * 100) : 0;
+  const progressBarHtml = doneStops.length > 0
+    ? `<div class="route-progress-track"><div class="route-progress-fill" style="width:${progressPct}%"></div></div>`
+    : '';
+
+  const activeHtml = activeStops.map((s, idx) =>
+    renderRouteCardHtml(s, idx, activeStops.length, tasksByStore[s.id])
+  ).join('');
+
+  const doneHtml = doneStops.length
+    ? `<div class="section-label">
+         <span>Пройдено</span>
+         <span class="section-label-count">${doneStops.length}</span>
+       </div>
+       ${doneStops.map((s, idx) => renderRouteCardHtml(s, idx, 0, tasksByStore[s.id])).join('')}`
+    : '';
+
   container.innerHTML = `
     <div class="route-header-bar">
-      <div class="route-header-title">Сегодня · ${esc(pluralStops(list.length))}</div>
+      <div class="route-header-title">${esc(headerTitle)}</div>
       <button type="button" class="btn-route-pick-inline" onclick="openRoutePickerModal()">
         ${PLUS_ICON}
         <span>Выбрать</span>
       </button>
     </div>
-    ${list.map((s, idx) => renderRouteCardHtml(s, idx, list.length, tasksByStore[s.id])).join('')}
+    ${progressBarHtml}
+    ${activeHtml}
+    ${doneHtml}
+    ${colleaguesHtml}
   `;
 }
 
@@ -1454,18 +1750,39 @@ function renderStoreDetail() {
       routeBar.innerHTML = '';
     } else {
       const route = getStoreRouteMeta(store);
-      let btnClass = 'detail-route-btn';
-      let leftIcon = ROUTE_ICON;
-      let leftText = 'Не в маршруте на сегодня';
-      let rightText = 'Добавить';
+      if (route.inRoute && route.isMine && !route.isDone) {
+        routeBar.innerHTML = `
+          <div class="detail-route-card">
+            <div class="detail-route-card-top">
+              <span class="detail-route-left">${ROUTE_ICON}<span>В моём маршруте на сегодня</span></span>
+            </div>
+            <div class="detail-route-card-actions">
+              <button type="button" class="detail-visit-btn" onclick="completeStoreVisit('${store.id}')">
+                ${CHECK_ICON}
+                <span>Визит завершён</span>
+              </button>
+              <button type="button" class="detail-route-subtle-btn" onclick="toggleStoreRoute('${store.id}')">Убрать</button>
+            </div>
+          </div>
+        `;
+      } else if (route.inRoute && route.isMine && route.isDone) {
+        const doneTime = extractTimeShort(store.route_done_at);
+        const doneText = doneTime ? `Визит завершён сегодня в ${doneTime}` : 'Визит сегодня завершён';
+        routeBar.innerHTML = `
+          <div class="detail-route-card is-mine-done">
+            <div class="detail-route-card-top">
+              <span class="detail-route-left">${CHECK_ICON}<span>${esc(doneText)}</span></span>
+              <button type="button" class="detail-route-subtle-btn" onclick="reopenStoreVisit('${store.id}')">Вернуть</button>
+            </div>
+          </div>
+        `;
+      } else {
+        let btnClass = 'detail-route-btn';
+        let leftIcon = ROUTE_ICON;
+        let leftText = 'Не в маршруте на сегодня';
+        let rightText = 'Добавить';
 
-      if (route.inRoute) {
-        if (route.isMine) {
-          btnClass += route.isDone ? ' is-mine-done' : ' is-mine';
-          leftIcon = CHECK_ICON;
-          leftText = route.isDone ? 'Визит сегодня завершён' : 'В моём маршруте на сегодня';
-          rightText = 'Убрать';
-        } else {
+        if (route.inRoute && !route.isMine) {
           btnClass += ' is-other';
           leftIcon = USER_ICON;
           leftText = route.isDone
@@ -1473,14 +1790,14 @@ function renderStoreDetail() {
             : `Сегодня в маршруте: ${route.ownerName}`;
           rightText = 'Забрать';
         }
-      }
 
-      routeBar.innerHTML = `
-        <button type="button" class="${btnClass}" onclick="toggleStoreRoute('${store.id}')">
-          <span class="detail-route-left">${leftIcon}<span>${esc(leftText)}</span></span>
-          <span class="detail-route-action">${esc(rightText)}</span>
-        </button>
-      `;
+        routeBar.innerHTML = `
+          <button type="button" class="${btnClass}" onclick="toggleStoreRoute('${store.id}')">
+            <span class="detail-route-left">${leftIcon}<span>${esc(leftText)}</span></span>
+            <span class="detail-route-action">${esc(rightText)}</span>
+          </button>
+        `;
+      }
       routeBar.classList.remove('hidden');
     }
   }

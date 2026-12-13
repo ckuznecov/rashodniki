@@ -960,7 +960,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.4').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.5').catch(() => {});
   });
 }
 
