@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=1.7" />
+  <link rel="stylesheet" href="style.css?v=1.8" />
 </head>
 <body>
 
@@ -46,9 +46,9 @@
     </div>
   </div>
 
-  <!-- Компактная однострочная шапка: [Логотип] [Магазины | Маршрут] [+] -->
+  <!-- Компактная однострочная шапка: [Логотип] [ReCon по центру] [+] -->
   <div class="topbar" id="mainTopbar">
-    <div class="topbar-row">
+    <div class="topbar-row topbar-row-centered">
       <button type="button" class="brand-logo" id="brandLogoBtn" onclick="handleBrandLogoClick()" aria-label="Профиль">
         <svg viewBox="0 0 24 24" fill="none">
           <rect x="4" y="6.5" width="16" height="11" rx="4.5" stroke="#ffffff" stroke-width="2.1"/>
@@ -59,14 +59,7 @@
         <span class="brand-sync-dot" id="syncDot"></span>
       </button>
 
-      <div class="segmented">
-        <button type="button" class="seg-btn active" id="tabStores" onclick="switchTab('stores')">
-          Магазины <span class="seg-count" id="countStores">0</span>
-        </button>
-        <button type="button" class="seg-btn" id="tabRoute" onclick="switchTab('route')">
-          Маршрут <span class="seg-count hidden" id="countRoute">0</span>
-        </button>
-      </div>
+      <div class="topbar-brand-title" id="topbarBrandTitle">ReCon</div>
 
       <button type="button" class="top-icon-btn primary" id="addStoreTopBtn" onclick="handleTopAddClick()" title="Добавить магазин">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -123,12 +116,12 @@
   <div id="outboxBanner" class="outbox-bar hidden"></div>
 
   <!-- Список магазинов -->
-  <div class="container" id="viewStores">
+  <div class="container has-bottom-nav" id="viewStores">
     <div id="storesList"></div>
   </div>
 
   <!-- Маршрут на сегодня -->
-  <div class="container hidden" id="viewRoute">
+  <div class="container has-bottom-nav hidden" id="viewRoute">
     <div id="routeList"></div>
   </div>
 
@@ -196,6 +189,32 @@
 
     <div class="footer-actions hidden" id="detailFooterActions"></div>
   </div>
+
+  <!-- Нижняя панель навигации: Магазины | Маршрут -->
+  <nav class="main-bottom-nav" id="mainBottomNav" aria-label="Навигация">
+    <button type="button" class="bottom-nav-btn active" id="tabStores" onclick="switchTab('stores')" aria-label="Магазины">
+      <span class="bottom-nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l2-4h14l2 4"/>
+          <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/>
+          <path d="M9 21v-6h6v6"/>
+        </svg>
+      </span>
+      <span class="bottom-nav-label">Магазины</span>
+    </button>
+
+    <button type="button" class="bottom-nav-btn" id="tabRoute" onclick="switchTab('route')" aria-label="Маршрут">
+      <span class="bottom-nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="6" cy="19" r="2.6"/>
+          <path d="M9 19h7.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H15"/>
+          <circle cx="18" cy="5" r="2.6"/>
+        </svg>
+        <span class="bottom-nav-badge hidden" id="countRoute">0</span>
+      </span>
+      <span class="bottom-nav-label">Маршрут</span>
+    </button>
+  </nav>
 
   <!-- Закреплённая нижняя кнопка добавления расходника внутри магазина -->
   <div class="detail-bottom-bar hidden" id="detailBottomBar">
@@ -354,7 +373,7 @@
         <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
       </div>
 
-      <div class="account-version">ReCon · v1.7</div>
+      <div class="account-version">ReCon · v1.8</div>
     </div>
   </div>
 
@@ -413,8 +432,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.7"></script>
-  <script src="lightbox.js?v=1.7"></script>
-  <script src="app.js?v=1.7"></script>
+  <script src="sync.js?v=1.8"></script>
+  <script src="lightbox.js?v=1.8"></script>
+  <script src="app.js?v=1.8"></script>
 </body>
 </html>

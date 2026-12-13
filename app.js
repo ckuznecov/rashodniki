@@ -45,6 +45,7 @@ function showAuthScreen() {
   document.getElementById('viewRoute').classList.add('hidden');
   document.getElementById('viewArchive').classList.add('hidden');
   document.getElementById('viewStoreDetail').classList.add('hidden');
+  document.getElementById('mainBottomNav').classList.add('hidden');
   document.getElementById('detailBottomBar').classList.add('hidden');
   document.getElementById('outboxBanner').classList.add('hidden');
 
@@ -505,6 +506,7 @@ function applyTabUI() {
   const isArchive = state.tab === 'archive';
   const isRoute = state.tab === 'route';
   const mainTopbar = document.getElementById('mainTopbar');
+  const mainBottomNav = document.getElementById('mainBottomNav');
   const archiveTopbar = document.getElementById('archiveTopbar');
   const archiveBackBtn = document.getElementById('archiveBackBtn');
   const tabStores = document.getElementById('tabStores');
@@ -524,6 +526,7 @@ function applyTabUI() {
 
   if (state.selectedStoreId) {
     if (mainTopbar) mainTopbar.classList.add('hidden');
+    if (mainBottomNav) mainBottomNav.classList.add('hidden');
     if (archiveTopbar) archiveTopbar.classList.add('hidden');
     document.getElementById('viewStores').classList.add('hidden');
     document.getElementById('viewRoute').classList.add('hidden');
@@ -533,6 +536,7 @@ function applyTabUI() {
   }
 
   if (mainTopbar) mainTopbar.classList.toggle('hidden', isArchive);
+  if (mainBottomNav) mainBottomNav.classList.toggle('hidden', isArchive);
   if (archiveTopbar) archiveTopbar.classList.toggle('hidden', !isArchive);
   document.getElementById('viewStores').classList.toggle('hidden', isArchive || isRoute);
   document.getElementById('viewRoute').classList.toggle('hidden', !isRoute);
@@ -1638,7 +1642,6 @@ function getFilteredStores(sourceList) {
 function renderStores() {
   const container = document.getElementById('storesList');
   if (renderAccessBlockedEmpty(container)) {
-    document.getElementById('countStores').textContent = '0';
     return;
   }
 
@@ -1649,7 +1652,6 @@ function renderStores() {
   });
 
   const filteredStores = getFilteredStores(state.stores);
-  document.getElementById('countStores').textContent = filteredStores.length;
 
   if (!filteredStores.length) {
     const emptySub = state.selectedCity === '__none__'
@@ -1770,6 +1772,7 @@ function openStoreDetail(storeId) {
   state.storeTab = isStoreArchived(storeId) ? 'archive' : 'open';
 
   document.getElementById('mainTopbar').classList.add('hidden');
+  document.getElementById('mainBottomNav').classList.add('hidden');
   document.getElementById('archiveTopbar').classList.add('hidden');
   document.getElementById('viewStores').classList.add('hidden');
   document.getElementById('viewRoute').classList.add('hidden');
