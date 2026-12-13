@@ -7,6 +7,8 @@ const NOTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const USER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
 const WRENCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
+const ROUTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.6"/><path d="M9 19h7.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="2.6"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 
 const EMPTY_ICONS = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
@@ -637,6 +639,23 @@ function renderAccessBlockedEmpty(container) {
   return false;
 }
 
+function getStoreRouteMeta(store) {
+  const me = getCurrentUser();
+  if (!store || !isStoreInRouteToday(store)) {
+    return { inRoute: false, isMine: false, isDone: false, ownerId: '', ownerName: '' };
+  }
+  const ownerId = String(store.route_user_id || '').trim();
+  const ownerName = String(store.route_user_name || '').trim() || 'Техник';
+  const isMine = Boolean(me.id && ownerId === String(me.id));
+  return {
+    inRoute: true,
+    isMine,
+    isDone: Boolean(store.route_done),
+    ownerId,
+    ownerName
+  };
+}
+
 function renderStoreCardHtml(s, tasks) {
   const sortedTasks = [...(tasks || [])].sort((a, b) => Number(b.urgent) - Number(a.urgent));
   const hasTasks = sortedTasks.length > 0;
@@ -645,6 +664,7 @@ function renderStoreCardHtml(s, tasks) {
   const hasNote = Boolean((s.note || '').trim());
   const isMissingCity = canSwitchCities() && !s.city;
   const showCityChip = canSwitchCities() && ((state.selectedCity === 'all' && Boolean(s.city)) || isMissingCity);
+  const route = getStoreRouteMeta(s);
 
   let statusHtml = '';
   if (hasTasks && hasUrgent) {
@@ -661,14 +681,24 @@ function renderStoreCardHtml(s, tasks) {
     ? `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`
     : '';
 
-  let previewHtml = '';
+  const previewTags = [];
   let viewersHtml = '';
 
+  if (route.inRoute) {
+    if (route.isDone) {
+      previewTags.push(`<span class="part-tag part-tag-route-done">${CHECK_ICON} Визит · ${esc(route.ownerName)}</span>`);
+    } else if (route.isMine) {
+      previewTags.push(`<span class="part-tag part-tag-route-mine">${ROUTE_ICON} В маршруте</span>`);
+    } else {
+      previewTags.push(`<span class="part-tag part-tag-route-other">${USER_ICON} Сегодня · ${esc(route.ownerName)}</span>`);
+    }
+  }
+
   if (hasTasks) {
-    const partTags = sortedTasks.map(t => {
+    sortedTasks.forEach(t => {
       const imgCount = getTaskMedia(t).length;
       const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
-      return `<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${mediaIcon}</span>`;
+      previewTags.push(`<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${mediaIcon}</span>`);
     });
 
     const assignees = [];
@@ -680,11 +710,9 @@ function renderStoreCardHtml(s, tasks) {
       }
     });
 
-    const workTags = assignees.map(name =>
-      `<span class="part-tag part-tag-work">${USER_ICON} В работе · ${esc(name)}</span>`
-    );
-
-    previewHtml = `<div class="store-preview">${partTags.join('')}${workTags.join('')}</div>`;
+    assignees.forEach(name => {
+      previewTags.push(`<span class="part-tag part-tag-work">${USER_ICON} В работе · ${esc(name)}</span>`);
+    });
 
     const seenViewers = new Set();
     sortedTasks.forEach(t => {
@@ -700,6 +728,26 @@ function renderStoreCardHtml(s, tasks) {
       : `<div class="store-viewers is-unseen">${EYE_ICON}<span>Не просмотрено</span></div>`;
   }
 
+  const previewHtml = previewTags.length ? `<div class="store-preview">${previewTags.join('')}</div>` : '';
+
+  let routeBtnClass = 'route-circle-btn';
+  let routeBtnIcon = ROUTE_ICON;
+  let routeBtnTitle = 'Добавить в маршрут на сегодня';
+
+  if (route.inRoute) {
+    if (route.isMine) {
+      routeBtnClass += route.isDone ? ' is-mine-done' : ' is-mine';
+      routeBtnIcon = CHECK_ICON;
+      routeBtnTitle = 'Убрать из маршрута на сегодня';
+    } else {
+      routeBtnClass += ' is-other';
+      routeBtnIcon = USER_ICON;
+      routeBtnTitle = `Сегодня у ${route.ownerName} — нажми, чтобы забрать себе`;
+    }
+  }
+
+  const routeBtnHtml = `<button type="button" class="${routeBtnClass}" onclick="toggleStoreRoute('${s.id}', event)" title="${esc(routeBtnTitle)}" aria-label="${esc(routeBtnTitle)}">${routeBtnIcon}</button>`;
+
   const mapBtnHtml = hasAddress
     ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
     : '';
@@ -714,10 +762,98 @@ function renderStoreCardHtml(s, tasks) {
       </div>
       <div class="store-right">
         ${statusHtml}
+        ${routeBtnHtml}
         ${mapBtnHtml}
       </div>
     </div>
   `;
+}
+
+function getNextMyRouteOrder() {
+  const me = getCurrentUser();
+  const todayIso = getActiveTodayIso();
+  let maxOrder = 0;
+  state.stores.forEach(st => {
+    if (st.route_date === todayIso && String(st.route_user_id) === String(me.id)) {
+      const ord = Number(st.route_order) || 0;
+      if (ord > maxOrder) maxOrder = ord;
+    }
+  });
+  return maxOrder + 1;
+}
+
+function applyLocalAddToRoute(store) {
+  const me = getCurrentUser();
+  const todayIso = getActiveTodayIso();
+  const nextOrder = getNextMyRouteOrder();
+  store.route_date = todayIso;
+  store.route_user_id = String(me.id);
+  store.route_user_name = me.name || 'Техник';
+  store.route_order = nextOrder;
+  store.route_done = false;
+  store.route_done_at = '';
+  saveCache();
+  renderAll();
+  showToast('Добавлено в маршрут на сегодня');
+  queueAction({
+    action: 'addToRoute',
+    store_id: store.id,
+    user_id: me.id,
+    user_name: me.name
+  }, `В маршрут: ${store.name}`);
+}
+
+function applyLocalRemoveFromRoute(store) {
+  const me = getCurrentUser();
+  store.route_date = '';
+  store.route_user_id = '';
+  store.route_user_name = '';
+  store.route_order = 0;
+  store.route_done = false;
+  store.route_done_at = '';
+  saveCache();
+  renderAll();
+  showToast('Убрано из маршрута');
+  queueAction({
+    action: 'removeFromRoute',
+    store_id: store.id,
+    user_id: me.id
+  }, `Снято с маршрута: ${store.name}`);
+}
+
+function toggleStoreRoute(storeId, e) {
+  if (e) e.stopPropagation();
+  const store = state.stores.find(s => s.id === storeId);
+  if (!store) return;
+
+  const me = getCurrentUser();
+  if (!me.id || me.accessStatus !== 'ok') {
+    showToast('Сначала нужно назначить город');
+    return;
+  }
+
+  const route = getStoreRouteMeta(store);
+
+  if (!route.inRoute) {
+    haptic('medium');
+    applyLocalAddToRoute(store);
+    return;
+  }
+
+  if (route.isMine) {
+    haptic('light');
+    applyLocalRemoveFromRoute(store);
+    return;
+  }
+
+  haptic('light');
+  confirmDialog(
+    `«${store.name}» сегодня в маршруте у ${route.ownerName}. Забрать точку в свой маршрут?`,
+    () => {
+      haptic('medium');
+      applyLocalAddToRoute(store);
+    }
+  );
 }
 
 function getFilteredStores(sourceList) {
@@ -965,6 +1101,44 @@ function renderStoreDetail() {
     noteBox.classList.remove('hidden');
   } else {
     noteBox.classList.add('hidden');
+  }
+
+  const routeBar = document.getElementById('detailRouteBar');
+  if (routeBar) {
+    if (archived) {
+      routeBar.classList.add('hidden');
+      routeBar.innerHTML = '';
+    } else {
+      const route = getStoreRouteMeta(store);
+      let btnClass = 'detail-route-btn';
+      let leftIcon = ROUTE_ICON;
+      let leftText = 'Не в маршруте на сегодня';
+      let rightText = 'Добавить';
+
+      if (route.inRoute) {
+        if (route.isMine) {
+          btnClass += route.isDone ? ' is-mine-done' : ' is-mine';
+          leftIcon = CHECK_ICON;
+          leftText = route.isDone ? 'Визит сегодня завершён' : 'В моём маршруте на сегодня';
+          rightText = 'Убрать';
+        } else {
+          btnClass += ' is-other';
+          leftIcon = USER_ICON;
+          leftText = route.isDone
+            ? `Сегодня посетил: ${route.ownerName}`
+            : `Сегодня в маршруте: ${route.ownerName}`;
+          rightText = 'Забрать';
+        }
+      }
+
+      routeBar.innerHTML = `
+        <button type="button" class="${btnClass}" onclick="toggleStoreRoute('${store.id}')">
+          <span class="detail-route-left">${leftIcon}<span>${esc(leftText)}</span></span>
+          <span class="detail-route-action">${esc(rightText)}</span>
+        </button>
+      `;
+      routeBar.classList.remove('hidden');
+    }
   }
 
   document.getElementById('storeTabOpen').textContent = `Замены (${openTasks.length})`;
@@ -1248,7 +1422,17 @@ function archiveCurrentStore() {
     const id = store.id;
     closeModal('storeModal');
     state.stores = state.stores.filter(s => s.id !== id);
-    state.archivedStores.unshift({ ...store, status: 'archived', archived_at: nowLocalStr() });
+    state.archivedStores.unshift({
+      ...store,
+      status: 'archived',
+      archived_at: nowLocalStr(),
+      route_date: '',
+      route_user_id: '',
+      route_user_name: '',
+      route_order: 0,
+      route_done: false,
+      route_done_at: ''
+    });
     saveCache();
     closeStoreDetail();
     showToast('Магазин перенесён в архив');
@@ -1640,13 +1824,20 @@ function completeTask(taskId, btnEl) {
 
     const originalTask = { ...state.openTasks[curIdx] };
     state.openTasks.splice(curIdx, 1);
+    const doneAt = nowLocalStr();
     state.archive.unshift({
       ...originalTask,
       status: 'replaced',
-      replaced_at: nowLocalStr(),
+      replaced_at: doneAt,
       replaced_by_id: me.id,
       replaced_by_name: me.name || originalTask.assigned_name || ''
     });
+    const parentStore = state.stores.find(s => s.id === originalTask.store_id);
+    if (parentStore) {
+      parentStore.last_visit_at = doneAt;
+      parentStore.last_visit_by_id = me.id;
+      parentStore.last_visit_by_name = me.name || originalTask.assigned_name || '';
+    }
 
     saveCache();
     renderAll();
@@ -1936,6 +2127,18 @@ function initModalSwipeToClose() {
     modal.addEventListener('touchcancel', finishDrag, { passive: true });
   });
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !needsStandaloneLogin() && hasRenderedData) {
+    const todayIso = getActiveTodayIso();
+    const hasExpired = state.stores.some(s => s.route_date && s.route_date !== todayIso);
+    if (hasExpired) {
+      state.stores = state.stores.map(normalizeStore);
+      saveCache();
+      renderAll();
+    }
+  }
+});
 
 // Запуск приложения
 (async function initApp() {

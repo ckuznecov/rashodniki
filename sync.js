@@ -91,7 +91,8 @@ let state = {
   selectedCity: 'all',
   tab: 'stores',
   selectedStoreId: null,
-  storeTab: 'open'
+  storeTab: 'open',
+  serverToday: ''
 };
 
 let hasRenderedData = false;
@@ -292,12 +293,68 @@ function shortCityLabel(city) {
   return c;
 }
 
+function getTodayMoscowIso() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Moscow',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+    const y = parts.find(p => p.type === 'year')?.value;
+    const m = parts.find(p => p.type === 'month')?.value;
+    const d = parts.find(p => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch (_) {}
+  const now = new Date(Date.now() + 3 * 3600 * 1000);
+  const pad = n => String(n).padStart(2, '0');
+  return `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())}`;
+}
+
+function getActiveTodayIso() {
+  return getTodayMoscowIso() || state.serverToday || '';
+}
+
+function isStoreInRouteToday(store) {
+  if (!store) return false;
+  const rDate = String(store.route_date || '').trim();
+  const rUid = String(store.route_user_id || '').trim();
+  return Boolean(rDate && rUid && rDate === getActiveTodayIso());
+}
+
 function normalizeStore(s) {
+  const techMap = state.technicians || {};
+  const todayIso = getActiveTodayIso();
+  const rawRouteDate = String(s.route_date || '').trim();
+  const isToday = Boolean(rawRouteDate && rawRouteDate === todayIso && String(s.route_user_id || '').trim());
+
+  const route_user_id = isToday ? String(s.route_user_id || '').trim() : '';
+  const route_user_name = isToday
+    ? ((route_user_id && techMap[route_user_id]) ? techMap[route_user_id] : String(s.route_user_name || '').trim())
+    : '';
+  const route_order = isToday ? (Number(s.route_order) || 0) : 0;
+  const route_done = isToday ? Boolean(s.route_done === true || String(s.route_done).toUpperCase() === 'TRUE') : false;
+  const route_done_at = isToday ? formatDateDisplay(s.route_done_at) : '';
+
+  const last_visit_by_id = String(s.last_visit_by_id || '').trim();
+  const last_visit_by_name = (last_visit_by_id && techMap[last_visit_by_id])
+    ? techMap[last_visit_by_id]
+    : String(s.last_visit_by_name || '').trim();
+
   return {
     ...s,
     city: String(s.city || '').trim(),
     created_at: formatDateDisplay(s.created_at),
-    archived_at: formatDateDisplay(s.archived_at)
+    archived_at: formatDateDisplay(s.archived_at),
+    route_date: isToday ? rawRouteDate : '',
+    route_user_id,
+    route_user_name,
+    route_order,
+    route_done,
+    route_done_at,
+    last_visit_at: formatDateDisplay(s.last_visit_at),
+    last_visit_by_id,
+    last_visit_by_name
   };
 }
 
@@ -495,6 +552,9 @@ function applyServerData(data) {
   }
   if (Array.isArray(data.cities) && data.cities.length) {
     state.cities = data.cities;
+  }
+  if (data.today) {
+    state.serverToday = String(data.today).trim();
   }
   if (data.currentUser && typeof data.currentUser === 'object') {
     state.currentUser = data.currentUser;
@@ -896,7 +956,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.3').catch(() => {});
   });
 }
 

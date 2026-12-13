@@ -2060,3 +2060,138 @@ body.modal-open {
   flex-shrink: 0;
   margin-left: -4px;
 }
+/* === МАРШРУТ НА СЕГОДНЯ: КНОПКИ И МЕТКИ (v1.3) === */
+.route-circle-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: none;
+  background: var(--surface-elevated);
+  color: var(--hint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.route-circle-btn svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
+.route-circle-btn:active {
+  transform: scale(0.9);
+}
+
+.route-circle-btn.is-mine {
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+}
+
+.route-circle-btn.is-mine-done {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.route-circle-btn.is-other {
+  background: var(--seg-bg);
+  color: var(--text-sec);
+}
+
+.part-tag-route-mine {
+  color: var(--accent-tint);
+  background: var(--accent-soft);
+}
+
+.part-tag-route-other {
+  color: var(--text-sec);
+  background: var(--seg-bg);
+}
+
+.part-tag-route-done {
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+.detail-route-bar {
+  margin-top: 10px;
+}
+
+.detail-route-btn {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.detail-route-btn:active {
+  transform: scale(0.985);
+}
+
+.detail-route-btn.is-mine {
+  background: var(--accent-soft);
+  color: var(--accent-tint);
+  box-shadow: none;
+}
+
+.detail-route-btn.is-mine-done {
+  background: var(--success-soft);
+  color: var(--success);
+  box-shadow: none;
+}
+
+.detail-route-btn.is-other {
+  background: var(--surface);
+  color: var(--text-sec);
+}
+
+.detail-route-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+}
+
+.detail-route-left svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.detail-route-action {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  color: var(--accent-tint);
+}
+
+.detail-route-btn.is-mine .detail-route-action {
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--accent-tint);
+}
+
+.detail-route-btn.is-mine-done .detail-route-action {
+  background: rgba(34, 197, 94, 0.18);
+  color: var(--success);
+}
