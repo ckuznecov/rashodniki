@@ -1658,8 +1658,166 @@ document.addEventListener('touchend', async () => {
   }
 });
 
+// === СВАЙП ВНИЗ ДЛЯ ЗАКРЫТИЯ ШТОРОК И БЛОКИРОВКА СКРОЛЛА ФОНА ===
+
+function syncBodyModalLock() {
+  const hasOpen = Boolean(document.querySelector('.modal-bg.open'));
+  document.documentElement.classList.toggle('modal-open', hasOpen);
+  document.body.classList.toggle('modal-open', hasOpen);
+}
+
+function initModalSwipeToClose() {
+  const modalBgs = document.querySelectorAll('.modal-bg');
+  if (!modalBgs.length) return;
+
+  modalBgs.forEach(bg => {
+    const modal = bg.querySelector('.modal');
+    if (!modal) return;
+
+    // Сброс инлайн-стилей при открытии и блокировка фона
+    const observer = new MutationObserver(() => {
+      if (bg.classList.contains('open')) {
+        modal.classList.remove('is-dragging');
+        bg.classList.remove('is-dragging');
+        modal.style.transform = '';
+        bg.style.background = '';
+      }
+      syncBodyModalLock();
+    });
+    observer.observe(bg, { attributes: true, attributeFilter: ['class'] });
+
+    // Запрет прокрутки фона при касании затемнённой области
+    bg.addEventListener('touchmove', e => {
+      if (e.target === bg) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    let startX = 0;
+    let startY = 0;
+    let currentDy = 0;
+    let startTime = 0;
+    let tracking = false;
+    let dragging = false;
+    let startedOnHandle = false;
+
+    modal.addEventListener('touchstart', e => {
+      if (!bg.classList.contains('open') || e.touches.length !== 1) return;
+
+      const target = e.target;
+      // Не мешаем скроллить текст внутри многострочной заметки
+      if (
+        target &&
+        target.tagName === 'TEXTAREA' &&
+        target.scrollHeight > target.clientHeight + 2 &&
+        target.scrollTop > 0
+      ) {
+        tracking = false;
+        return;
+      }
+
+      const touch = e.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+      currentDy = 0;
+      startTime = Date.now();
+      startedOnHandle = Boolean(target && target.closest('.sheet-handle, h3'));
+      tracking = true;
+      dragging = false;
+    }, { passive: true });
+
+    modal.addEventListener('touchmove', e => {
+      if (!tracking || !bg.classList.contains('open') || e.touches.length !== 1) return;
+
+      const touch = e.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+
+      if (!dragging) {
+        // Если шторка сама не прокручивается, гасим свайп вверх, чтобы не крутился список под ней
+        const canModalScroll = modal.scrollHeight > modal.clientHeight + 2;
+        if (!canModalScroll && dy < -6 && Math.abs(dy) > Math.abs(dx)) {
+          e.preventDefault();
+          return;
+        }
+
+        // Если это горизонтальный жест (например, переключение тумблера) — отпускаем
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          tracking = false;
+          return;
+        }
+
+        // Активируем перетаскивание шторки вниз
+        const atTop = modal.scrollTop <= 1;
+        if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.15 && (atTop || startedOnHandle)) {
+          dragging = true;
+          modal.classList.add('is-dragging');
+          bg.classList.add('is-dragging');
+        } else {
+          return;
+        }
+      }
+
+      e.preventDefault();
+      currentDy = Math.max(0, dy);
+      modal.style.transform = `translateY(${currentDy}px)`;
+
+      const modalH = Math.max(220, modal.offsetHeight || 320);
+      const progress = Math.min(1, currentDy / modalH);
+      const alpha = (0.56 * (1 - progress * 0.72)).toFixed(3);
+      bg.style.background = `rgba(8, 12, 20, ${alpha})`;
+    }, { passive: false });
+
+    const finishDrag = () => {
+      if (!tracking) return;
+      tracking = false;
+
+      if (!dragging) return;
+      dragging = false;
+
+      modal.classList.remove('is-dragging');
+      bg.classList.remove('is-dragging');
+
+      const elapsed = Math.max(1, Date.now() - startTime);
+      const velocity = currentDy / elapsed; // px/ms
+      const modalH = modal.offsetHeight || 320;
+      const shouldClose = currentDy > 78 || (currentDy > 34 && velocity > 0.38) || currentDy > modalH * 0.26;
+
+      if (shouldClose) {
+        haptic('light');
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        modal.style.transform = 'translateY(100%)';
+        bg.style.background = '';
+
+        if (bg.id === 'confirmModal') {
+          closeConfirmModal();
+        } else {
+          closeModal(bg.id);
+        }
+
+        setTimeout(() => {
+          if (!bg.classList.contains('open')) {
+            modal.style.transform = '';
+          }
+        }, 250);
+      } else {
+        modal.style.transform = '';
+        bg.style.background = '';
+      }
+
+      currentDy = 0;
+    };
+
+    modal.addEventListener('touchend', finishDrag, { passive: true });
+    modal.addEventListener('touchcancel', finishDrag, { passive: true });
+  });
+}
+
 // Запуск приложения
 (async function initApp() {
+  initModalSwipeToClose();
   if (needsStandaloneLogin()) {
     showAuthScreen();
     return;

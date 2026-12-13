@@ -1796,3 +1796,27 @@ body {
 .switch.switch-accent input:checked + .switch-slider {
   background: var(--accent);
 }
+/* === БЛОКИРОВКА ФОНА И СВАЙП-ЗАКРЫТИЕ ШТОРОК === */
+html.modal-open,
+body.modal-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.modal {
+  overscroll-behavior: contain;
+  will-change: transform;
+}
+
+.modal.is-dragging {
+  transition: none !important;
+}
+
+.modal-bg.is-dragging {
+  transition: none !important;
+}
+
+.sheet-handle {
+  cursor: grab;
+  touch-action: none;
+}
