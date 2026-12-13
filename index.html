@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=1.3" />
+  <link rel="stylesheet" href="style.css?v=1.4" />
 </head>
 <body>
 
@@ -46,7 +46,7 @@
     </div>
   </div>
 
-  <!-- Компактная однострочная шапка: [Логотип] [Магазины (счётчик)] [+] -->
+  <!-- Компактная однострочная шапка: [Логотип] [Магазины | Маршрут] [+] -->
   <div class="topbar" id="mainTopbar">
     <div class="topbar-row">
       <button type="button" class="brand-logo" id="brandLogoBtn" onclick="handleBrandLogoClick()" aria-label="Профиль">
@@ -59,12 +59,16 @@
         <span class="brand-sync-dot" id="syncDot"></span>
       </button>
 
-      <div class="topbar-title-wrap">
-        <span class="topbar-title">Магазины</span>
-        <span class="topbar-count" id="countStores">0</span>
+      <div class="segmented">
+        <button type="button" class="seg-btn active" id="tabStores" onclick="switchTab('stores')">
+          Магазины <span class="seg-count" id="countStores">0</span>
+        </button>
+        <button type="button" class="seg-btn" id="tabRoute" onclick="switchTab('route')">
+          Маршрут <span class="seg-count hidden" id="countRoute">0</span>
+        </button>
       </div>
 
-      <button type="button" class="top-icon-btn primary" id="addStoreTopBtn" onclick="openStoreModal()" title="Добавить магазин">
+      <button type="button" class="top-icon-btn primary" id="addStoreTopBtn" onclick="handleTopAddClick()" title="Добавить магазин">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"/>
           <line x1="5" y1="12" x2="19" y2="12"/>
@@ -121,6 +125,11 @@
   <!-- Список магазинов -->
   <div class="container" id="viewStores">
     <div id="storesList"></div>
+  </div>
+
+  <!-- Маршрут на сегодня -->
+  <div class="container hidden" id="viewRoute">
+    <div id="routeList"></div>
   </div>
 
   <!-- Архив магазинов -->
@@ -344,7 +353,29 @@
         <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
       </div>
 
-      <div class="account-version">ReCon · v1.3</div>
+      <div class="account-version">ReCon · v1.4</div>
+    </div>
+  </div>
+
+  <!-- Шторка: выбор магазинов в маршрут на сегодня -->
+  <div class="modal-bg" id="routePickerModal" onclick="closeModal('routePickerModal', event)">
+    <div class="modal modal-picker" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="picker-header">
+        <h3>Маршрут на сегодня</h3>
+        <span class="picker-selected-pill" id="routePickerCount">Выбрано: 0</span>
+      </div>
+      <input
+        class="input picker-search-input hidden"
+        id="routePickerSearch"
+        type="search"
+        placeholder="Поиск магазина или адреса..."
+        oninput="handleRoutePickerSearch(this)"
+      />
+      <div class="route-picker-list" id="routePickerList"></div>
+      <div class="picker-footer">
+        <button type="button" class="btn" onclick="closeModal('routePickerModal')">Готово</button>
+      </div>
     </div>
   </div>
 
@@ -381,8 +412,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.3"></script>
-  <script src="lightbox.js?v=1.3"></script>
-  <script src="app.js?v=1.3"></script>
+  <script src="sync.js?v=1.4"></script>
+  <script src="lightbox.js?v=1.4"></script>
+  <script src="app.js?v=1.4"></script>
 </body>
 </html>

@@ -90,6 +90,7 @@ let state = {
   },
   selectedCity: 'all',
   tab: 'stores',
+  lastMainTab: 'stores',
   selectedStoreId: null,
   storeTab: 'open',
   serverToday: ''
@@ -434,6 +435,9 @@ function commitPendingCompletion(taskId) {
 
 function flushAllPendingCompletions() {
   Object.keys(pendingCompletions).forEach(id => commitPendingCompletion(id));
+  if (typeof flushPendingRouteReorder === 'function') {
+    flushPendingRouteReorder();
+  }
 }
 
 window.addEventListener('pagehide', flushAllPendingCompletions);
@@ -956,7 +960,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.3').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.4').catch(() => {});
   });
 }
 
