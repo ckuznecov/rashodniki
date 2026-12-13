@@ -13,6 +13,7 @@ const UP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const DOWN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
 const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 const CLOSE_X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
 
 const EMPTY_ICONS = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
@@ -686,6 +687,129 @@ function renderAccessBlockedEmpty(container) {
   return false;
 }
 
+function parseStoreDateParts(dateStr) {
+  const s = String(dateStr || '').trim();
+  if (!s) return null;
+  const m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
+  if (!m) return null;
+  const dd = Number(m[1]);
+  const mm = Number(m[2]);
+  const yyyy = Number(m[3]);
+  const hh = m[4] !== undefined ? Number(m[4]) : 0;
+  const min = m[5] !== undefined ? Number(m[5]) : 0;
+  if (!dd || !mm || !yyyy) return null;
+  return {
+    dayUtcMs: Date.UTC(yyyy, mm - 1, dd),
+    tsMs: Date.UTC(yyyy, mm - 1, dd, hh, min),
+    dateShort: `${m[1]}.${m[2]}`,
+    timeStr: (m[4] !== undefined && m[5] !== undefined) ? `${m[4]}:${m[5]}` : ''
+  };
+}
+
+function getTodayUtcMs() {
+  const iso = getActiveTodayIso();
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) {
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  const d = new Date();
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function getStoreVisitInfo(store) {
+  const raw = String(store?.last_visit_at || '').trim();
+  const byName = String(store?.last_visit_by_name || '').trim();
+  const parsed = parseStoreDateParts(raw);
+
+  if (!parsed) {
+    return {
+      hasVisit: false,
+      daysAgo: Infinity,
+      tsMs: 0,
+      shortLabel: 'Не отмечались',
+      detailMain: 'Визитов ещё не было',
+      byName: '',
+      tone: 'is-never'
+    };
+  }
+
+  const todayMs = getTodayUtcMs();
+  const diffDays = Math.max(0, Math.round((todayMs - parsed.dayUtcMs) / 86400000));
+
+  let shortLabel = '';
+  let detailMain = '';
+  let tone = '';
+
+  if (diffDays === 0) {
+    shortLabel = 'Сегодня';
+    detailMain = parsed.timeStr ? `Визит сегодня в ${parsed.timeStr}` : 'Визит сегодня';
+    tone = 'is-fresh';
+  } else if (diffDays === 1) {
+    shortLabel = 'Вчера';
+    detailMain = parsed.timeStr ? `Визит вчера в ${parsed.timeStr}` : 'Визит вчера';
+  } else {
+    shortLabel = `${diffDays} дн. назад`;
+    detailMain = `Визит ${diffDays} дн. назад (${parsed.dateShort})`;
+    if (diffDays >= 7) tone = 'is-stale';
+  }
+
+  return {
+    hasVisit: true,
+    daysAgo: diffDays,
+    tsMs: parsed.tsMs,
+    shortLabel,
+    detailMain,
+    byName,
+    tone
+  };
+}
+
+function compareStoresByVisitStaleness(a, b) {
+  const va = getStoreVisitInfo(a);
+  const vb = getStoreVisitInfo(b);
+
+  // Сначала магазины, где ещё ни разу не отмечались
+  if (!va.hasVisit && vb.hasVisit) return -1;
+  if (va.hasVisit && !vb.hasVisit) return 1;
+
+  // Затем от самых «застоявшихся» (больше дней назад / более ранняя отметка) к недавним
+  if (va.daysAgo !== vb.daysAgo) return vb.daysAgo - va.daysAgo;
+  if (va.tsMs !== vb.tsMs) return va.tsMs - vb.tsMs;
+
+  return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+}
+
+function markStoreVisit(storeId, e) {
+  if (e) e.stopPropagation();
+  const store = state.stores.find(s => s.id === storeId);
+  if (!store) return;
+
+  const me = getCurrentUser();
+  if (!me.id || me.accessStatus !== 'ok') {
+    showToast('Сначала нужно назначить город');
+    return;
+  }
+
+  const ts = nowLocalStr();
+  haptic('medium');
+
+  store.last_visit_at = ts;
+  store.last_visit_by_id = String(me.id);
+  store.last_visit_by_name = me.name || 'Техник';
+
+  saveCache();
+  renderAll();
+  showToast('Визит отмечен');
+
+  queueAction({
+    action: 'markVisit',
+    store_id: store.id,
+    user_id: me.id,
+    user_name: me.name,
+    mark_route_done: false
+  }, `Визит: ${store.name}`);
+}
+
 function getStoreRouteMeta(store) {
   const me = getCurrentUser();
   if (!store || !isStoreInRouteToday(store)) {
@@ -771,9 +895,14 @@ function renderStoreCardHtml(s, tasks) {
 
     const viewerCount = seenViewers.size;
     viewersHtml = viewerCount > 0
-      ? `<div class="store-viewers" title="Количество просмотров">${EYE_ICON}<span>${viewerCount}</span></div>`
-      : `<div class="store-viewers is-unseen">${EYE_ICON}<span>Не просмотрено</span></div>`;
+      ? `<span class="store-viewers" title="Количество просмотров">${EYE_ICON}<span>${viewerCount}</span></span>`
+      : `<span class="store-viewers is-unseen">${EYE_ICON}<span>Не просмотрено</span></span>`;
   }
+
+  const visit = getStoreVisitInfo(s);
+  const visitTitle = visit.byName ? `${visit.detailMain} · ${visit.byName}` : visit.detailMain;
+  const visitHtml = `<span class="store-visit-meta ${visit.tone}" title="${esc(visitTitle)}">${CLOCK_ICON}<span>${esc(visit.shortLabel)}</span></span>`;
+  const metaRowHtml = `<div class="store-meta-row">${visitHtml}${viewersHtml}</div>`;
 
   const previewHtml = previewTags.length ? `<div class="store-preview">${previewTags.join('')}</div>` : '';
 
@@ -787,7 +916,7 @@ function renderStoreCardHtml(s, tasks) {
         <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
         ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
         ${previewHtml}
-        ${viewersHtml}
+        ${metaRowHtml}
       </div>
       <div class="store-right">
         ${statusHtml}
@@ -1429,23 +1558,29 @@ function renderRoutePickerList() {
     return;
   }
 
-  const sorted = [...filtered].sort((a, b) => {
-    const aTasks = tasksByStore[a.id] || [];
-    const bTasks = tasksByStore[b.id] || [];
-    const aUrgent = aTasks.some(t => t.urgent) ? 1 : 0;
-    const bUrgent = bTasks.some(t => t.urgent) ? 1 : 0;
-    if (bUrgent !== aUrgent) return bUrgent - aUrgent;
-    if (bTasks.length !== aTasks.length) return bTasks.length - aTasks.length;
-    return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
-  });
+  const withTasks = filtered
+    .filter(s => (tasksByStore[s.id] || []).length > 0)
+    .sort((a, b) => {
+      const aTasks = tasksByStore[a.id] || [];
+      const bTasks = tasksByStore[b.id] || [];
+      const aUrgent = aTasks.some(t => t.urgent) ? 1 : 0;
+      const bUrgent = bTasks.some(t => t.urgent) ? 1 : 0;
+      if (bUrgent !== aUrgent) return bUrgent - aUrgent;
+      if (bTasks.length !== aTasks.length) return bTasks.length - aTasks.length;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+    });
 
-  const withTasks = sorted.filter(s => (tasksByStore[s.id] || []).length > 0);
-  const withoutTasks = sorted.filter(s => (tasksByStore[s.id] || []).length === 0);
+  const withoutTasks = filtered
+    .filter(s => (tasksByStore[s.id] || []).length === 0)
+    .sort(compareStoresByVisitStaleness);
+
+  const sorted = [...withTasks, ...withoutTasks];
 
   const renderItem = s => {
     const ts = tasksByStore[s.id] || [];
     const hasUrgent = ts.some(t => t.urgent);
     const route = getStoreRouteMeta(s);
+    const visit = getStoreVisitInfo(s);
     const hasAddress = Boolean((s.address || '').trim());
     const showCityChip = canSwitchCities() && state.selectedCity === 'all' && Boolean(s.city);
     const cityChipHtml = showCityChip ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '';
@@ -1469,6 +1604,10 @@ function renderRoutePickerList() {
     } else if (route.inRoute && route.isMine && route.isDone) {
       tags.push(`<span class="picker-mini-tag is-done">Визит завершён</span>`);
     }
+    const visitTagClass = visit.tone === 'is-fresh'
+      ? 'is-visit-fresh'
+      : (visit.tone === 'is-stale' ? 'is-visit-stale' : 'is-visit');
+    tags.push(`<span class="picker-mini-tag ${visitTagClass}">${CLOCK_ICON}${esc(visit.shortLabel)}</span>`);
 
     return `
       <button type="button" class="${itemClass}" onclick="toggleStoreRoute('${s.id}', event)">
@@ -1521,17 +1660,7 @@ function renderStores() {
   const filteredStores = getFilteredStores(state.stores);
   document.getElementById('countStores').textContent = filteredStores.length;
 
-  const list = [...filteredStores].sort((a, b) => {
-    const aTasks = tasksByStore[a.id] || [];
-    const bTasks = tasksByStore[b.id] || [];
-    const aUrgent = aTasks.some(t => t.urgent) ? 1 : 0;
-    const bUrgent = bTasks.some(t => t.urgent) ? 1 : 0;
-    if (bUrgent !== aUrgent) return bUrgent - aUrgent;
-    if (bTasks.length !== aTasks.length) return bTasks.length - aTasks.length;
-    return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
-  });
-
-  if (!list.length) {
+  if (!filteredStores.length) {
     const emptySub = state.selectedCity === '__none__'
       ? 'У всех магазинов уже указан город'
       : (state.selectedCity !== 'all'
@@ -1541,8 +1670,21 @@ function renderStores() {
     return;
   }
 
-  const withTasks = list.filter(s => (tasksByStore[s.id] || []).length > 0);
-  const withoutTasks = list.filter(s => (tasksByStore[s.id] || []).length === 0);
+  const withTasks = filteredStores
+    .filter(s => (tasksByStore[s.id] || []).length > 0)
+    .sort((a, b) => {
+      const aTasks = tasksByStore[a.id] || [];
+      const bTasks = tasksByStore[b.id] || [];
+      const aUrgent = aTasks.some(t => t.urgent) ? 1 : 0;
+      const bUrgent = bTasks.some(t => t.urgent) ? 1 : 0;
+      if (bUrgent !== aUrgent) return bUrgent - aUrgent;
+      if (bTasks.length !== aTasks.length) return bTasks.length - aTasks.length;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+    });
+
+  const withoutTasks = filteredStores
+    .filter(s => (tasksByStore[s.id] || []).length === 0)
+    .sort(compareStoresByVisitStaleness);
 
   if (withTasks.length > 0 && withoutTasks.length > 0) {
     container.innerHTML = `
@@ -1799,6 +1941,48 @@ function renderStoreDetail() {
         `;
       }
       routeBar.classList.remove('hidden');
+    }
+  }
+
+  const visitBar = document.getElementById('detailVisitBar');
+  if (visitBar) {
+    if (archived) {
+      visitBar.classList.add('hidden');
+      visitBar.innerHTML = '';
+    } else {
+      const route = getStoreRouteMeta(store);
+      const visit = getStoreVisitInfo(store);
+
+      if (route.inRoute && route.isMine && route.isDone) {
+        // Сегодняшний визит уже показан в зелёной карточке маршрута выше
+        visitBar.classList.add('hidden');
+        visitBar.innerHTML = '';
+      } else if (route.inRoute && route.isMine && !route.isDone) {
+        // В карточке маршрута уже есть кнопка «Визит завершён» — показываем только справочную строку
+        const captionText = visit.byName ? `${visit.detailMain} · ${visit.byName}` : visit.detailMain;
+        visitBar.innerHTML = `<div class="detail-visit-caption">${CLOCK_ICON}<span>${esc(captionText)}</span></div>`;
+        visitBar.classList.remove('hidden');
+      } else {
+        const isTodayVisit = visit.hasVisit && visit.daysAgo === 0;
+        const btnClass = isTodayVisit ? 'btn-mark-visit is-subtle' : 'btn-mark-visit';
+        const btnLabel = isTodayVisit ? 'Обновить' : 'Отметить визит';
+        visitBar.innerHTML = `
+          <div class="detail-visit-row">
+            <div class="detail-visit-info ${visit.tone}">
+              ${CLOCK_ICON}
+              <div class="detail-visit-text-wrap">
+                <div class="detail-visit-main">${esc(visit.detailMain)}</div>
+                ${visit.byName ? `<div class="detail-visit-sub">${esc(visit.byName)}</div>` : ''}
+              </div>
+            </div>
+            <button type="button" class="${btnClass}" onclick="markStoreVisit('${store.id}')">
+              ${CHECK_ICON}
+              <span>${esc(btnLabel)}</span>
+            </button>
+          </div>
+        `;
+        visitBar.classList.remove('hidden');
+      }
     }
   }
 
@@ -2453,6 +2637,14 @@ function undoCompleteTask(taskId) {
     const insertIdx = Math.min(entry.originalIndex, state.openTasks.length);
     state.openTasks.splice(insertIdx, 0, entry.originalTask);
   }
+  if (entry.prevVisit) {
+    const parentStore = state.stores.find(s => s.id === entry.originalTask.store_id);
+    if (parentStore) {
+      parentStore.last_visit_at = entry.prevVisit.last_visit_at;
+      parentStore.last_visit_by_id = entry.prevVisit.last_visit_by_id;
+      parentStore.last_visit_by_name = entry.prevVisit.last_visit_by_name;
+    }
+  }
 
   saveCache();
   renderAll();
@@ -2494,7 +2686,13 @@ function completeTask(taskId, btnEl) {
       replaced_by_name: me.name || originalTask.assigned_name || ''
     });
     const parentStore = state.stores.find(s => s.id === originalTask.store_id);
+    let prevVisit = null;
     if (parentStore) {
+      prevVisit = {
+        last_visit_at: parentStore.last_visit_at || '',
+        last_visit_by_id: parentStore.last_visit_by_id || '',
+        last_visit_by_name: parentStore.last_visit_by_name || ''
+      };
       parentStore.last_visit_at = doneAt;
       parentStore.last_visit_by_id = me.id;
       parentStore.last_visit_by_name = me.name || originalTask.assigned_name || '';
@@ -2519,6 +2717,7 @@ function completeTask(taskId, btnEl) {
       timer,
       originalTask,
       originalIndex: curIdx,
+      prevVisit,
       payload,
       label
     };

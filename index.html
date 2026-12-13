@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=1.5" />
+  <link rel="stylesheet" href="style.css?v=1.6" />
 </head>
 <body>
 
@@ -175,6 +175,9 @@
 
       <!-- Статус маршрута на сегодня -->
       <div class="detail-route-bar hidden" id="detailRouteBar"></div>
+
+      <!-- Последний визит и быстрая отметка вне маршрута -->
+      <div class="detail-visit-bar hidden" id="detailVisitBar"></div>
     </div>
 
     <!-- Переключатель внутри магазина -->
@@ -353,7 +356,7 @@
         <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
       </div>
 
-      <div class="account-version">ReCon · v1.5</div>
+      <div class="account-version">ReCon · v1.6</div>
     </div>
   </div>
 
@@ -412,8 +415,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.5"></script>
-  <script src="lightbox.js?v=1.5"></script>
-  <script src="app.js?v=1.5"></script>
+  <script src="sync.js?v=1.6"></script>
+  <script src="lightbox.js?v=1.6"></script>
+  <script src="app.js?v=1.6"></script>
 </body>
 </html>
