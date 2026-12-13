@@ -6,14 +6,13 @@ const CAM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const NOTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
 const EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const USER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
-const WRENCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
 const ROUTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.6"/><path d="M9 19h7.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="2.6"/></svg>';
 const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 const UP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
 const DOWN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
 const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
-const CLOSE_X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
+const ORDER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg>';
 
 const EMPTY_ICONS = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
@@ -322,6 +321,10 @@ function openArchiveFromProfile() {
 
 function openArchiveView() {
   if (needsStandaloneLogin()) return;
+  if (routeEditMode) {
+    routeEditMode = false;
+    flushPendingRouteReorder();
+  }
   if (state.tab === 'stores' || state.tab === 'route') {
     state.lastMainTab = state.tab;
   }
@@ -381,6 +384,7 @@ function logoutAccount() {
     state.selectedStoreId = null;
     state.tab = 'stores';
     state.lastMainTab = 'stores';
+    routeEditMode = false;
     state.selectedCity = 'all';
     state.currentUser = {
       id: '',
@@ -642,6 +646,10 @@ function renderAll() {
 
 function switchTab(tab) {
   haptic('light');
+  if (tab !== 'route' && routeEditMode) {
+    routeEditMode = false;
+    flushPendingRouteReorder();
+  }
   state.tab = tab;
   if (tab === 'stores' || tab === 'route') {
     state.lastMainTab = tab;
@@ -872,31 +880,10 @@ function renderStoreCardHtml(s, tasks) {
       previewTags.push(`<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${mediaIcon}</span>`);
     });
 
-    const assignees = [];
-    const seenAssignees = new Set();
-    sortedTasks.forEach(t => {
-      if (t.assigned_name && !seenAssignees.has(t.assigned_name)) {
-        seenAssignees.add(t.assigned_name);
-        assignees.push(t.assigned_name);
-      }
-    });
-
-    assignees.forEach(name => {
-      previewTags.push(`<span class="part-tag part-tag-work">${USER_ICON} В работе · ${esc(name)}</span>`);
-    });
-
-    const seenViewers = new Set();
-    sortedTasks.forEach(t => {
-      (t.viewed_by || []).forEach(v => {
-        const key = v.id || v.name;
-        if (key) seenViewers.add(key);
-      });
-    });
-
-    const viewerCount = seenViewers.size;
-    viewersHtml = viewerCount > 0
-      ? `<span class="store-viewers" title="Количество просмотров">${EYE_ICON}<span>${viewerCount}</span></span>`
-      : `<span class="store-viewers is-unseen">${EYE_ICON}<span>Не просмотрено</span></span>`;
+    const hasUnseenUrgent = sortedTasks.some(t => t.urgent && (!Array.isArray(t.viewed_by) || t.viewed_by.length === 0));
+    if (hasUnseenUrgent) {
+      viewersHtml = `<span class="store-viewers is-urgent-unseen">${EYE_ICON}<span>Не просмотрено</span></span>`;
+    }
   }
 
   const visit = getStoreVisitInfo(s);
@@ -947,8 +934,6 @@ function extractTimeShort(dateTimeStr) {
 function applyLocalAddToRoute(store) {
   const me = getCurrentUser();
   const todayIso = getActiveTodayIso();
-  const ts = nowLocalStr();
-  const prevOwnerId = isStoreInRouteToday(store) ? String(store.route_user_id || '').trim() : '';
   const nextOrder = getNextMyRouteOrder();
 
   store.route_date = todayIso;
@@ -958,32 +943,14 @@ function applyLocalAddToRoute(store) {
   store.route_done = false;
   store.route_done_at = '';
 
-  // Автоподхват открытых заявок этой точки в работу
-  let takenCount = 0;
-  state.openTasks.forEach(t => {
-    if (t.store_id !== store.id || t.status !== 'open') return;
-    const curAssigned = String(t.assigned_id || '').trim();
-    if (!curAssigned || (prevOwnerId && curAssigned === prevOwnerId)) {
-      t.assigned_id = String(me.id);
-      t.assigned_name = me.name || 'Техник';
-      t.assigned_at = ts;
-      if (!Array.isArray(t.viewed_by)) t.viewed_by = [];
-      if (!t.viewed_by.some(v => String(v.id) === String(me.id))) {
-        t.viewed_by.push({ id: String(me.id), name: t.assigned_name, at: ts });
-      }
-      takenCount++;
-    }
-  });
-
   saveCache();
   renderAll();
-  showToast(takenCount > 0 ? 'В маршруте · заявки взяты в работу' : 'Добавлено в маршрут на сегодня');
+  showToast('Добавлено в маршрут на сегодня');
   queueAction({
     action: 'addToRoute',
     store_id: store.id,
     user_id: me.id,
-    user_name: me.name,
-    auto_take_tasks: true
+    user_name: me.name
   }, `В маршрут: ${store.name}`);
 }
 
@@ -996,24 +963,13 @@ function applyLocalRemoveFromRoute(store) {
   store.route_done = false;
   store.route_done_at = '';
 
-  // Снимаем «В работе» текущего техника с открытых заявок этой точки
-  state.openTasks.forEach(t => {
-    if (t.store_id !== store.id || t.status !== 'open') return;
-    if (String(t.assigned_id || '').trim() === String(me.id)) {
-      t.assigned_id = '';
-      t.assigned_name = '';
-      t.assigned_at = '';
-    }
-  });
-
   saveCache();
   renderAll();
   showToast('Убрано из маршрута');
   queueAction({
     action: 'removeFromRoute',
     store_id: store.id,
-    user_id: me.id,
-    release_tasks: true
+    user_id: me.id
   }, `Снято с маршрута: ${store.name}`);
 }
 
@@ -1125,6 +1081,16 @@ function toggleStoreRoute(storeId, e) {
 let pendingReorderTimer = null;
 let pendingReorderIds = null;
 let routePickerQuery = '';
+let routeEditMode = false;
+
+function toggleRouteEditMode() {
+  haptic('light');
+  routeEditMode = !routeEditMode;
+  if (!routeEditMode) {
+    flushPendingRouteReorder();
+  }
+  renderRouteView();
+}
 
 function getAllRouteStoresTodayRaw() {
   const todayIso = getActiveTodayIso();
@@ -1283,11 +1249,30 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
     `;
   }
 
-  const moveBtnsHtml = activeTotal > 1
-    ? `<button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', -1, event)" ${index === 0 ? 'disabled' : ''} title="Поднять выше" aria-label="Поднять выше">${UP_ICON}</button>
-       <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', 1, event)" ${index === activeTotal - 1 ? 'disabled' : ''} title="Опустить ниже" aria-label="Опустить ниже">${DOWN_ICON}</button>
-       <button type="button" class="route-ctrl-btn is-icon-remove" onclick="toggleStoreRoute('${s.id}', event)" title="Убрать из маршрута" aria-label="Убрать из маршрута">${CLOSE_X_ICON}</button>`
-    : `<button type="button" class="route-ctrl-btn is-remove" onclick="toggleStoreRoute('${s.id}', event)">Убрать</button>`;
+  let controlsHtml = '';
+  if (routeEditMode) {
+    const moveBtnsHtml = activeTotal > 1
+      ? `<div class="route-move-group">
+           <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', -1, event)" ${index === 0 ? 'disabled' : ''} title="Поднять выше" aria-label="Поднять выше">${UP_ICON}</button>
+           <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', 1, event)" ${index === activeTotal - 1 ? 'disabled' : ''} title="Опустить ниже" aria-label="Опустить ниже">${DOWN_ICON}</button>
+         </div>`
+      : '<div></div>';
+    controlsHtml = `
+      <div class="route-card-controls">
+        ${moveBtnsHtml}
+        <button type="button" class="route-ctrl-btn is-remove" onclick="toggleStoreRoute('${s.id}', event)">Убрать</button>
+      </div>
+    `;
+  } else {
+    controlsHtml = `
+      <div class="route-card-controls">
+        <button type="button" class="btn-visit-done is-full" onclick="completeStoreVisit('${s.id}', event)">
+          ${CHECK_ICON}
+          <span>Визит завершён</span>
+        </button>
+      </div>
+    `;
+  }
 
   return `
     <div class="card route-card ${hasUrgent ? 'card-urgent' : ''}">
@@ -1300,13 +1285,7 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
         </div>
         ${mapBtnHtml}
       </div>
-      <div class="route-card-controls">
-        <div class="route-move-group">${moveBtnsHtml}</div>
-        <button type="button" class="btn-visit-done" onclick="completeStoreVisit('${s.id}', event)">
-          ${CHECK_ICON}
-          <span>Визит завершён</span>
-        </button>
-      </div>
+      ${controlsHtml}
     </div>
   `;
 }
@@ -1449,6 +1428,7 @@ function renderRouteView() {
   const colleaguesHtml = renderColleaguesRouteSectionHtml(colleagueStops, tasksByStore);
 
   if (!list.length) {
+    routeEditMode = false;
     const subText = (canSwitchCities() && state.selectedCity !== 'all' && state.selectedCity !== '__none__')
       ? `В городе ${state.selectedCity} на сегодня точки ещё не выбраны`
       : 'Выбери магазины, куда планируешь поехать сегодня — коллеги сразу увидят их в списке';
@@ -1467,6 +1447,10 @@ function renderRouteView() {
     return;
   }
 
+  if (activeStops.length === 0 && routeEditMode) {
+    routeEditMode = false;
+  }
+
   const headerTitle = doneStops.length > 0
     ? (activeStops.length === 0
       ? `Все ${pluralStops(list.length)} пройдены`
@@ -1476,6 +1460,16 @@ function renderRouteView() {
   const progressPct = list.length ? Math.round((doneStops.length / list.length) * 100) : 0;
   const progressBarHtml = doneStops.length > 0
     ? `<div class="route-progress-track"><div class="route-progress-fill" style="width:${progressPct}%"></div></div>`
+    : '';
+
+  const modeBtnLabel = routeEditMode
+    ? 'Готово'
+    : (activeStops.length > 1 ? 'Порядок' : 'Изменить');
+  const modeBtnHtml = activeStops.length > 0
+    ? `<button type="button" class="btn-route-mode ${routeEditMode ? 'is-active' : ''}" onclick="toggleRouteEditMode()">
+         ${routeEditMode ? CHECK_ICON : ORDER_ICON}
+         <span>${modeBtnLabel}</span>
+       </button>`
     : '';
 
   const activeHtml = activeStops.map((s, idx) =>
@@ -1493,10 +1487,7 @@ function renderRouteView() {
   container.innerHTML = `
     <div class="route-header-bar">
       <div class="route-header-title">${esc(headerTitle)}</div>
-      <button type="button" class="btn-route-pick-inline" onclick="openRoutePickerModal()">
-        ${PLUS_ICON}
-        <span>Выбрать</span>
-      </button>
+      ${modeBtnHtml}
     </div>
     ${progressBarHtml}
     ${activeHtml}
@@ -1845,6 +1836,17 @@ function renderMediaGridHtml(task) {
   return `<div class="media-grid ${gridClass}">${tiles}</div>`;
 }
 
+function handleDetailVisitAction() {
+  const store = findAnyStore(state.selectedStoreId);
+  if (!store || isStoreArchived(store.id)) return;
+  const route = getStoreRouteMeta(store);
+  if (route.inRoute && route.isMine && !route.isDone) {
+    completeStoreVisit(store.id);
+  } else {
+    markStoreVisit(store.id);
+  }
+}
+
 function renderStoreDetail() {
   const store = findAnyStore(state.selectedStoreId);
   if (!store) { closeStoreDetail(); return; }
@@ -1852,7 +1854,8 @@ function renderStoreDetail() {
   const archived = isStoreArchived(store.id);
   const hasAddress = Boolean((store.address || '').trim());
   const storeNote = (store.note || '').trim();
-  const me = getCurrentUser();
+  const route = getStoreRouteMeta(store);
+  const visit = getStoreVisitInfo(store);
   const openTasks = state.openTasks
     .filter(t => t.store_id === store.id)
     .sort((a, b) => Number(b.urgent) - Number(a.urgent));
@@ -1875,7 +1878,20 @@ function renderStoreDetail() {
   if (store.city && canSwitchCities() && isTelegramEnv) subParts.push(store.city);
   subParts.push(hasAddress ? store.address : 'Адрес не указан');
   document.getElementById('detailSub').textContent = subParts.join(' · ');
-  document.getElementById('detailHeaderMapBtn').classList.toggle('hidden', !hasAddress);
+
+  // Спокойная строка последнего визита под адресом
+  const visitLineEl = document.getElementById('detailVisitLine');
+  if (visitLineEl) {
+    if (archived) {
+      visitLineEl.classList.add('hidden');
+      visitLineEl.innerHTML = '';
+    } else {
+      const visitText = visit.byName ? `${visit.detailMain} · ${visit.byName}` : visit.detailMain;
+      visitLineEl.className = `detail-visit-line ${visit.tone}`;
+      visitLineEl.innerHTML = `${CLOCK_ICON}<span>${esc(visitText)}</span>`;
+      visitLineEl.classList.remove('hidden');
+    }
+  }
 
   const noteBox = document.getElementById('detailStoreNote');
   if (storeNote) {
@@ -1885,104 +1901,76 @@ function renderStoreDetail() {
     noteBox.classList.add('hidden');
   }
 
+  // Единая строка быстрых действий: Карты + одно понятное действие визита
+  const quickActionsEl = document.getElementById('detailQuickActions');
+  const mapBtnEl = document.getElementById('detailHeaderMapBtn');
+  const visitActionBtn = document.getElementById('detailVisitActionBtn');
+
+  if (mapBtnEl) {
+    mapBtnEl.classList.toggle('hidden', !hasAddress);
+  }
+
+  let showVisitAction = false;
+  if (visitActionBtn) {
+    if (archived || (route.inRoute && route.isMine && route.isDone)) {
+      visitActionBtn.classList.add('hidden');
+    } else if (route.inRoute && route.isMine && !route.isDone) {
+      showVisitAction = true;
+      visitActionBtn.className = 'quick-btn is-visit-primary';
+      visitActionBtn.innerHTML = `${CHECK_ICON}<span>Визит завершён</span>`;
+    } else {
+      showVisitAction = true;
+      const isTodayVisit = visit.hasVisit && visit.daysAgo === 0;
+      visitActionBtn.className = isTodayVisit ? 'quick-btn is-visit-subtle' : 'quick-btn is-visit';
+      visitActionBtn.innerHTML = `${CHECK_ICON}<span>${isTodayVisit ? 'Обновить визит' : 'Отметить визит'}</span>`;
+    }
+  }
+
+  if (quickActionsEl) {
+    quickActionsEl.classList.toggle('hidden', !hasAddress && !showVisitAction);
+  }
+
+  // Компактная строка маршрута на сегодня
   const routeBar = document.getElementById('detailRouteBar');
   if (routeBar) {
     if (archived) {
       routeBar.classList.add('hidden');
       routeBar.innerHTML = '';
     } else {
-      const route = getStoreRouteMeta(store);
-      if (route.inRoute && route.isMine && !route.isDone) {
-        routeBar.innerHTML = `
-          <div class="detail-route-card">
-            <div class="detail-route-card-top">
-              <span class="detail-route-left">${ROUTE_ICON}<span>В моём маршруте на сегодня</span></span>
-            </div>
-            <div class="detail-route-card-actions">
-              <button type="button" class="detail-visit-btn" onclick="completeStoreVisit('${store.id}')">
-                ${CHECK_ICON}
-                <span>Визит завершён</span>
-              </button>
-              <button type="button" class="detail-route-subtle-btn" onclick="toggleStoreRoute('${store.id}')">Убрать</button>
-            </div>
-          </div>
-        `;
-      } else if (route.inRoute && route.isMine && route.isDone) {
-        const doneTime = extractTimeShort(store.route_done_at);
-        const doneText = doneTime ? `Визит завершён сегодня в ${doneTime}` : 'Визит сегодня завершён';
-        routeBar.innerHTML = `
-          <div class="detail-route-card is-mine-done">
-            <div class="detail-route-card-top">
-              <span class="detail-route-left">${CHECK_ICON}<span>${esc(doneText)}</span></span>
-              <button type="button" class="detail-route-subtle-btn" onclick="reopenStoreVisit('${store.id}')">Вернуть</button>
-            </div>
-          </div>
-        `;
-      } else {
-        let btnClass = 'detail-route-btn';
-        let leftIcon = ROUTE_ICON;
-        let leftText = 'Не в маршруте на сегодня';
-        let rightText = 'Добавить';
-
-        if (route.inRoute && !route.isMine) {
-          btnClass += ' is-other';
-          leftIcon = USER_ICON;
-          leftText = route.isDone
-            ? `Сегодня посетил: ${route.ownerName}`
-            : `Сегодня в маршруте: ${route.ownerName}`;
-          rightText = 'Забрать';
-        }
-
-        routeBar.innerHTML = `
-          <button type="button" class="${btnClass}" onclick="toggleStoreRoute('${store.id}')">
-            <span class="detail-route-left">${leftIcon}<span>${esc(leftText)}</span></span>
-            <span class="detail-route-action">${esc(rightText)}</span>
-          </button>
-        `;
-      }
-      routeBar.classList.remove('hidden');
-    }
-  }
-
-  const visitBar = document.getElementById('detailVisitBar');
-  if (visitBar) {
-    if (archived) {
-      visitBar.classList.add('hidden');
-      visitBar.innerHTML = '';
-    } else {
-      const route = getStoreRouteMeta(store);
-      const visit = getStoreVisitInfo(store);
+      let btnClass = 'detail-route-btn';
+      let leftIcon = ROUTE_ICON;
+      let leftText = 'Не в маршруте';
+      let rightText = 'В маршрут';
+      let clickHandler = `toggleStoreRoute('${store.id}')`;
 
       if (route.inRoute && route.isMine && route.isDone) {
-        // Сегодняшний визит уже показан в зелёной карточке маршрута выше
-        visitBar.classList.add('hidden');
-        visitBar.innerHTML = '';
-      } else if (route.inRoute && route.isMine && !route.isDone) {
-        // В карточке маршрута уже есть кнопка «Визит завершён» — показываем только справочную строку
-        const captionText = visit.byName ? `${visit.detailMain} · ${visit.byName}` : visit.detailMain;
-        visitBar.innerHTML = `<div class="detail-visit-caption">${CLOCK_ICON}<span>${esc(captionText)}</span></div>`;
-        visitBar.classList.remove('hidden');
-      } else {
-        const isTodayVisit = visit.hasVisit && visit.daysAgo === 0;
-        const btnClass = isTodayVisit ? 'btn-mark-visit is-subtle' : 'btn-mark-visit';
-        const btnLabel = isTodayVisit ? 'Обновить' : 'Отметить визит';
-        visitBar.innerHTML = `
-          <div class="detail-visit-row">
-            <div class="detail-visit-info ${visit.tone}">
-              ${CLOCK_ICON}
-              <div class="detail-visit-text-wrap">
-                <div class="detail-visit-main">${esc(visit.detailMain)}</div>
-                ${visit.byName ? `<div class="detail-visit-sub">${esc(visit.byName)}</div>` : ''}
-              </div>
-            </div>
-            <button type="button" class="${btnClass}" onclick="markStoreVisit('${store.id}')">
-              ${CHECK_ICON}
-              <span>${esc(btnLabel)}</span>
-            </button>
-          </div>
-        `;
-        visitBar.classList.remove('hidden');
+        const doneTime = extractTimeShort(store.route_done_at);
+        btnClass += ' is-mine-done';
+        leftIcon = CHECK_ICON;
+        leftText = doneTime ? `Визит завершён сегодня в ${doneTime}` : 'Визит сегодня завершён';
+        rightText = 'Вернуть';
+        clickHandler = `reopenStoreVisit('${store.id}')`;
+      } else if (route.inRoute && route.isMine) {
+        btnClass += ' is-mine';
+        leftIcon = ROUTE_ICON;
+        leftText = 'В моём маршруте на сегодня';
+        rightText = 'Убрать';
+      } else if (route.inRoute && !route.isMine) {
+        btnClass += ' is-other';
+        leftIcon = USER_ICON;
+        leftText = route.isDone
+          ? `Сегодня посетил: ${route.ownerName}`
+          : `Сегодня в маршруте: ${route.ownerName}`;
+        rightText = 'Забрать';
       }
+
+      routeBar.innerHTML = `
+        <button type="button" class="${btnClass}" onclick="${clickHandler}">
+          <span class="detail-route-left">${leftIcon}<span>${esc(leftText)}</span></span>
+          <span class="detail-route-action">${esc(rightText)}</span>
+        </button>
+      `;
+      routeBar.classList.remove('hidden');
     }
   }
 
@@ -2004,7 +1992,6 @@ function renderStoreDetail() {
     );
   } else {
     tasksBox.innerHTML = openTasks.map(t => {
-      const media = getTaskMedia(t);
       const viewers = Array.isArray(t.viewed_by) ? t.viewed_by : [];
       const syncStatus = getTaskOutboxStatus(t.id);
       const syncBadge = syncStatus === 'failed'
@@ -2013,41 +2000,23 @@ function renderStoreDetail() {
 
       const mediaGridHtml = renderMediaGridHtml(t);
 
-      const addMediaBtn = !archived
-        ? `<button type="button" class="btn-add-photo-inline" onclick="triggerExistingTaskMedia('${t.id}')">${CAM_ICON} ${media.length ? '+ Ещё фото' : 'Добавить фото'}</button>`
+      const headerActionsHtml = !archived
+        ? `<div class="task-header-actions">
+             <button type="button" class="icon-btn" onclick="triggerExistingTaskMedia('${t.id}')" title="Добавить фото" aria-label="Добавить фото">${CAM_ICON}</button>
+             <button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="Редактировать заявку" aria-label="Редактировать заявку">${EDIT_ICON}</button>
+           </div>`
         : '';
 
-      const editBtn = !archived
-        ? `<button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="Редактировать заявку">${EDIT_ICON}</button>`
+      const urgentPillHtml = t.urgent
+        ? '<div class="status-pills-row"><span class="status-pill is-urgent">Срочно</span></div>'
         : '';
-
-      const isMine = Boolean(me.id && t.assigned_id && String(t.assigned_id) === String(me.id));
-      const pills = [];
-      if (t.urgent) pills.push('<span class="status-pill is-urgent">Срочно</span>');
-      if (t.assigned_name) {
-        pills.push(`<span class="status-pill is-work">В работе · ${esc(t.assigned_name)}</span>`);
-      } else if (!t.urgent) {
-        pills.push('<span class="status-pill is-need">Нужна замена</span>');
-      }
 
       const viewersInlineHtml = viewers.length
         ? `<span class="task-viewers-inline">${EYE_ICON}<span>${esc(viewers.map(v => v.name).join(', '))}</span></span>`
         : `<span class="task-viewers-inline is-unseen">${EYE_ICON}<span>Не просмотрено</span></span>`;
 
-      let workBtnHtml = '';
-      if (!archived) {
-        if (!t.assigned_id) {
-          workBtnHtml = `<button type="button" class="btn-work-action is-take" onclick="takeTask('${t.id}')">${WRENCH_ICON} Беру в работу</button>`;
-        } else if (isMine) {
-          workBtnHtml = `<button type="button" class="btn-work-action" onclick="releaseTask('${t.id}')">Снять с себя</button>`;
-        } else {
-          workBtnHtml = `<button type="button" class="btn-work-action" onclick="takeTask('${t.id}')">Забрать себе</button>`;
-        }
-      }
-
       const actionsHtml = !archived
         ? `<div class="task-actions">
-             ${workBtnHtml}
              <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">✓ Заменено</button>
            </div>`
         : '';
@@ -2056,7 +2025,7 @@ function renderStoreDetail() {
         <div class="card task-card ${t.urgent ? 'card-urgent' : ''}" id="taskCard_${esc(t.id)}">
           <div class="task-card-header">
             <div class="task-card-info">
-              <div class="status-pills-row">${pills.join('')}</div>
+              ${urgentPillHtml}
               <div class="task-card-title">${esc(t.part)}</div>
               ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
               <div class="task-meta-line">
@@ -2065,10 +2034,9 @@ function renderStoreDetail() {
               </div>
               ${syncBadge}
             </div>
-            ${editBtn}
+            ${headerActionsHtml}
           </div>
           ${mediaGridHtml}
-          ${addMediaBtn}
           ${actionsHtml}
         </div>
       `;
@@ -2505,57 +2473,6 @@ function saveTask() {
 
   modalMediaItems = [];
   editingTaskId = null;
-}
-
-function takeTask(taskId) {
-  const task = state.openTasks.find(t => t.id === taskId);
-  if (!task) return;
-
-  const me = getCurrentUser();
-  if (!me.id) {
-    showToast('Войди в аккаунт, чтобы взять задачу');
-    return;
-  }
-
-  haptic('medium');
-  const ts = nowLocalStr();
-  task.assigned_id = me.id;
-  task.assigned_name = me.name || 'Техник';
-  task.assigned_at = ts;
-
-  if (!Array.isArray(task.viewed_by)) task.viewed_by = [];
-  if (!task.viewed_by.some(v => String(v.id) === me.id)) {
-    task.viewed_by.push({ id: me.id, name: task.assigned_name, at: ts });
-  }
-
-  saveCache();
-  renderAll();
-  showToast('Задача взята в работу');
-
-  queueAction({
-    action: 'takeTask',
-    task_id: taskId,
-    user_id: me.id,
-    user_name: me.name
-  }, `В работу: ${task.part}`);
-}
-
-function releaseTask(taskId) {
-  const task = state.openTasks.find(t => t.id === taskId);
-  if (!task) return;
-
-  haptic('light');
-  task.assigned_id = '';
-  task.assigned_name = '';
-  task.assigned_at = '';
-  saveCache();
-  renderAll();
-  showToast('Задача снята с работы');
-
-  queueAction({
-    action: 'releaseTask',
-    task_id: taskId
-  }, `Снято: ${task.part}`);
 }
 
 function deleteCurrentTask() {

@@ -3085,3 +3085,137 @@ body.modal-open {
   flex-shrink: 0;
   opacity: 0.82;
 }
+/* === ОПТИМИЗАЦИЯ ИНТЕРФЕЙСА (v1.7) === */
+.detail-edit-icon-btn {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  border: none;
+  background: var(--surface);
+  color: var(--hint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.detail-edit-icon-btn:active {
+  transform: scale(0.92);
+  background: var(--surface-press);
+  color: var(--text);
+}
+
+.detail-edit-icon-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.detail-visit-line {
+  margin-top: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--hint);
+  line-height: 1.35;
+}
+
+.detail-visit-line svg {
+  width: 13.5px;
+  height: 13.5px;
+  flex-shrink: 0;
+  opacity: 0.82;
+}
+
+.detail-visit-line.is-fresh {
+  color: var(--success);
+}
+
+.detail-visit-line.is-stale {
+  color: var(--need);
+}
+
+.quick-btn.is-visit {
+  background: var(--success-soft);
+  color: var(--success);
+  box-shadow: none;
+}
+
+.quick-btn.is-visit-primary {
+  background: var(--success-solid);
+  color: #052e16;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.quick-btn.is-visit-subtle {
+  background: var(--surface);
+  color: var(--text-sec);
+}
+
+.detail-route-bar {
+  margin-top: 8px;
+}
+
+.detail-route-btn {
+  min-height: 38px;
+  padding: 7px 11px;
+  font-size: 13px;
+}
+
+.task-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-visit-done.is-full {
+  width: 100%;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 13.5px;
+}
+
+.btn-route-mode {
+  border: none;
+  background: var(--surface);
+  color: var(--text-sec);
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.12s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.btn-route-mode svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.btn-route-mode:active {
+  transform: scale(0.95);
+}
+
+.btn-route-mode.is-active {
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+
+.store-viewers.is-urgent-unseen {
+  color: var(--danger);
+  opacity: 0.92;
+}
