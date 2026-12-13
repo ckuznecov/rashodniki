@@ -1746,56 +1746,199 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-/* === СТАТУС PUSH-УВЕДОМЛЕНИЙ В ПРОФИЛЕ === */
-.push-status-row {
+/* === ПРОФИЛЬ И ЕДИНЫЙ БЛОК УВЕДОМЛЕНИЙ === */
+.account-card {
   background: var(--surface-elevated);
-  border-radius: 13px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
+  border-radius: 15px;
+  padding: 13px 14px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
-.push-status-info {
+.account-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-tint);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.account-meta {
   min-width: 0;
   flex: 1;
 }
 
-.push-status-title {
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--text);
-}
-
-.push-status-sub {
-  font-size: 12.5px;
+.account-city {
+  margin-top: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
   color: var(--hint);
-  margin-top: 2px;
+  line-height: 1.35;
 }
 
-.push-status-sub.is-ok {
+.account-city svg {
+  width: 13.5px;
+  height: 13.5px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.sheet-section {
+  margin-top: 14px;
+}
+
+.sheet-section-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  color: var(--hint);
+  margin: 0 0 7px 4px;
+}
+
+.settings-group {
+  background: var(--surface-elevated);
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+.settings-row {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-row-interactive {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.12s ease;
+}
+
+.settings-row-interactive:active {
+  background: var(--surface-press);
+}
+
+.settings-row-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--seg-bg);
+  color: var(--text-sec);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.settings-row-icon svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+.settings-row-icon.is-accent {
+  background: var(--accent-soft);
+  color: var(--accent-tint);
+}
+
+.settings-row-icon.is-ok {
+  background: var(--success-soft);
   color: var(--success);
 }
 
-.push-status-sub.is-warn {
+.settings-row-icon.is-warn {
+  background: var(--need-soft);
   color: var(--need);
+}
+
+.settings-row-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-row-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.settings-row-sub {
+  font-size: 12.5px;
+  color: var(--hint);
+  margin-top: 2px;
+  line-height: 1.32;
+}
+
+.settings-row-sub.is-ok {
+  color: var(--success);
+}
+
+.settings-row-sub.is-warn {
+  color: var(--need);
+}
+
+.settings-divider {
+  height: 1px;
+  background: var(--hairline);
+  margin: 0 14px 0 60px;
+}
+
+.settings-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.settings-pill.is-ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.settings-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
 }
 
 .btn-push-enable {
   background: var(--accent-soft);
   color: var(--accent-tint);
 }
-.tg-notify-row {
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-}
 
 .switch.switch-accent input:checked + .switch-slider {
   background: var(--accent);
 }
+
+.account-version {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--hint);
+  opacity: 0.72;
+}
+
 /* === БЛОКИРОВКА ФОНА И СВАЙП-ЗАКРЫТИЕ ШТОРОК === */
 html.modal-open,
 body.modal-open {

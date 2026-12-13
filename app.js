@@ -112,43 +112,80 @@ async function submitLoginCode() {
 }
 
 function handleBrandLogoClick() {
-  if (isTelegramEnv) return;
   openAccountModal();
+}
+
+function getUserInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'R';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function syncNotifySectionVisibility() {
+  const section = document.getElementById('notifySection');
+  const pushRow = document.getElementById('pushStatusRow');
+  const tgRow = document.getElementById('tgNotifyRow');
+  const divider = document.getElementById('notifyDivider');
+  if (!section || !pushRow || !tgRow || !divider) return;
+
+  const pushVisible = !pushRow.classList.contains('hidden');
+  const tgVisible = !tgRow.classList.contains('hidden');
+
+  section.classList.toggle('hidden', isTelegramEnv || (!pushVisible && !tgVisible));
+  divider.classList.toggle('hidden', !(pushVisible && tgVisible));
 }
 
 function renderPushStatusInModal() {
   const row = document.getElementById('pushStatusRow');
+  const iconEl = document.getElementById('pushStatusIcon');
   const textEl = document.getElementById('pushStatusText');
+  const badgeEl = document.getElementById('pushStatusBadge');
   const btn = document.getElementById('pushEnableBtn');
   if (!row || !textEl || !btn) return;
 
-  if (!isCapacitorEnv || !getPushPlugin()) {
+  if (isTelegramEnv || !isCapacitorEnv || !getPushPlugin()) {
     row.classList.add('hidden');
+    syncNotifySectionVisibility();
     return;
   }
 
   row.classList.remove('hidden');
-  textEl.className = 'push-status-sub';
+  textEl.className = 'settings-row-sub';
+  if (iconEl) iconEl.className = 'settings-row-icon';
+  if (badgeEl) badgeEl.classList.add('hidden');
 
   if (pushPermissionState === 'granted' && currentPushToken) {
-    textEl.textContent = lastSyncedPushKey ? 'Включены и активны' : 'Подключаются к серверу...';
-    textEl.classList.add('is-ok');
+    if (lastSyncedPushKey) {
+      textEl.textContent = 'Срочные замены и сводки в 09:00';
+      if (iconEl) iconEl.classList.add('is-ok');
+      if (badgeEl) badgeEl.classList.remove('hidden');
+    } else {
+      textEl.textContent = 'Подключаются к серверу...';
+      textEl.classList.add('is-ok');
+      if (iconEl) iconEl.classList.add('is-accent');
+    }
     btn.classList.add('hidden');
   } else if (pushPermissionState === 'denied') {
     textEl.textContent = 'Отключены в настройках Android';
     textEl.classList.add('is-warn');
+    if (iconEl) iconEl.classList.add('is-warn');
     btn.classList.remove('hidden');
     btn.textContent = 'Проверить';
   } else if (pushPermissionState === 'error') {
-    textEl.textContent = 'Ожидают настройки Firebase';
+    textEl.textContent = 'Не удалось подключить уведомления';
     textEl.classList.add('is-warn');
+    if (iconEl) iconEl.classList.add('is-warn');
     btn.classList.remove('hidden');
     btn.textContent = 'Повторить';
   } else {
     textEl.textContent = 'Срочные замены и сводки в 09:00';
+    if (iconEl) iconEl.classList.add('is-accent');
     btn.classList.remove('hidden');
     btn.textContent = 'Включить';
   }
+
+  syncNotifySectionVisibility();
 }
 
 function enablePushFromModal() {
@@ -167,6 +204,7 @@ function renderTgNotifyInModal() {
   const me = getCurrentUser();
   if (isTelegramEnv || !me.id || me.accessStatus !== 'ok') {
     row.classList.add('hidden');
+    syncNotifySectionVisibility();
     return;
   }
 
@@ -176,6 +214,8 @@ function renderTgNotifyInModal() {
   sub.textContent = me.tgNotify
     ? 'Срочные заявки и сводки в 09:00'
     : 'Только push-уведомления в приложении';
+
+  syncNotifySectionVisibility();
 }
 
 async function toggleTgNotify(checkboxEl) {
@@ -226,16 +266,28 @@ async function toggleTgNotify(checkboxEl) {
   }
 }
 
-function openAccountModal() {
+function renderAccountModalContent() {
   const me = getCurrentUser();
-  haptic('light');
-  document.getElementById('accountName').textContent = me.name || 'Пользователь';
-  const scopeText = me.isAdmin
-    ? 'Админ · все города'
+  const displayName = me.name || 'Пользователь';
+  const avatarEl = document.getElementById('accountAvatar');
+  if (avatarEl) avatarEl.textContent = getUserInitials(displayName);
+  document.getElementById('accountName').textContent = displayName;
+
+  const cityText = me.isAdmin
+    ? 'Все города'
     : (me.cities.length ? me.cities.join(', ') : 'Город не назначен');
-  document.getElementById('accountScope').textContent = scopeText;
+  document.getElementById('accountScope').textContent = cityText;
+
+  const logoutWrap = document.getElementById('accountLogoutWrap');
+  if (logoutWrap) logoutWrap.classList.toggle('hidden', isTelegramEnv);
+
   renderPushStatusInModal();
   renderTgNotifyInModal();
+}
+
+function openAccountModal() {
+  haptic('light');
+  renderAccountModalContent();
   openSheetModal('accountModal');
 }
 
@@ -439,8 +491,7 @@ function renderAll() {
   renderArchivedStores();
   if (state.selectedStoreId) renderStoreDetail();
   if (document.getElementById('accountModal')?.classList.contains('open')) {
-    renderPushStatusInModal();
-    renderTgNotifyInModal();
+    renderAccountModalContent();
   }
   renderOutboxBanner();
 }

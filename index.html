@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="style.css?v=1.1" />
 </head>
 <body>
 
@@ -49,7 +49,7 @@
   <!-- Компактная однострочная шапка: [Логотип] [Магазины | Архив] [+] -->
   <div class="topbar" id="mainTopbar">
     <div class="topbar-row">
-      <button type="button" class="brand-logo" id="brandLogoBtn" onclick="handleBrandLogoClick()" aria-label="Аккаунт">
+      <button type="button" class="brand-logo" id="brandLogoBtn" onclick="handleBrandLogoClick()" aria-label="Профиль">
         <svg viewBox="0 0 24 24" fill="none">
           <rect x="4" y="6.5" width="16" height="11" rx="4.5" stroke="#ffffff" stroke-width="2.1"/>
           <circle cx="9.2" cy="12" r="1.5" fill="#ffffff"/>
@@ -240,33 +240,72 @@
     </div>
   </div>
 
-  <!-- Шторка: профиль и выход (для APK / браузера) -->
+  <!-- Шторка: профиль и уведомления (APK, браузер и Telegram) -->
   <div class="modal-bg" id="accountModal" onclick="closeModal('accountModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
-      <h3>Аккаунт</h3>
-      <div class="account-box">
-        <div class="account-name" id="accountName">—</div>
-        <div class="account-scope" id="accountScope">—</div>
-      </div>
-      <div class="push-status-row hidden" id="pushStatusRow">
-        <div class="push-status-info">
-          <div class="push-status-title">Уведомления</div>
-          <div class="push-status-sub" id="pushStatusText">Проверяю...</div>
+      <h3>Профиль</h3>
+
+      <div class="account-card">
+        <div class="account-avatar" id="accountAvatar" aria-hidden="true">R</div>
+        <div class="account-meta">
+          <div class="account-name" id="accountName">—</div>
+          <div class="account-city">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            <span id="accountScope">—</span>
+          </div>
         </div>
-        <button type="button" class="btn-sm btn-push-enable hidden" id="pushEnableBtn" onclick="enablePushFromModal()">Включить</button>
       </div>
-      <label class="push-status-row tg-notify-row hidden" id="tgNotifyRow">
-        <div class="push-status-info">
-          <div class="push-status-title">Дублировать в Telegram</div>
-          <div class="push-status-sub" id="tgNotifySub">Только push-уведомления в приложении</div>
+
+      <div class="sheet-section hidden" id="notifySection">
+        <div class="sheet-section-label">Уведомления</div>
+        <div class="settings-group">
+          <div class="settings-row hidden" id="pushStatusRow">
+            <div class="settings-row-icon" id="pushStatusIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+            </div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">Push-уведомления</div>
+              <div class="settings-row-sub" id="pushStatusText">Проверяю...</div>
+            </div>
+            <span class="settings-pill is-ok hidden" id="pushStatusBadge">
+              <span class="settings-pill-dot"></span>Активны
+            </span>
+            <button type="button" class="btn-sm btn-push-enable hidden" id="pushEnableBtn" onclick="enablePushFromModal()">Включить</button>
+          </div>
+
+          <div class="settings-divider hidden" id="notifyDivider"></div>
+
+          <label class="settings-row settings-row-interactive hidden" id="tgNotifyRow">
+            <div class="settings-row-icon is-accent" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">Дублировать в Telegram</div>
+              <div class="settings-row-sub" id="tgNotifySub">Только push-уведомления в приложении</div>
+            </div>
+            <span class="switch switch-accent">
+              <input type="checkbox" id="tgNotifyInput" onchange="toggleTgNotify(this)" />
+              <span class="switch-slider"></span>
+            </span>
+          </label>
         </div>
-        <span class="switch switch-accent">
-          <input type="checkbox" id="tgNotifyInput" onchange="toggleTgNotify(this)" />
-          <span class="switch-slider"></span>
-        </span>
-      </label>
-      <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
+      </div>
+
+      <div class="modal-divider-wrap hidden" id="accountLogoutWrap">
+        <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
+      </div>
+
+      <div class="account-version">ReCon · v1.1</div>
     </div>
   </div>
 
@@ -303,8 +342,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=19"></script>
-  <script src="lightbox.js?v=19"></script>
-  <script src="app.js?v=19"></script>
+  <script src="sync.js?v=1.1"></script>
+  <script src="lightbox.js?v=1.1"></script>
+  <script src="app.js?v=1.1"></script>
 </body>
 </html>
