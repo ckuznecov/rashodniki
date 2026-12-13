@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=1.8" />
+  <link rel="stylesheet" href="style.css?v=1.9" />
 </head>
 <body>
 
@@ -46,10 +46,10 @@
     </div>
   </div>
 
-  <!-- Компактная однострочная шапка: [Логотип] [ReCon по центру] [+] -->
+  <!-- Компактная однострочная шапка: [Логотип] [ReCon по центру] [Профиль] -->
   <div class="topbar" id="mainTopbar">
     <div class="topbar-row topbar-row-centered">
-      <button type="button" class="brand-logo" id="brandLogoBtn" onclick="handleBrandLogoClick()" aria-label="Профиль">
+      <button type="button" class="brand-logo is-static" id="brandLogoBtn" onclick="handleBrandLogoClick()" aria-label="ReCon">
         <svg viewBox="0 0 24 24" fill="none">
           <rect x="4" y="6.5" width="16" height="11" rx="4.5" stroke="#ffffff" stroke-width="2.1"/>
           <circle cx="9.2" cy="12" r="1.5" fill="#ffffff"/>
@@ -61,10 +61,10 @@
 
       <div class="topbar-brand-title" id="topbarBrandTitle">ReCon</div>
 
-      <button type="button" class="top-icon-btn primary" id="addStoreTopBtn" onclick="handleTopAddClick()" title="Добавить магазин">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="12" y1="5" x2="12" y2="19"/>
-          <line x1="5" y1="12" x2="19" y2="12"/>
+      <button type="button" class="top-icon-btn" id="profileTopBtn" onclick="openAccountModal()" title="Профиль" aria-label="Профиль">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
         </svg>
       </button>
     </div>
@@ -190,19 +190,8 @@
     <div class="footer-actions hidden" id="detailFooterActions"></div>
   </div>
 
-  <!-- Нижняя панель навигации: Магазины | Маршрут -->
+  <!-- Нижняя панель навигации: Маршрут | Магазины -->
   <nav class="main-bottom-nav" id="mainBottomNav" aria-label="Навигация">
-    <button type="button" class="bottom-nav-btn active" id="tabStores" onclick="switchTab('stores')" aria-label="Магазины">
-      <span class="bottom-nav-icon-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 9l2-4h14l2 4"/>
-          <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/>
-          <path d="M9 21v-6h6v6"/>
-        </svg>
-      </span>
-      <span class="bottom-nav-label">Магазины</span>
-    </button>
-
     <button type="button" class="bottom-nav-btn" id="tabRoute" onclick="switchTab('route')" aria-label="Маршрут">
       <span class="bottom-nav-icon-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -213,6 +202,17 @@
         <span class="bottom-nav-badge hidden" id="countRoute">0</span>
       </span>
       <span class="bottom-nav-label">Маршрут</span>
+    </button>
+
+    <button type="button" class="bottom-nav-btn active" id="tabStores" onclick="switchTab('stores')" aria-label="Магазины">
+      <span class="bottom-nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l2-4h14l2 4"/>
+          <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/>
+          <path d="M9 21v-6h6v6"/>
+        </svg>
+      </span>
+      <span class="bottom-nav-label">Магазины</span>
     </button>
   </nav>
 
@@ -307,7 +307,26 @@
       </div>
 
       <div class="sheet-section hidden" id="profileArchiveSection">
+        <div class="sheet-section-label">Магазины</div>
         <div class="settings-group">
+          <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="openStoreModalFromProfile()">
+            <div class="settings-row-icon is-accent" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">Добавить магазин</div>
+              <div class="settings-row-sub">Новая точка в списке</div>
+            </div>
+            <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+
+          <div class="settings-divider"></div>
+
           <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="openArchiveFromProfile()">
             <div class="settings-row-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -373,7 +392,7 @@
         <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
       </div>
 
-      <div class="account-version">ReCon · v1.8</div>
+      <div class="account-version">ReCon · v1.9</div>
     </div>
   </div>
 
@@ -432,8 +451,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.8"></script>
-  <script src="lightbox.js?v=1.8"></script>
-  <script src="app.js?v=1.8"></script>
+  <script src="sync.js?v=1.9"></script>
+  <script src="lightbox.js?v=1.9"></script>
+  <script src="app.js?v=1.9"></script>
 </body>
 </html>

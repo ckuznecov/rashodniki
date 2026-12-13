@@ -3342,3 +3342,30 @@ body.modal-open {
   background: var(--success-solid);
   color: #052e16;
 }
+/* === ШАПКА С ПРОФИЛЕМ СПРАВА И КНОПКИ ЗАГОЛОВКА МАРШРУТА (v1.9) === */
+.brand-logo.is-static {
+  cursor: default;
+}
+
+.brand-logo.is-static:active {
+  transform: none;
+}
+
+.route-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.route-header-bar .btn-route-pick-inline {
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+
+.route-header-bar .route-header-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

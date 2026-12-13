@@ -542,6 +542,7 @@ function loadCache() {
     state.openTasks = (parsed.openTasks || []).map(normalizeTask);
     state.archive = (parsed.archive || []).map(normalizeTask);
     hasRenderedData = true;
+    if (typeof applySmartStartTab === 'function') applySmartStartTab('cache');
     applyTabUI();
     renderAll();
     return true;
@@ -579,6 +580,7 @@ function applyServerData(data) {
 
   hasRenderedData = true;
   saveCache();
+  if (typeof applySmartStartTab === 'function') applySmartStartTab('server');
   applyTabUI();
   renderAll();
 
@@ -960,7 +962,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.8').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.9').catch(() => {});
   });
 }
 

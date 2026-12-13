@@ -33,6 +33,34 @@ let editingTaskId = null;
 let modalMediaItems = [];
 let mediaUploadTargetTaskId = null;
 let lastExitBackTs = 0;
+let userTouchedTab = false;
+let initialSmartStartDone = false;
+
+function applySmartStartTab(source) {
+  if (userTouchedTab || state.selectedStoreId || state.tab === 'archive' || needsStandaloneLogin()) {
+    return;
+  }
+  if (source === 'server' && initialSmartStartDone) {
+    return;
+  }
+  const me = getCurrentUser();
+  const todayIso = getActiveTodayIso();
+  const hasActiveRoute = Boolean(
+    me.id &&
+    me.accessStatus === 'ok' &&
+    todayIso &&
+    state.stores.some(s =>
+      s.route_date === todayIso &&
+      String(s.route_user_id || '') === String(me.id) &&
+      !s.route_done
+    )
+  );
+  state.tab = hasActiveRoute ? 'route' : 'stores';
+  state.lastMainTab = state.tab;
+  if (source === 'server') {
+    initialSmartStartDone = true;
+  }
+}
 
 // === ВХОД ПО КОДУ И АККАУНТ (APK / БРАУЗЕР) ===
 
@@ -121,7 +149,7 @@ async function submitLoginCode() {
 }
 
 function handleBrandLogoClick() {
-  openAccountModal();
+  // В v1.11 здесь появится скрытое меню переключения города и роли для админов
 }
 
 function getUserInitials(name) {
@@ -314,6 +342,12 @@ function renderAccountModalContent() {
   renderTgNotifyInModal();
 }
 
+function openStoreModalFromProfile() {
+  haptic('light');
+  closeModal('accountModal');
+  openStoreModal();
+}
+
 function openArchiveFromProfile() {
   haptic('light');
   closeModal('accountModal');
@@ -322,8 +356,11 @@ function openArchiveFromProfile() {
 
 function openArchiveView() {
   if (needsStandaloneLogin()) return;
+  userTouchedTab = true;
   if (routeEditMode) {
     routeEditMode = false;
+    userTouchedTab = false;
+    initialSmartStartDone = false;
     flushPendingRouteReorder();
   }
   if (state.tab === 'stores' || state.tab === 'route') {
@@ -436,10 +473,6 @@ function handleSystemBack() {
     closeArchiveView();
     return;
   }
-  if (state.tab !== 'stores' && !needsStandaloneLogin()) {
-    switchTab('stores');
-    return;
-  }
 
   if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.exitApp) {
     const now = Date.now();
@@ -492,14 +525,6 @@ function renderSkeletons() {
   `).join('');
 }
 
-function handleTopAddClick() {
-  if (state.tab === 'route') {
-    openRoutePickerModal();
-  } else {
-    openStoreModal();
-  }
-}
-
 function applyTabUI() {
   if (needsStandaloneLogin()) return;
 
@@ -511,14 +536,9 @@ function applyTabUI() {
   const archiveBackBtn = document.getElementById('archiveBackBtn');
   const tabStores = document.getElementById('tabStores');
   const tabRoute = document.getElementById('tabRoute');
-  const addBtn = document.getElementById('addStoreTopBtn');
 
   if (tabStores) tabStores.classList.toggle('active', !isRoute && !isArchive);
   if (tabRoute) tabRoute.classList.toggle('active', isRoute);
-  if (addBtn) {
-    addBtn.title = isRoute ? 'Выбрать магазины в маршрут' : 'Добавить магазин';
-    addBtn.setAttribute('aria-label', addBtn.title);
-  }
 
   if (archiveBackBtn) {
     archiveBackBtn.classList.toggle('hidden', isTelegramEnv);
@@ -596,12 +616,6 @@ function buildCityFilterPillsHtml(sourceList, includeStatusDots, tasksByStore) {
 function renderCityFilterBar() {
   const mainBar = document.getElementById('cityFilterBar');
   const archiveBar = document.getElementById('archiveCityFilterBar');
-  const addBtn = document.getElementById('addStoreTopBtn');
-  const me = getCurrentUser();
-
-  if (addBtn) {
-    addBtn.classList.toggle('hidden', me.accessStatus !== 'ok');
-  }
 
   if (!canSwitchCities()) {
     if (mainBar) { mainBar.classList.add('hidden'); mainBar.innerHTML = ''; }
@@ -650,6 +664,7 @@ function renderAll() {
 
 function switchTab(tab) {
   haptic('light');
+  userTouchedTab = true;
   if (tab !== 'route' && routeEditMode) {
     routeEditMode = false;
     flushPendingRouteReorder();
@@ -1476,6 +1491,13 @@ function renderRouteView() {
        </button>`
     : '';
 
+  const pickBtnHtml = !routeEditMode
+    ? `<button type="button" class="btn-route-pick-inline" onclick="openRoutePickerModal()">
+         ${PLUS_ICON}
+         <span>Выбрать</span>
+       </button>`
+    : '';
+
   const activeHtml = activeStops.map((s, idx) =>
     renderRouteCardHtml(s, idx, activeStops.length, tasksByStore[s.id])
   ).join('');
@@ -1491,7 +1513,10 @@ function renderRouteView() {
   container.innerHTML = `
     <div class="route-header-bar">
       <div class="route-header-title">${esc(headerTitle)}</div>
-      ${modeBtnHtml}
+      <div class="route-header-actions">
+        ${modeBtnHtml}
+        ${pickBtnHtml}
+      </div>
     </div>
     ${progressBarHtml}
     ${activeHtml}
@@ -1657,8 +1682,8 @@ function renderStores() {
     const emptySub = state.selectedCity === '__none__'
       ? 'У всех магазинов уже указан город'
       : (state.selectedCity !== 'all'
-        ? `В городе ${state.selectedCity} пока нет точек — нажми «+», чтобы добавить`
-        : 'Нажми «+» в правом верхнем углу, чтобы добавить первую точку');
+        ? `В городе ${state.selectedCity} пока нет точек — добавить новую можно в профиле`
+        : 'Открой профиль в правом верхнем углу, чтобы добавить первую точку');
     container.innerHTML = renderEmpty('store', 'Пока нет магазинов', emptySub);
     return;
   }
@@ -1768,6 +1793,7 @@ function updateDetailBottomBar(archived) {
 
 function openStoreDetail(storeId) {
   haptic('light');
+  userTouchedTab = true;
   state.selectedStoreId = storeId;
   state.storeTab = isStoreArchived(storeId) ? 'archive' : 'open';
 
