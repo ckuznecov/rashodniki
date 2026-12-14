@@ -37,6 +37,23 @@ let userTouchedTab = false;
 let initialSmartStartDone = false;
 let promptCompleteVisitStoreId = null;
 let detailNoteExpandedStoreId = null;
+let colleaguesRouteExpanded = false;
+const expandedViewersTaskIds = new Set();
+
+function toggleColleaguesRoute() {
+  haptic('light');
+  colleaguesRouteExpanded = !colleaguesRouteExpanded;
+  renderRouteView();
+}
+
+function toggleTaskViewers(taskId, e) {
+  if (e) e.stopPropagation();
+  if (!taskId) return;
+  haptic('light');
+  if (expandedViewersTaskIds.has(taskId)) expandedViewersTaskIds.delete(taskId);
+  else expandedViewersTaskIds.add(taskId);
+  if (state.selectedStoreId) renderStoreDetail();
+}
 
 function toggleDetailStoreNote() {
   const noteBox = document.getElementById('detailStoreNote');
@@ -1039,6 +1056,9 @@ function logoutAccount() {
     userTouchedTab = false;
     initialSmartStartDone = false;
     promptCompleteVisitStoreId = null;
+    detailNoteExpandedStoreId = null;
+    colleaguesRouteExpanded = false;
+    expandedViewersTaskIds.clear();
     state.selectedCity = 'all';
     state.adminViewMode = 'admin';
     state.storesFilter = 'all';
@@ -2109,13 +2129,32 @@ function renderColleaguesRouteSectionHtml(colleagueStores, tasksByStore, isTop =
     ).join('');
   }
 
-  return `
-    <div class="colleagues-section ${isTop ? 'is-top' : ''}">
-      <div class="section-label">
-        <span>У коллег сегодня</span>
-        <span class="section-label-count">${colleagueStores.length}</span>
+  if (isTop) {
+    return `
+      <div class="colleagues-section is-top">
+        <div class="section-label">
+          <span>У коллег сегодня</span>
+          <span class="section-label-count">${colleagueStores.length}</span>
+        </div>
+        ${bodyHtml}
       </div>
-      ${bodyHtml}
+    `;
+  }
+
+  const isOpen = Boolean(colleaguesRouteExpanded);
+  return `
+    <div class="colleagues-section">
+      <button type="button" class="colleagues-toggle-btn ${isOpen ? 'is-open' : ''}" onclick="toggleColleaguesRoute()" aria-expanded="${isOpen ? 'true' : 'false'}">
+        <span class="colleagues-toggle-left">
+          ${USER_ICON}
+          <span>У коллег сегодня</span>
+        </span>
+        <span class="colleagues-toggle-right">
+          <span class="colleagues-toggle-count">${colleagueStores.length}</span>
+          <span class="colleagues-toggle-chevron">${DOWN_ICON}</span>
+        </span>
+      </button>
+      ${isOpen ? bodyHtml : ''}
     </div>
   `;
 }
@@ -2598,6 +2637,7 @@ function openStoreDetail(storeId) {
   haptic('light');
   userTouchedTab = true;
   detailNoteExpandedStoreId = null;
+  expandedViewersTaskIds.clear();
   state.selectedStoreId = storeId;
   state.storeTab = isStoreArchived(storeId) ? 'archive' : 'open';
 
@@ -2631,6 +2671,7 @@ function closeStoreDetail(fromPopState = false) {
   state.selectedStoreId = null;
   promptCompleteVisitStoreId = null;
   detailNoteExpandedStoreId = null;
+  expandedViewersTaskIds.clear();
 
   document.getElementById('viewStoreDetail').classList.add('hidden');
   document.getElementById('detailBottomBar').classList.add('hidden');
@@ -2880,9 +2921,18 @@ function renderStoreDetail() {
       if (t.kind === 'admin') pillParts.push('<span class="status-pill is-admin-task">Задача</span>');
       const urgentPillHtml = pillParts.length ? `<div class="status-pills-row">${pillParts.join('')}</div>` : '';
 
-      const viewersInlineHtml = viewers.length
-        ? `<span class="task-viewers-inline">${EYE_ICON}<span>${esc(viewers.map(v => v.name).join(', '))}</span></span>`
-        : `<span class="task-viewers-inline is-unseen">${EYE_ICON}<span>Не просмотрено</span></span>`;
+      let viewersInlineHtml = '';
+      if (!viewers.length) {
+        viewersInlineHtml = `<span class="task-viewers-inline is-unseen">${EYE_ICON}<span>Не просмотрено</span></span>`;
+      } else if (viewers.length === 1) {
+        viewersInlineHtml = `<span class="task-viewers-inline">${EYE_ICON}<span>${esc(viewers[0].name)}</span></span>`;
+      } else if (expandedViewersTaskIds.has(t.id)) {
+        viewersInlineHtml = `<button type="button" class="task-viewers-btn" onclick="toggleTaskViewers('${esc(t.id)}', event)">${EYE_ICON}<span>${esc(viewers.map(v => v.name).join(', '))}</span></button>`;
+      } else {
+        const firstName = String(viewers[0].name || '').trim().split(/\s+/)[0] || viewers[0].name;
+        const restCount = viewers.length - 1;
+        viewersInlineHtml = `<button type="button" class="task-viewers-btn" onclick="toggleTaskViewers('${esc(t.id)}', event)">${EYE_ICON}<span>${esc(firstName)} <span class="viewers-more-hint">и ещё ${restCount}</span></span></button>`;
+      }
 
       const actionsHtml = !archived
         ? `<div class="task-actions">

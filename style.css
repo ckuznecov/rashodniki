@@ -3993,3 +3993,119 @@ body.modal-open {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* === СВОРАЧИВАЕМЫЙ БЛОК КОЛЛЕГ И КОМПАКТНЫЕ ПРОСМОТРЫ (v1.20) === */
+.colleagues-toggle-btn {
+  width: 100%;
+  border: none;
+  background: var(--surface);
+  color: var(--text-sec);
+  border-radius: 14px;
+  padding: 11px 14px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+.colleagues-toggle-btn:active {
+  background: var(--surface-press);
+  transform: scale(0.99);
+}
+
+.colleagues-toggle-btn.is-open {
+  margin-bottom: 10px;
+}
+
+.colleagues-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.colleagues-toggle-left svg {
+  width: 16px;
+  height: 16px;
+  color: var(--hint);
+  flex-shrink: 0;
+}
+
+.colleagues-toggle-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.colleagues-toggle-count {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 9px;
+  background: var(--seg-bg);
+  color: var(--text-sec);
+}
+
+.colleagues-toggle-chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--hint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease;
+}
+
+.colleagues-toggle-chevron svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.colleagues-toggle-btn.is-open .colleagues-toggle-chevron {
+  transform: rotate(180deg);
+}
+
+.task-viewers-btn {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 1px 6px 1px 0;
+  margin: -1px 0;
+  border: none;
+  background: transparent;
+  color: var(--hint);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.38;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  border-radius: 6px;
+  transition: color 0.12s ease, opacity 0.12s ease;
+}
+
+.task-viewers-btn:active {
+  color: var(--text-sec);
+  opacity: 0.78;
+}
+
+.task-viewers-btn svg {
+  width: 13.5px;
+  height: 13.5px;
+  flex-shrink: 0;
+  margin-top: 1.5px;
+  opacity: 0.8;
+}
+
+.task-viewers-btn .viewers-more-hint {
+  color: var(--accent-tint);
+  font-weight: 600;
+}
