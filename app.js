@@ -947,43 +947,11 @@ function renderAccountModalContent() {
     : (me.isAdmin ? `Админ · ${cityText}` : cityText);
   document.getElementById('accountScope').textContent = scopeWithRole;
 
-  const archiveSection = document.getElementById('profileArchiveSection');
-  if (archiveSection) {
-    const showArchive = me.accessStatus === 'ok';
-    archiveSection.classList.toggle('hidden', !showArchive);
-    if (showArchive) {
-      const archTotal = state.archivedStores.length;
-      const countEl = document.getElementById('profileArchiveCount');
-      const subEl = document.getElementById('profileArchiveSub');
-      if (countEl) {
-        countEl.textContent = archTotal;
-        countEl.classList.toggle('has-items', archTotal > 0);
-      }
-      if (subEl) {
-        subEl.textContent = archTotal > 0
-          ? 'Скрытые точки и история замен'
-          : 'Архивных точек пока нет';
-      }
-    }
-  }
-
   const logoutWrap = document.getElementById('accountLogoutWrap');
   if (logoutWrap) logoutWrap.classList.toggle('hidden', isTelegramEnv);
 
   renderPushStatusInModal();
   renderTgNotifyInModal();
-}
-
-function openStoreModalFromProfile() {
-  haptic('light');
-  closeModal('accountModal');
-  openStoreModal();
-}
-
-function openArchiveFromProfile() {
-  haptic('light');
-  closeModal('accountModal');
-  openArchiveView();
 }
 
 function openArchiveView() {
@@ -2452,14 +2420,33 @@ function getFilteredStores(sourceList) {
 }
 
 function selectStoresFilter(filterKey) {
-  const next = (filterKey === 'need' || filterKey === 'stale') ? filterKey : 'all';
+  const next = (filterKey === 'urgent' || filterKey === 'need' || filterKey === 'stale') ? filterKey : 'all';
   if (state.storesFilter === next) return;
   haptic('light');
   state.storesFilter = next;
   renderStores();
 }
 
-function renderStoresFilterBar(totalCount, needCount, hasUrgentNeed, staleCount) {
+function renderStoresHeaderBar(visible) {
+  const bar = document.getElementById('storesHeaderBar');
+  const badgeEl = document.getElementById('storesArchiveBadge');
+  if (!bar) return;
+
+  const me = getCurrentUser();
+  if (!visible || me.accessStatus !== 'ok') {
+    bar.classList.add('hidden');
+    return;
+  }
+
+  bar.classList.remove('hidden');
+  if (badgeEl) {
+    const archCount = getFilteredStores(state.archivedStores).length;
+    badgeEl.textContent = archCount;
+    badgeEl.classList.toggle('hidden', archCount === 0);
+  }
+}
+
+function renderStoresFilterBar(totalCount, urgentCount, needCount, staleCount) {
   const bar = document.getElementById('storesFilterBar');
   if (!bar) return;
 
@@ -2469,19 +2456,21 @@ function renderStoresFilterBar(totalCount, needCount, hasUrgentNeed, staleCount)
     return;
   }
 
-  const needDot = hasUrgentNeed
-    ? '<span class="city-pill-dot is-urgent"></span>'
-    : (needCount > 0 ? '<span class="city-pill-dot"></span>' : '');
+  const urgentDot = urgentCount > 0 ? '<span class="city-pill-dot is-urgent"></span>' : '';
+  const needDot = needCount > 0 ? '<span class="city-pill-dot"></span>' : '';
 
   bar.innerHTML = `
     <button type="button" class="store-filter-pill ${state.storesFilter === 'all' ? 'active' : ''}" onclick="selectStoresFilter('all')">
       Все <span class="store-filter-count">${totalCount}</span>
     </button>
+    <button type="button" class="store-filter-pill is-urgent-filter ${state.storesFilter === 'urgent' ? 'active' : ''}" onclick="selectStoresFilter('urgent')">
+      ${urgentDot}Срочные <span class="store-filter-count">${urgentCount}</span>
+    </button>
     <button type="button" class="store-filter-pill ${state.storesFilter === 'need' ? 'active' : ''}" onclick="selectStoresFilter('need')">
-      ${needDot}Нужна замена <span class="store-filter-count">${needCount}</span>
+      ${needDot}Замены <span class="store-filter-count">${needCount}</span>
     </button>
     <button type="button" class="store-filter-pill ${state.storesFilter === 'stale' ? 'active' : ''}" onclick="selectStoresFilter('stale')">
-      Давно (7+ дн.) <span class="store-filter-count">${staleCount}</span>
+      7+ дн. <span class="store-filter-count">${staleCount}</span>
     </button>
   `;
   bar.classList.remove('hidden');
@@ -2491,9 +2480,12 @@ function renderStores() {
   const container = document.getElementById('storesList');
   const filterBar = document.getElementById('storesFilterBar');
   if (renderAccessBlockedEmpty(container)) {
+    renderStoresHeaderBar(false);
     if (filterBar) { filterBar.classList.add('hidden'); filterBar.innerHTML = ''; }
     return;
   }
+
+  renderStoresHeaderBar(true);
 
   const tasksByStore = {};
   state.openTasks.forEach(t => {
@@ -2504,14 +2496,26 @@ function renderStores() {
   const filteredStores = getFilteredStores(state.stores);
 
   if (!filteredStores.length) {
-    renderStoresFilterBar(0, 0, false, 0);
+    renderStoresFilterBar(0, 0, 0, 0);
     const activeCityLabel = isEmulatingTechnician() ? getEffectiveTechCity() : state.selectedCity;
-    const emptySub = activeCityLabel === '__none__'
-      ? 'У всех магазинов уже указан город'
-      : (activeCityLabel && activeCityLabel !== 'all'
-        ? `В городе ${activeCityLabel} пока нет точек — добавить новую можно в профиле`
-        : 'Открой профиль в правом верхнем углу, чтобы добавить первую точку');
-    container.innerHTML = renderEmpty('store', 'Пока нет магазинов', emptySub);
+    if (activeCityLabel === '__none__') {
+      container.innerHTML = renderEmpty('store', 'Пока нет магазинов', 'У всех магазинов уже указан город');
+    } else {
+      const emptySub = (activeCityLabel && activeCityLabel !== 'all')
+        ? `В городе ${activeCityLabel} пока нет активных точек`
+        : 'Добавь первую точку, чтобы вести замены и маршруты';
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon-circle">${EMPTY_ICONS.store}</div>
+          <div class="empty-title">Пока нет магазинов</div>
+          <div class="empty-sub">${esc(emptySub)}</div>
+          <button type="button" class="empty-action-btn" onclick="openStoreModal()">
+            ${PLUS_ICON}
+            <span>Добавить магазин</span>
+          </button>
+        </div>
+      `;
+    }
     return;
   }
 
@@ -2527,6 +2531,15 @@ function renderStores() {
       return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
     });
 
+  const urgentStores = filteredStores
+    .filter(s => (tasksByStore[s.id] || []).some(t => t.urgent))
+    .sort((a, b) => {
+      const aUrg = (tasksByStore[a.id] || []).filter(t => t.urgent).length;
+      const bUrg = (tasksByStore[b.id] || []).filter(t => t.urgent).length;
+      if (bUrg !== aUrg) return bUrg - aUrg;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+    });
+
   const withoutTasks = filteredStores
     .filter(s => !(tasksByStore[s.id] || []).some(isPriorityTask))
     .sort(compareStoresByVisitStaleness);
@@ -2535,8 +2548,16 @@ function renderStores() {
     .filter(s => getStoreVisitInfo(s).daysAgo >= 7)
     .sort(compareStoresByVisitStaleness);
 
-  const hasUrgentNeed = withTasks.some(s => (tasksByStore[s.id] || []).some(t => t.urgent));
-  renderStoresFilterBar(filteredStores.length, withTasks.length, hasUrgentNeed, staleStores.length);
+  renderStoresFilterBar(filteredStores.length, urgentStores.length, withTasks.length, staleStores.length);
+
+  if (state.storesFilter === 'urgent') {
+    if (!urgentStores.length) {
+      container.innerHTML = renderEmpty('check', 'Срочных заявок нет', 'Все срочные вопросы закрыты', true);
+      return;
+    }
+    container.innerHTML = urgentStores.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');
+    return;
+  }
 
   if (state.storesFilter === 'need') {
     if (!withTasks.length) {
