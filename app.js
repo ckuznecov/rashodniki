@@ -351,7 +351,8 @@ function renderTeamModalContent() {
   const blockedUsers = team.filter(u => u.blocked);
 
   if (statsEl) {
-    statsEl.textContent = `Активных: ${activeUsers.length}`;
+    const apkCount = activeUsers.filter(u => u.hasApk).length;
+    statsEl.textContent = `Активных: ${activeUsers.length} · APK: ${apkCount}`;
   }
 
   if (!team.length) {
@@ -376,12 +377,19 @@ function renderTeamModalContent() {
       actionHtml = `<button type="button" class="btn-sm btn-danger" onclick="toggleUserBlocked('${esc(u.id)}', true)">Заблокировать</button>`;
     }
 
+    const apkBadgeHtml = (!u.blocked && u.hasApk)
+      ? '<span class="team-apk-pill">APK</span>'
+      : '';
+
     return `
       <div class="team-row ${u.blocked ? 'is-blocked' : ''}">
         <div class="team-row-left">
           <div class="colleague-avatar">${esc(getUserInitials(u.name))}</div>
           <div class="team-row-info">
-            <div class="team-row-name">${esc(u.name)}</div>
+            <div class="team-name-row">
+              <span class="team-row-name">${esc(u.name)}</span>
+              ${apkBadgeHtml}
+            </div>
             <div class="team-row-sub">${esc(subParts.join(' · '))}</div>
           </div>
         </div>
@@ -417,6 +425,7 @@ function toggleUserBlocked(targetId, shouldBlock) {
     user.active = !shouldBlock;
     user.state = shouldBlock ? 'blocked' : 'registered';
     if (shouldBlock) {
+      user.hasApk = false;
       state.stores.forEach(s => {
         if (String(s.route_user_id || '') === String(targetId)) {
           s.route_date = '';

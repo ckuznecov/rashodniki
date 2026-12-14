@@ -700,6 +700,7 @@ function applyServerData(data) {
   if (typeof applySmartStartTab === 'function') applySmartStartTab('server');
   applyTabUI();
   renderAll();
+  syncApkPresence();
 
   if (pendingPushStoreId && findAnyStore(pendingPushStoreId) && typeof openStoreDetail === 'function') {
     const targetId = pendingPushStoreId;
@@ -1079,7 +1080,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.13').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.14').catch(() => {});
   });
 }
 
@@ -1090,6 +1091,7 @@ let currentPushToken = '';
 let lastSyncedPushKey = '';
 let pushPermissionState = 'unknown';
 let pendingPushStoreId = null;
+let lastMarkedApkUserId = '';
 
 function getPushPlugin() {
   return isCapacitorEnv ? (window.Capacitor?.Plugins?.PushNotifications || null) : null;
@@ -1124,6 +1126,7 @@ function clearPushTokenOnServer(userId) {
   const uid = String(userId || '').trim();
   if (!uid || !isCapacitorEnv) return;
   lastSyncedPushKey = '';
+  lastMarkedApkUserId = '';
   fetchWithTimeout(API_URL, {
     method: 'POST',
     body: JSON.stringify({
@@ -1223,4 +1226,35 @@ async function initPushNotifications(forcePrompt = false) {
   if (typeof renderPushStatusInModal === 'function') {
     renderPushStatusInModal();
   }
+}
+function syncApkPresence() {
+  if (!isCapacitorEnv || needsStandaloneLogin()) return;
+  const me = getCurrentUser();
+  if (!me.id || me.accessStatus !== 'ok') return;
+  if (state.currentUser && state.currentUser.hasApk) {
+    lastMarkedApkUserId = me.id;
+    return;
+  }
+  if (lastMarkedApkUserId === me.id) return;
+  lastMarkedApkUserId = me.id;
+
+  fetchWithTimeout(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'markApk',
+      user_id: me.id
+    })
+  }, 10000)
+    .then(res => res.json())
+    .then(data => {
+      if (data && data.ok && state.currentUser) {
+        state.currentUser.hasApk = true;
+        saveCache();
+      } else {
+        lastMarkedApkUserId = '';
+      }
+    })
+    .catch(() => {
+      lastMarkedApkUserId = '';
+    });
 }

@@ -3918,3 +3918,23 @@ body.modal-open {
 .bulk-batch-progress.is-done {
   color: var(--success);
 }
+/* === СТАТУС APK В РАЗДЕЛЕ «КОМАНДА» (v1.14) === */
+.team-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.team-apk-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1.5px 6.5px;
+  border-radius: 6px;
+  background: var(--success-soft);
+  color: var(--success);
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
