@@ -703,10 +703,18 @@ function applyServerData(data) {
     state.currentUser = data.currentUser;
   }
 
-  state.stores = (data.stores || []).map(normalizeStore);
-  state.archivedStores = (data.archivedStores || []).map(normalizeStore);
-  state.openTasks = (data.openTasks || []).map(normalizeTask);
-  state.archive = (data.archive || []).map(normalizeTask);
+  if (Array.isArray(data.stores)) {
+    state.stores = data.stores.map(normalizeStore);
+  }
+  if (Array.isArray(data.archivedStores)) {
+    state.archivedStores = data.archivedStores.map(normalizeStore);
+  }
+  if (Array.isArray(data.openTasks)) {
+    state.openTasks = data.openTasks.map(normalizeTask);
+  }
+  if (Array.isArray(data.archive)) {
+    state.archive = data.archive.map(normalizeTask);
+  }
 
   applyAdminPrefsIfNeeded();
   sanitizeSelectedCity();
@@ -809,13 +817,21 @@ function markStoreTasksViewed(storeId) {
       action: 'markViewed',
       task_ids: taskIds,
       user_id: me.id,
-      user_name: me.name
+      user_name: me.name,
+      lite: true
     })
   }, 12000)
     .then(res => res.json())
     .then(data => {
-      if (data && data.ok && outbox.length === 0 && !hasPendingCompletions()) {
-        applyServerData(data);
+      if (data && data.ok) {
+        if (data.lite) {
+          if (data.ver) {
+            state.dataVer = String(data.ver).trim();
+            saveCache();
+          }
+        } else if (outbox.length === 0 && !hasPendingCompletions()) {
+          applyServerData(data);
+        }
       }
     })
     .catch(() => {
@@ -937,17 +953,21 @@ async function flushOutbox(forceRetry = false) {
 
     const hasPhoto = Boolean(item.payload && (item.payload.file_base64 || item.payload.photo_base64));
     const timeoutMs = hasPhoto ? 35000 : 15000;
+    const hasMoreQueued = outbox.length > 1;
+    const reqPayload = hasMoreQueued ? { ...item.payload, no_data: true } : item.payload;
 
     try {
       const res = await fetchWithTimeout(API_URL, {
         method: 'POST',
-        body: JSON.stringify(item.payload)
+        body: JSON.stringify(reqPayload)
       }, timeoutMs);
 
       const data = await res.json();
       if (data && data.ok) {
         outbox.shift();
-        lastServerData = data;
+        if (!data.no_data && Array.isArray(data.stores)) {
+          lastServerData = data;
+        }
         await saveOutbox();
         if (state.selectedStoreId) renderStoreDetail();
       } else {
@@ -1161,7 +1181,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.16').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.17').catch(() => {});
   });
 }
 
