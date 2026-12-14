@@ -80,7 +80,7 @@ function dismissVisitFinishPrompt() {
 }
 
 function applySmartStartTab(source) {
-  if (userTouchedTab || state.selectedStoreId || state.tab === 'archive' || needsStandaloneLogin()) {
+  if (userTouchedTab || state.selectedStoreId || state.tab === 'archive' || state.tab === 'profile' || needsStandaloneLogin()) {
     return;
   }
   if (source === 'server' && initialSmartStartDone) {
@@ -110,6 +110,7 @@ function showAuthScreen() {
   document.getElementById('detailTopbar').classList.add('hidden');
   document.getElementById('viewStores').classList.add('hidden');
   document.getElementById('viewRoute').classList.add('hidden');
+  document.getElementById('viewProfile').classList.add('hidden');
   document.getElementById('viewArchive').classList.add('hidden');
   document.getElementById('viewStoreDetail').classList.add('hidden');
   document.getElementById('mainBottomNav').classList.add('hidden');
@@ -930,12 +931,101 @@ async function toggleTgNotify(checkboxEl) {
   }
 }
 
-function renderAccountModalContent() {
+function formatSyncTimeShort(tsMs) {
+  if (!tsMs) return '';
+  const d = new Date(tsMs);
+  if (isNaN(d.getTime())) return '';
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function renderProfileSyncStatus() {
+  const iconEl = document.getElementById('profileSyncIcon');
+  const titleEl = document.getElementById('profileSyncTitle');
+  const subEl = document.getElementById('profileSyncSub');
+  const btnEl = document.getElementById('profileSyncBtn');
+  const queueDot = document.getElementById('profileQueueDot');
+
+  const failedItems = outbox.filter(i => i.failed);
+  const hasFailed = failedItems.length > 0;
+  const isOffline = navigator.onLine === false;
+
+  if (queueDot) {
+    queueDot.classList.toggle('hidden', !hasFailed && !isOffline);
+  }
+
+  if (!iconEl || !titleEl || !subEl || !btnEl) return;
+
+  iconEl.className = 'settings-row-icon';
+  subEl.className = 'settings-row-sub';
+  btnEl.disabled = false;
+
+  if (isFlushing || isLoadingData) {
+    iconEl.classList.add('is-accent', 'is-spinning');
+    iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
+    titleEl.textContent = isFlushing ? `Отправка (${outbox.length})...` : 'Обновление данных...';
+    subEl.textContent = isFlushing && outbox[0] ? outbox[0].label : 'Связь с сервером';
+    btnEl.textContent = 'Ждите...';
+    btnEl.disabled = true;
+    return;
+  }
+
+  if (hasFailed) {
+    iconEl.classList.add('is-warn');
+    iconEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    titleEl.textContent = `В очереди: ${outbox.length}`;
+    subEl.textContent = `${failedItems[0].label} · ${failedItems[0].error || 'нет связи'}`;
+    subEl.classList.add('is-warn');
+    btnEl.textContent = 'Повторить';
+    return;
+  }
+
+  if (isOffline) {
+    iconEl.classList.add('is-warn');
+    iconEl.innerHTML = EMPTY_ICONS.wifi;
+    titleEl.textContent = 'Нет интернета';
+    subEl.textContent = 'Изменения сохранятся в очередь и уйдут при сети';
+    subEl.classList.add('is-warn');
+    btnEl.textContent = 'Проверить';
+    return;
+  }
+
+  if (outbox.length > 0) {
+    iconEl.classList.add('is-accent');
+    iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
+    titleEl.textContent = `В очереди: ${outbox.length}`;
+    subEl.textContent = outbox[0].label || 'Ожидает отправки';
+    btnEl.textContent = 'Отправить';
+    return;
+  }
+
+  iconEl.classList.add('is-ok');
+  iconEl.innerHTML = CHECK_ICON;
+  const timeStr = formatSyncTimeShort(lastSyncCompletedAt);
+  titleEl.textContent = 'Данные актуальны';
+  subEl.textContent = timeStr ? `Последняя синхронизация в ${timeStr}` : 'Очередь отправки пуста';
+  btnEl.textContent = 'Обновить';
+}
+
+async function refreshFromProfile() {
+  haptic('light');
+  flushPendingRouteReorder();
+  if (hasPendingCompletions()) flushAllPendingCompletions();
+  if (outbox.length > 0) {
+    await flushOutbox(true);
+  } else {
+    await loadData(true);
+  }
+  renderProfileSyncStatus();
+}
+
+function renderProfileView() {
   const me = getCurrentUser();
   const displayName = me.name || 'Пользователь';
   const avatarEl = document.getElementById('accountAvatar');
   if (avatarEl) avatarEl.textContent = getUserInitials(displayName);
-  document.getElementById('accountName').textContent = displayName;
+  const nameEl = document.getElementById('accountName');
+  if (nameEl) nameEl.textContent = displayName;
 
   const cityText = me.isAdmin
     ? (state.selectedCity === 'all'
@@ -945,11 +1035,13 @@ function renderAccountModalContent() {
   const scopeWithRole = me.isLeader
     ? `Руководитель · ${cityText}`
     : (me.isAdmin ? `Админ · ${cityText}` : cityText);
-  document.getElementById('accountScope').textContent = scopeWithRole;
+  const scopeEl = document.getElementById('accountScope');
+  if (scopeEl) scopeEl.textContent = scopeWithRole;
 
   const logoutWrap = document.getElementById('accountLogoutWrap');
   if (logoutWrap) logoutWrap.classList.toggle('hidden', isTelegramEnv);
 
+  renderProfileSyncStatus();
   renderPushStatusInModal();
   renderTgNotifyInModal();
 }
@@ -1002,9 +1094,7 @@ function closeArchiveView(fromPopState = false) {
 }
 
 function openAccountModal() {
-  haptic('light');
-  renderAccountModalContent();
-  openSheetModal('accountModal');
+  switchTab('profile');
 }
 
 function logoutAccount() {
@@ -1013,7 +1103,6 @@ function logoutAccount() {
     stopAutoSync();
     state.dataVer = '';
     lastSyncCompletedAt = 0;
-    closeModal('accountModal');
     clearPushTokenOnServer(prevUid);
     clearAdminPrefs();
     setSavedAuthUserId('');
@@ -1072,10 +1161,6 @@ function handleSystemBack() {
   }
   if (document.getElementById('routePickerModal')?.classList.contains('open')) {
     closeModal('routePickerModal');
-    return;
-  }
-  if (document.getElementById('accountModal')?.classList.contains('open')) {
-    closeModal('accountModal');
     return;
   }
   if (document.getElementById('photoLightbox')?.classList.contains('open')) {
@@ -1159,15 +1244,20 @@ function applyTabUI() {
 
   const isArchive = state.tab === 'archive';
   const isRoute = state.tab === 'route';
+  const isProfile = state.tab === 'profile';
+  const isStores = !isRoute && !isArchive && !isProfile;
+
   const mainTopbar = document.getElementById('mainTopbar');
   const mainBottomNav = document.getElementById('mainBottomNav');
   const archiveTopbar = document.getElementById('archiveTopbar');
   const archiveBackBtn = document.getElementById('archiveBackBtn');
   const tabStores = document.getElementById('tabStores');
   const tabRoute = document.getElementById('tabRoute');
+  const tabProfile = document.getElementById('tabProfile');
 
-  if (tabStores) tabStores.classList.toggle('active', !isRoute && !isArchive);
+  if (tabStores) tabStores.classList.toggle('active', isStores);
   if (tabRoute) tabRoute.classList.toggle('active', isRoute);
+  if (tabProfile) tabProfile.classList.toggle('active', isProfile);
 
   if (archiveBackBtn) {
     archiveBackBtn.classList.toggle('hidden', isTelegramEnv);
@@ -1179,6 +1269,7 @@ function applyTabUI() {
     if (archiveTopbar) archiveTopbar.classList.add('hidden');
     document.getElementById('viewStores').classList.add('hidden');
     document.getElementById('viewRoute').classList.add('hidden');
+    document.getElementById('viewProfile').classList.add('hidden');
     document.getElementById('viewArchive').classList.add('hidden');
     tg?.BackButton?.show();
     return;
@@ -1187,8 +1278,9 @@ function applyTabUI() {
   if (mainTopbar) mainTopbar.classList.toggle('hidden', isArchive);
   if (mainBottomNav) mainBottomNav.classList.toggle('hidden', isArchive);
   if (archiveTopbar) archiveTopbar.classList.toggle('hidden', !isArchive);
-  document.getElementById('viewStores').classList.toggle('hidden', isArchive || isRoute);
+  document.getElementById('viewStores').classList.toggle('hidden', !isStores);
   document.getElementById('viewRoute').classList.toggle('hidden', !isRoute);
+  document.getElementById('viewProfile').classList.toggle('hidden', !isProfile);
   document.getElementById('viewArchive').classList.toggle('hidden', !isArchive);
 
   if (isArchive) {
@@ -1262,9 +1354,14 @@ function renderCityFilterBar() {
   });
 
   if (mainBar) {
-    const mainSource = state.tab === 'route' ? getAllRouteStoresTodayRaw() : state.stores;
-    mainBar.innerHTML = buildCityFilterPillsHtml(mainSource, true, tasksByStore);
-    mainBar.classList.remove('hidden');
+    if (state.tab === 'profile') {
+      mainBar.classList.add('hidden');
+      mainBar.innerHTML = '';
+    } else {
+      const mainSource = state.tab === 'route' ? getAllRouteStoresTodayRaw() : state.stores;
+      mainBar.innerHTML = buildCityFilterPillsHtml(mainSource, true, tasksByStore);
+      mainBar.classList.remove('hidden');
+    }
   }
   if (archiveBar) {
     archiveBar.innerHTML = buildCityFilterPillsHtml(state.archivedStores, false, tasksByStore);
@@ -1283,11 +1380,9 @@ function renderAll() {
   renderCityFilterBar();
   renderStores();
   renderRouteView();
+  renderProfileView();
   renderArchivedStores();
   if (state.selectedStoreId) renderStoreDetail();
-  if (document.getElementById('accountModal')?.classList.contains('open')) {
-    renderAccountModalContent();
-  }
   if (document.getElementById('routePickerModal')?.classList.contains('open')) {
     renderRoutePickerList();
   }
@@ -1311,7 +1406,7 @@ function switchTab(tab) {
     flushPendingRouteReorder();
   }
   state.tab = tab;
-  if (tab === 'stores' || tab === 'route') {
+  if (tab === 'stores' || tab === 'route' || tab === 'profile') {
     state.lastMainTab = tab;
   }
   applyTabUI();
@@ -1320,6 +1415,8 @@ function switchTab(tab) {
     renderArchivedStores();
   } else if (tab === 'route') {
     renderRouteView();
+  } else if (tab === 'profile') {
+    renderProfileView();
   } else {
     renderStores();
   }
@@ -2677,6 +2774,7 @@ function openStoreDetail(storeId) {
   document.getElementById('archiveTopbar').classList.add('hidden');
   document.getElementById('viewStores').classList.add('hidden');
   document.getElementById('viewRoute').classList.add('hidden');
+  document.getElementById('viewProfile').classList.add('hidden');
   document.getElementById('viewArchive').classList.add('hidden');
   document.getElementById('viewStoreDetail').classList.remove('hidden');
 
@@ -3775,7 +3873,6 @@ function isAnyOverlayOpen() {
     document.getElementById('storeActionsModal').classList.contains('open') ||
     document.getElementById('storeModal').classList.contains('open') ||
     document.getElementById('taskModal').classList.contains('open') ||
-    document.getElementById('accountModal').classList.contains('open') ||
     document.getElementById('adminSwitchModal').classList.contains('open') ||
     document.getElementById('teamModal').classList.contains('open') ||
     document.getElementById('bulkTaskModal').classList.contains('open') ||

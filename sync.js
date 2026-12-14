@@ -330,6 +330,7 @@ function showToast(msg, options = {}) {
 function setSyncing(isSyncing) {
   const dot = document.getElementById('syncDot');
   if (dot) dot.classList.toggle('is-syncing', isSyncing);
+  if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
 }
 
 function syncBodyModalLock() {
@@ -918,6 +919,7 @@ function showOutboxSavedCapsule() {
 }
 
 function renderOutboxBanner() {
+  if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
   const bar = document.getElementById('outboxBanner');
   if (!bar) return;
 
@@ -1147,12 +1149,17 @@ function discardOutbox() {
 }
 
 window.addEventListener('online', () => {
+  if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
   if (needsStandaloneLogin()) return;
   if (outbox.length > 0) {
     flushOutbox(true);
   } else {
     loadData(false, { silent: true });
   }
+});
+
+window.addEventListener('offline', () => {
+  if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
 });
 
 function stopAutoSync() {
@@ -1226,6 +1233,7 @@ async function loadData(forceFresh = false, options = {}) {
       if (data.unchanged) {
         if (data.ver) state.dataVer = String(data.ver).trim();
         lastSyncCompletedAt = Date.now();
+        if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
       } else {
         applyServerData(data);
       }
@@ -1310,7 +1318,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.1.4').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.2.0').catch(() => {});
   });
 }
 
