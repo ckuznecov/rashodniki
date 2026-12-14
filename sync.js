@@ -79,6 +79,7 @@ let state = {
   openTasks: [],
   archive: [],
   technicians: {},
+  team: [],
   cities: [...DEFAULT_CITIES],
   currentUser: {
     id: '',
@@ -509,6 +510,9 @@ function normalizeTask(t) {
     assigned_at: formatDateDisplay(t.assigned_at),
     replaced_by_id,
     replaced_by_name
+  ,
+    kind: String(t.kind || '').trim() || 'part',
+    batch_id: String(t.batch_id || '').trim()
   };
 }
 
@@ -611,6 +615,7 @@ function saveCache() {
       openTasks: stripHeavyForCache(state.openTasks),
       archive: stripHeavyForCache(state.archive),
       technicians: state.technicians || {},
+      team: Array.isArray(state.team) ? state.team : [],
       cities: state.cities || DEFAULT_CITIES,
       currentUser: state.currentUser
     }));
@@ -632,6 +637,7 @@ function loadCache() {
     }
 
     state.technicians = parsed.technicians || {};
+    state.team = Array.isArray(parsed.team) ? parsed.team : [];
     state.cities = (Array.isArray(parsed.cities) && parsed.cities.length) ? parsed.cities : [...DEFAULT_CITIES];
     if (parsed.currentUser) state.currentUser = parsed.currentUser;
     state.stores = (parsed.stores || []).map(normalizeStore);
@@ -654,6 +660,11 @@ function applyServerData(data) {
   if (data.technicians && typeof data.technicians === 'object') {
     state.technicians = data.technicians;
   }
+  if (Array.isArray(data.team)) {
+    state.team = data.team;
+  } else if (!data.currentUser || !data.currentUser.isAdmin) {
+    state.team = [];
+  }
   if (Array.isArray(data.cities) && data.cities.length) {
     state.cities = data.cities;
   }
@@ -673,7 +684,19 @@ function applyServerData(data) {
   sanitizeSelectedCity();
 
   hasRenderedData = true;
-  saveCache();
+  if (state.currentUser && state.currentUser.accessStatus === 'blocked') {
+    state.stores = [];
+    state.archivedStores = [];
+    state.openTasks = [];
+    state.archive = [];
+    state.team = [];
+    state.selectedStoreId = null;
+    outbox = [];
+    saveOutbox();
+    try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
+  } else {
+    saveCache();
+  }
   if (typeof applySmartStartTab === 'function') applySmartStartTab('server');
   applyTabUI();
   renderAll();
@@ -1056,7 +1079,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.11').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.12').catch(() => {});
   });
 }
 

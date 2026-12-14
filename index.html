@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=1.11" />
+  <link rel="stylesheet" href="style.css?v=1.12" />
 </head>
 <body>
 
@@ -397,7 +397,7 @@
         <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
       </div>
 
-      <div class="account-version">ReCon · v1.11</div>
+      <div class="account-version">ReCon · v1.12</div>
     </div>
   </div>
 
@@ -443,8 +443,118 @@
         <div class="settings-group" id="adminCityList"></div>
       </div>
 
+      <div class="admin-section">
+        <div class="sheet-section-label">Управление</div>
+        <div class="settings-group">
+          <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="openBulkTaskModal()">
+            <div class="settings-row-icon is-accent" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"/>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+            </div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">Поставить задачу</div>
+              <div class="settings-row-sub">На все точки, город или выборочно</div>
+            </div>
+            <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+
+          <div class="settings-divider"></div>
+
+          <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="openTeamModal()">
+            <div class="settings-row-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">Команда</div>
+              <div class="settings-row-sub">Доступ и блокировка техников</div>
+            </div>
+            <span class="settings-count-pill" id="adminTeamCount">0</span>
+            <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
       <div class="admin-modal-footer">
         <button type="button" class="btn" onclick="closeModal('adminSwitchModal')">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Шторка админа: управление командой и блокировка -->
+  <div class="modal-bg" id="teamModal" onclick="closeModal('teamModal', event)">
+    <div class="modal modal-picker" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="picker-header">
+        <h3>Команда</h3>
+        <span class="picker-selected-pill" id="teamModalStats">0</span>
+      </div>
+      <div class="route-picker-list" id="teamModalList"></div>
+      <div class="picker-footer">
+        <button type="button" class="btn" onclick="closeModal('teamModal')">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Шторка админа: массовые задачи -->
+  <div class="modal-bg" id="bulkTaskModal" onclick="closeModal('bulkTaskModal', event)">
+    <div class="modal modal-picker" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h3>Задачи по точкам</h3>
+
+      <div class="inner-segmented" style="margin-bottom: 12px;">
+        <button type="button" class="seg-btn active" id="bulkTabCreate" onclick="switchBulkTaskTab('create')">Новая задача</button>
+        <button type="button" class="seg-btn" id="bulkTabActive" onclick="switchBulkTaskTab('active')">Активные (0)</button>
+      </div>
+
+      <div id="bulkCreateView" class="bulk-scroll-body">
+        <input class="input" id="bulkPartInput" type="text" placeholder="Что нужно сделать? *" />
+        <input class="input" id="bulkNoteInput" type="text" placeholder="Комментарий (необязательно)" />
+
+        <label class="urgent-toggle">
+          <span class="urgent-toggle-label">
+            <span class="urgent-dot"></span>
+            Срочно (придёт уведомление)
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="bulkUrgentInput" onchange="haptic('light')" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+
+        <div class="bulk-photo-preview hidden" id="bulkPhotoPreview">
+          <img id="bulkPhotoImg" src="" alt="Фото" />
+          <button type="button" class="modal-media-remove" onclick="clearBulkPhoto()" aria-label="Удалить фото">×</button>
+        </div>
+
+        <input type="file" id="bulkPhotoInput" accept="image/*" class="hidden" onchange="handleBulkPhotoChange(event)" />
+        <button type="button" class="photo-picker-btn" id="bulkPhotoBtn" onclick="document.getElementById('bulkPhotoInput').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span id="bulkPhotoBtnText">Прикрепить фото (необязательно)</span>
+        </button>
+
+        <div class="sheet-section-label" style="margin-top: 10px;">На какие точки поставить</div>
+        <div class="bulk-scope-pills" id="bulkScopePills"></div>
+
+        <div class="bulk-stores-checklist hidden" id="bulkStoresChecklist"></div>
+      </div>
+
+      <div id="bulkActiveView" class="route-picker-list hidden">
+        <div id="bulkActiveList"></div>
+      </div>
+
+      <div class="picker-footer" id="bulkCreateFooter">
+        <button type="button" class="btn" id="bulkSubmitBtn" onclick="submitBulkTask()">Поставить задачу</button>
       </div>
     </div>
   </div>
@@ -482,8 +592,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.11"></script>
-  <script src="lightbox.js?v=1.11"></script>
-  <script src="app.js?v=1.11"></script>
+  <script src="sync.js?v=1.12"></script>
+  <script src="lightbox.js?v=1.12"></script>
+  <script src="app.js?v=1.12"></script>
 </body>
 </html>

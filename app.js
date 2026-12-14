@@ -318,6 +318,414 @@ function renderAdminSwitchModalContent() {
   }
 
   listEl.innerHTML = rows.join('');
+
+  const teamCountEl = document.getElementById('adminTeamCount');
+  if (teamCountEl) {
+    const activeCnt = (state.team || []).filter(u => !u.blocked).length;
+    teamCountEl.textContent = activeCnt;
+    teamCountEl.classList.toggle('has-items', activeCnt > 0);
+  }
+}
+
+function isPriorityTask(t) {
+  return Boolean(t && (t.urgent || t.kind !== 'admin'));
+}
+
+// === УПРАВЛЕНИЕ КОМАНДОЙ (БЛОКИРОВКА) ===
+
+function openTeamModal() {
+  if (!isRealAdmin()) return;
+  haptic('light');
+  closeModal('adminSwitchModal');
+  renderTeamModalContent();
+  openSheetModal('teamModal');
+}
+
+function renderTeamModalContent() {
+  const listEl = document.getElementById('teamModalList');
+  const statsEl = document.getElementById('teamModalStats');
+  if (!listEl) return;
+
+  const team = Array.isArray(state.team) ? state.team : [];
+  const activeUsers = team.filter(u => !u.blocked);
+  const blockedUsers = team.filter(u => u.blocked);
+
+  if (statsEl) {
+    statsEl.textContent = `Активных: ${activeUsers.length}`;
+  }
+
+  if (!team.length) {
+    listEl.innerHTML = '<div class="picker-empty">Сотрудники появятся после регистрации в боте</div>';
+    return;
+  }
+
+  const me = getCurrentUser();
+  const renderUserRow = u => {
+    const isMe = String(u.id) === String(me.id);
+    const subParts = [];
+    if (u.city) subParts.push(u.city);
+    if (u.username) subParts.push(u.username);
+    if (!subParts.length) subParts.push('Город не назначен');
+
+    let actionHtml = '';
+    if (u.isAdmin) {
+      actionHtml = `<span class="team-role-pill">${isMe ? 'Вы · Админ' : 'Админ'}</span>`;
+    } else if (u.blocked) {
+      actionHtml = `<button type="button" class="btn-sm btn-ghost" onclick="toggleUserBlocked('${esc(u.id)}', false)">Разблокировать</button>`;
+    } else {
+      actionHtml = `<button type="button" class="btn-sm btn-danger" onclick="toggleUserBlocked('${esc(u.id)}', true)">Заблокировать</button>`;
+    }
+
+    return `
+      <div class="team-row ${u.blocked ? 'is-blocked' : ''}">
+        <div class="team-row-left">
+          <div class="colleague-avatar">${esc(getUserInitials(u.name))}</div>
+          <div class="team-row-info">
+            <div class="team-row-name">${esc(u.name)}</div>
+            <div class="team-row-sub">${esc(subParts.join(' · '))}</div>
+          </div>
+        </div>
+        ${actionHtml}
+      </div>
+    `;
+  };
+
+  let html = '';
+  if (activeUsers.length) {
+    html += `<div class="picker-section-label">Активные (${activeUsers.length})</div>`;
+    html += activeUsers.map(renderUserRow).join('');
+  }
+  if (blockedUsers.length) {
+    html += `<div class="picker-section-label">Заблокированы (${blockedUsers.length})</div>`;
+    html += blockedUsers.map(renderUserRow).join('');
+  }
+  listEl.innerHTML = html;
+}
+
+function toggleUserBlocked(targetId, shouldBlock) {
+  if (!isRealAdmin()) return;
+  const user = (state.team || []).find(u => String(u.id) === String(targetId));
+  if (!user || user.isAdmin) return;
+
+  const msg = shouldBlock
+    ? `Заблокировать «${user.name}»? Доступ к ReCon, боту и уведомлениям сразу закроется, а его точки на сегодня освободятся.`
+    : `Разблокировать «${user.name}» и вернуть доступ к ReCon?`;
+
+  confirmDialog(msg, () => {
+    haptic('medium');
+    user.blocked = Boolean(shouldBlock);
+    user.active = !shouldBlock;
+    user.state = shouldBlock ? 'blocked' : 'registered';
+    if (shouldBlock) {
+      state.stores.forEach(s => {
+        if (String(s.route_user_id || '') === String(targetId)) {
+          s.route_date = '';
+          s.route_user_id = '';
+          s.route_user_name = '';
+          s.route_order = 0;
+          s.route_done = false;
+          s.route_done_at = '';
+        }
+      });
+    }
+    saveCache();
+    renderAll();
+    showToast(shouldBlock ? 'Пользователь заблокирован' : 'Доступ восстановлен');
+    queueAction({
+      action: 'setUserBlocked',
+      target_user_id: String(targetId),
+      blocked: Boolean(shouldBlock)
+    }, `${shouldBlock ? 'Блокировка' : 'Разблокировка'}: ${user.name}`);
+  });
+}
+
+// === МАССОВЫЕ ЗАДАЧИ ОТ АДМИНА ===
+
+let bulkTaskTab = 'create';
+let bulkTaskScope = 'all'; // 'all' | 'city:<name>' | 'custom'
+let bulkSelectedStoreIds = new Set();
+let bulkPhotoBase64 = '';
+
+function openBulkTaskModal() {
+  if (!isRealAdmin()) return;
+  haptic('light');
+  closeModal('adminSwitchModal');
+
+  bulkTaskTab = 'create';
+  bulkTaskScope = (state.selectedCity && state.selectedCity !== 'all' && state.selectedCity !== '__none__')
+    ? ('city:' + state.selectedCity)
+    : 'all';
+  bulkSelectedStoreIds = new Set();
+  bulkPhotoBase64 = '';
+
+  const partEl = document.getElementById('bulkPartInput');
+  const noteEl = document.getElementById('bulkNoteInput');
+  const urgEl = document.getElementById('bulkUrgentInput');
+  const fileEl = document.getElementById('bulkPhotoInput');
+  if (partEl) partEl.value = '';
+  if (noteEl) noteEl.value = '';
+  if (urgEl) urgEl.checked = false;
+  if (fileEl) fileEl.value = '';
+  renderBulkPhotoUI();
+  renderBulkTaskModalContent();
+  openSheetModal('bulkTaskModal');
+}
+
+function switchBulkTaskTab(tab) {
+  haptic('light');
+  bulkTaskTab = tab === 'active' ? 'active' : 'create';
+  renderBulkTaskModalContent();
+}
+
+function selectBulkScope(scope) {
+  haptic('light');
+  bulkTaskScope = scope;
+  renderBulkTaskModalContent();
+}
+
+function toggleBulkStore(storeId) {
+  haptic('light');
+  if (bulkSelectedStoreIds.has(storeId)) bulkSelectedStoreIds.delete(storeId);
+  else bulkSelectedStoreIds.add(storeId);
+  renderBulkTaskModalContent();
+}
+
+function renderBulkPhotoUI() {
+  const prev = document.getElementById('bulkPhotoPreview');
+  const img = document.getElementById('bulkPhotoImg');
+  const txt = document.getElementById('bulkPhotoBtnText');
+  if (!prev || !img || !txt) return;
+  if (bulkPhotoBase64) {
+    img.src = bulkPhotoBase64;
+    prev.classList.remove('hidden');
+    txt.textContent = 'Заменить фото';
+  } else {
+    img.src = '';
+    prev.classList.add('hidden');
+    txt.textContent = 'Прикрепить фото (необязательно)';
+  }
+}
+
+function clearBulkPhoto() {
+  haptic('light');
+  bulkPhotoBase64 = '';
+  const fileEl = document.getElementById('bulkPhotoInput');
+  if (fileEl) fileEl.value = '';
+  renderBulkPhotoUI();
+}
+
+async function handleBulkPhotoChange(e) {
+  const files = e.target.files;
+  if (!files || !files.length) return;
+  showToast('Сжимаю фото...');
+  const added = await preparePhotoFiles([files[0]]);
+  e.target.value = '';
+  if (added.length) {
+    bulkPhotoBase64 = added[0].file_base64;
+    renderBulkPhotoUI();
+  }
+}
+
+function getBulkTargetStores() {
+  if (bulkTaskScope === 'all') return [...state.stores];
+  if (bulkTaskScope.startsWith('city:')) {
+    const c = bulkTaskScope.slice(5);
+    return state.stores.filter(s => s.city === c);
+  }
+  return state.stores.filter(s => bulkSelectedStoreIds.has(s.id));
+}
+
+function getActiveBulkBatches() {
+  const map = {};
+  const register = (t, isDone) => {
+    const bid = String(t.batch_id || '').trim();
+    if (!bid) return;
+    if (!map[bid]) {
+      map[bid] = {
+        batch_id: bid,
+        part: t.part,
+        note: t.note,
+        urgent: Boolean(t.urgent),
+        created_at: t.created_at,
+        openCount: 0,
+        doneCount: 0
+      };
+    }
+    if (isDone) map[bid].doneCount++;
+    else map[bid].openCount++;
+  };
+  state.openTasks.forEach(t => register(t, false));
+  state.archive.forEach(t => register(t, true));
+  return Object.values(map)
+    .filter(b => b.openCount > 0)
+    .sort((a, b) => String(b.batch_id).localeCompare(String(a.batch_id)));
+}
+
+function renderBulkTaskModalContent() {
+  const batches = getActiveBulkBatches();
+  const tabCreate = document.getElementById('bulkTabCreate');
+  const tabActive = document.getElementById('bulkTabActive');
+  const createView = document.getElementById('bulkCreateView');
+  const activeView = document.getElementById('bulkActiveView');
+  const footer = document.getElementById('bulkCreateFooter');
+
+  if (tabActive) tabActive.textContent = `Активные (${batches.length})`;
+  if (tabCreate) tabCreate.classList.toggle('active', bulkTaskTab === 'create');
+  if (tabActive) tabActive.classList.toggle('active', bulkTaskTab === 'active');
+  if (createView) createView.classList.toggle('hidden', bulkTaskTab !== 'create');
+  if (activeView) activeView.classList.toggle('hidden', bulkTaskTab !== 'active');
+  if (footer) footer.classList.toggle('hidden', bulkTaskTab !== 'create');
+
+  if (bulkTaskTab === 'active') {
+    const box = document.getElementById('bulkActiveList');
+    if (!box) return;
+    if (!batches.length) {
+      box.innerHTML = '<div class="picker-empty">Активных массовых задач сейчас нет</div>';
+      return;
+    }
+    box.innerHTML = batches.map(b => {
+      const total = b.openCount + b.doneCount;
+      return `
+        <div class="bulk-batch-card">
+          <div class="bulk-batch-top">
+            <div class="store-info">
+              ${b.urgent ? '<span class="status-pill is-urgent" style="margin-bottom:4px;">Срочно</span>' : ''}
+              <div class="bulk-batch-title">${esc(b.part)}</div>
+              ${b.note ? `<div class="bulk-batch-note">${esc(b.note)}</div>` : ''}
+            </div>
+            <button type="button" class="btn-sm btn-danger" onclick="deleteBulkTaskBatch('${esc(b.batch_id)}')">Удалить</button>
+          </div>
+          <div class="bulk-batch-meta">
+            <span>${esc(b.created_at)}</span>
+            <span class="bulk-batch-progress">Выполнено ${b.doneCount} из ${total}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return;
+  }
+
+  // Scope pills
+  const pillsEl = document.getElementById('bulkScopePills');
+  if (pillsEl) {
+    const cities = getAllAdminCities();
+    const pills = [
+      `<button type="button" class="city-choice-btn ${bulkTaskScope === 'all' ? 'active' : ''}" onclick="selectBulkScope('all')">Все города (${state.stores.length})</button>`
+    ];
+    cities.forEach(c => {
+      const cnt = state.stores.filter(s => s.city === c).length;
+      const key = 'city:' + c;
+      pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === key ? 'active' : ''}" onclick="selectBulkScope('${esc(key)}')">${esc(shortCityLabel(c))} (${cnt})</button>`);
+    });
+    pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === 'custom' ? 'active' : ''}" onclick="selectBulkScope('custom')">Выборочно${bulkTaskScope === 'custom' ? ' (' + bulkSelectedStoreIds.size + ')' : ''}</button>`);
+    pillsEl.innerHTML = pills.join('');
+  }
+
+  // Custom checklist
+  const checkEl = document.getElementById('bulkStoresChecklist');
+  if (checkEl) {
+    if (bulkTaskScope !== 'custom') {
+      checkEl.classList.add('hidden');
+      checkEl.innerHTML = '';
+    } else {
+      const sorted = [...state.stores].sort((a, b) => {
+        if (a.city !== b.city) return String(a.city || '').localeCompare(String(b.city || ''), 'ru');
+        return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+      });
+      checkEl.innerHTML = sorted.map(s => {
+        const selected = bulkSelectedStoreIds.has(s.id);
+        const cityChip = s.city ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '';
+        return `
+          <button type="button" class="route-picker-item ${selected ? 'is-selected' : ''}" onclick="toggleBulkStore('${esc(s.id)}')">
+            <span class="route-picker-check">${selected ? CHECK_ICON : ''}</span>
+            <span class="route-picker-info">
+              <div class="route-picker-name">${esc(s.name)}</div>
+              ${(cityChip || s.address) ? `<div class="route-picker-sub">${cityChip}${esc(s.address || '')}</div>` : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+      checkEl.classList.remove('hidden');
+    }
+  }
+
+  const submitBtn = document.getElementById('bulkSubmitBtn');
+  if (submitBtn) {
+    const count = getBulkTargetStores().length;
+    submitBtn.textContent = count > 0 ? `Поставить задачу (${count})` : 'Выбери точки';
+    submitBtn.disabled = count === 0;
+  }
+}
+
+function submitBulkTask() {
+  if (!isRealAdmin()) return;
+  const part = String(document.getElementById('bulkPartInput')?.value || '').trim();
+  const note = String(document.getElementById('bulkNoteInput')?.value || '').trim();
+  const urgent = Boolean(document.getElementById('bulkUrgentInput')?.checked);
+  if (!part) { showToast('Напиши текст задачи'); return; }
+
+  const targets = getBulkTargetStores();
+  if (!targets.length) { showToast('Выбери хотя бы один магазин'); return; }
+
+  const batchId = makeId('bt');
+  const me = getCurrentUser();
+  const ts = nowLocalStr();
+  const photo = bulkPhotoBase64;
+  const uiMedia = photo ? [{ id: makeId('img'), type: 'image', url: photo, thumb: photo, file_id: '' }] : [];
+
+  closeModal('bulkTaskModal');
+  haptic('medium');
+
+  targets.forEach((st, idx) => {
+    state.openTasks.push({
+      id: `${batchId}_${idx + 1}`,
+      store_id: st.id,
+      store_name: st.name,
+      part,
+      note,
+      urgent,
+      status: 'open',
+      created_at: ts,
+      photo_url: photo || '',
+      media: uiMedia,
+      viewed_by: me.id ? [{ id: me.id, name: me.name || 'Админ', at: ts }] : [],
+      assigned_id: '',
+      assigned_name: '',
+      assigned_at: '',
+      replaced_by_id: '',
+      replaced_by_name: '',
+      kind: 'admin',
+      batch_id: batchId
+    });
+  });
+
+  saveCache();
+  renderAll();
+  showToast(`Задача поставлена на ${targets.length} точек`);
+
+  queueAction({
+    action: 'addBulkTask',
+    batch_id: batchId,
+    store_ids: targets.map(s => s.id),
+    part,
+    note,
+    urgent,
+    photo_base64: photo || '',
+    user_id: me.id,
+    user_name: me.name
+  }, `Задача (${targets.length}): ${part}`);
+}
+
+function deleteBulkTaskBatch(batchId) {
+  if (!isRealAdmin() || !batchId) return;
+  confirmDialog('Удалить эту задачу со всех оставшихся точек?', () => {
+    haptic('heavy');
+    state.openTasks = state.openTasks.filter(t => String(t.batch_id || '') !== String(batchId));
+    saveCache();
+    renderAll();
+    showToast('Массовая задача удалена');
+    queueAction({ action: 'deleteBulkTask', batch_id: batchId }, 'Удаление задачи');
+  });
 }
 
 function getUserInitials(name) {
@@ -620,6 +1028,14 @@ function handleSystemBack() {
     closeConfirmModal();
     return;
   }
+  if (document.getElementById('bulkTaskModal')?.classList.contains('open')) {
+    closeModal('bulkTaskModal');
+    return;
+  }
+  if (document.getElementById('teamModal')?.classList.contains('open')) {
+    closeModal('teamModal');
+    return;
+  }
   if (document.getElementById('adminSwitchModal')?.classList.contains('open')) {
     closeModal('adminSwitchModal');
     return;
@@ -844,6 +1260,12 @@ function renderAll() {
   if (document.getElementById('adminSwitchModal')?.classList.contains('open')) {
     renderAdminSwitchModalContent();
   }
+  if (document.getElementById('teamModal')?.classList.contains('open')) {
+    renderTeamModalContent();
+  }
+  if (document.getElementById('bulkTaskModal')?.classList.contains('open')) {
+    renderBulkTaskModalContent();
+  }
   renderOutboxBanner();
 }
 
@@ -872,6 +1294,20 @@ function switchTab(tab) {
 
 function renderAccessBlockedEmpty(container) {
   const me = getCurrentUser();
+  if (me.accessStatus === 'blocked') {
+    const logoutBtnHtml = !isTelegramEnv
+      ? '<button type="button" class="empty-action-btn" onclick="logoutAccount()">Выйти из аккаунта</button>'
+      : '';
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon-circle">${EMPTY_ICONS.pin}</div>
+        <div class="empty-title">Доступ закрыт</div>
+        <div class="empty-sub">Администратор ограничил доступ к ReCon для этого аккаунта</div>
+        ${logoutBtnHtml}
+      </div>
+    `;
+    return true;
+  }
   if (me.accessStatus === 'no_city') {
     container.innerHTML = renderEmpty(
       'pin',
@@ -1049,11 +1485,12 @@ function renderStoreCardHtml(s, tasks) {
   const showCityChip = canSwitchCities() && ((state.selectedCity === 'all' && Boolean(s.city)) || isMissingCity);
   const route = getStoreRouteMeta(s);
 
+  const priorityCount = sortedTasks.filter(isPriorityTask).length;
   let statusHtml = '';
-  if (hasTasks && hasUrgent) {
-    statusHtml = `<span class="badge badge-urgent">! ${sortedTasks.length}</span>`;
-  } else if (hasTasks) {
-    statusHtml = `<span class="badge badge-need">${sortedTasks.length}</span>`;
+  if (priorityCount > 0 && hasUrgent) {
+    statusHtml = `<span class="badge badge-urgent">! ${priorityCount}</span>`;
+  } else if (priorityCount > 0) {
+    statusHtml = `<span class="badge badge-need">${priorityCount}</span>`;
   }
 
   const cityChipHtml = isMissingCity
@@ -1081,7 +1518,10 @@ function renderStoreCardHtml(s, tasks) {
     sortedTasks.forEach(t => {
       const imgCount = getTaskMedia(t).length;
       const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
-      previewTags.push(`<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${mediaIcon}</span>`);
+      const isAdminTask = t.kind === 'admin';
+      const tagClass = t.urgent ? 'part-tag-urgent' : (isAdminTask ? 'part-tag-admin' : '');
+      const prefix = t.urgent ? 'Срочно · ' : (isAdminTask ? 'Задача · ' : '');
+      previewTags.push(`<span class="part-tag ${tagClass}">${prefix}${esc(t.part)}${mediaIcon}</span>`);
     });
 
     const hasUnseenUrgent = sortedTasks.some(t => t.urgent && (!Array.isArray(t.viewed_by) || t.viewed_by.length === 0));
@@ -1946,10 +2386,10 @@ function renderStores() {
   }
 
   const withTasks = filteredStores
-    .filter(s => (tasksByStore[s.id] || []).length > 0)
+    .filter(s => (tasksByStore[s.id] || []).some(isPriorityTask))
     .sort((a, b) => {
-      const aTasks = tasksByStore[a.id] || [];
-      const bTasks = tasksByStore[b.id] || [];
+      const aTasks = (tasksByStore[a.id] || []).filter(isPriorityTask);
+      const bTasks = (tasksByStore[b.id] || []).filter(isPriorityTask);
       const aUrgent = aTasks.some(t => t.urgent) ? 1 : 0;
       const bUrgent = bTasks.some(t => t.urgent) ? 1 : 0;
       if (bUrgent !== aUrgent) return bUrgent - aUrgent;
@@ -1958,7 +2398,7 @@ function renderStores() {
     });
 
   const withoutTasks = filteredStores
-    .filter(s => (tasksByStore[s.id] || []).length === 0)
+    .filter(s => !(tasksByStore[s.id] || []).some(isPriorityTask))
     .sort(compareStoresByVisitStaleness);
 
   const staleStores = filteredStores
@@ -2345,9 +2785,10 @@ function renderStoreDetail() {
            </div>`
         : '';
 
-      const urgentPillHtml = t.urgent
-        ? '<div class="status-pills-row"><span class="status-pill is-urgent">Срочно</span></div>'
-        : '';
+      const pillParts = [];
+      if (t.urgent) pillParts.push('<span class="status-pill is-urgent">Срочно</span>');
+      if (t.kind === 'admin') pillParts.push('<span class="status-pill is-admin-task">Задача</span>');
+      const urgentPillHtml = pillParts.length ? `<div class="status-pills-row">${pillParts.join('')}</div>` : '';
 
       const viewersInlineHtml = viewers.length
         ? `<span class="task-viewers-inline">${EYE_ICON}<span>${esc(viewers.map(v => v.name).join(', '))}</span></span>`
@@ -2355,7 +2796,7 @@ function renderStoreDetail() {
 
       const actionsHtml = !archived
         ? `<div class="task-actions">
-             <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">✓ Заменено</button>
+             <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">${t.kind === 'admin' ? '✓ Выполнено' : '✓ Заменено'}</button>
            </div>`
         : '';
 
@@ -3052,6 +3493,8 @@ function isAnyOverlayOpen() {
     document.getElementById('taskModal').classList.contains('open') ||
     document.getElementById('accountModal').classList.contains('open') ||
     document.getElementById('adminSwitchModal').classList.contains('open') ||
+    document.getElementById('teamModal').classList.contains('open') ||
+    document.getElementById('bulkTaskModal').classList.contains('open') ||
     document.getElementById('routePickerModal').classList.contains('open') ||
     document.getElementById('confirmModal').classList.contains('open')
   );
