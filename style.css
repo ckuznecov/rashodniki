@@ -3938,3 +3938,8 @@ body.modal-open {
   letter-spacing: 0.02em;
   flex-shrink: 0;
 }
+/* === РОЛЬ «РУКОВОДИТЕЛЬ» (v1.15) === */
+.team-role-pill.is-leader {
+  background: var(--accent);
+  color: var(--accent-text);
+}

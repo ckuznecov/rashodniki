@@ -87,6 +87,8 @@ let state = {
     city: '',
     cities: [],
     isAdmin: false,
+    isLeader: false,
+    roleLabel: '',
     accessStatus: 'loading',
     tgNotify: false
   },
@@ -115,6 +117,10 @@ let adminPrefsLoadedForUser = '';
 
 function isRealAdmin() {
   return Boolean(state.currentUser?.isAdmin) && state.currentUser?.accessStatus === 'ok';
+}
+
+function isRealLeader() {
+  return Boolean(state.currentUser?.isLeader) && state.currentUser?.accessStatus === 'ok';
 }
 
 function isEmulatingTechnician() {
@@ -194,7 +200,9 @@ function getCurrentUser() {
   const fallbackName = u
     ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : ''))
     : '';
-  const realIsAdmin = Boolean(state.currentUser?.isAdmin);
+  const realIsLeader = Boolean(state.currentUser?.isLeader) || id === '401326524';
+  const realIsAdmin = Boolean(state.currentUser?.isAdmin) || realIsLeader;
+  const realRoleLabel = state.currentUser?.roleLabel || (realIsLeader ? 'Руководитель' : (realIsAdmin ? 'Админ' : 'СПВ'));
   const accessStatus = state.currentUser?.accessStatus || 'loading';
   const emulatingTech = realIsAdmin && accessStatus === 'ok' && state.adminViewMode === 'technician';
 
@@ -206,7 +214,11 @@ function getCurrentUser() {
       city: effCity,
       cities: [effCity],
       isAdmin: false,
+      isLeader: false,
       realIsAdmin: true,
+      realIsLeader,
+      roleLabel: 'СПВ',
+      realRoleLabel,
       accessStatus,
       tgNotify: Boolean(state.currentUser?.tgNotify)
     };
@@ -218,7 +230,11 @@ function getCurrentUser() {
     city: state.currentUser?.city || '',
     cities: Array.isArray(state.currentUser?.cities) ? state.currentUser.cities : [],
     isAdmin: realIsAdmin,
+    isLeader: realIsLeader,
     realIsAdmin,
+    realIsLeader,
+    roleLabel: realRoleLabel,
+    realRoleLabel,
     accessStatus,
     tgNotify: Boolean(state.currentUser?.tgNotify)
   };
@@ -1080,7 +1096,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.14').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.15').catch(() => {});
   });
 }
 

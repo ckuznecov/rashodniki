@@ -216,7 +216,7 @@ function setAdminViewMode(mode) {
   renderAll();
   showToast(nextMode === 'technician'
     ? `Режим СПВ · ${getEffectiveTechCity()}`
-    : 'Режим администратора');
+    : (isRealLeader() ? 'Режим руководителя' : 'Режим администратора'));
 }
 
 function selectAdminCity(city) {
@@ -239,7 +239,10 @@ function renderAdminSwitchModalContent() {
   if (!listEl) return;
 
   const emulTech = isEmulatingTechnician();
-  if (adminBtn) adminBtn.classList.toggle('active', !emulTech);
+  if (adminBtn) {
+    adminBtn.textContent = isRealLeader() ? 'Руководитель' : 'Админ';
+    adminBtn.classList.toggle('active', !emulTech);
+  }
   if (techBtn) techBtn.classList.toggle('active', emulTech);
   if (hintEl) {
     hintEl.textContent = emulTech
@@ -369,7 +372,9 @@ function renderTeamModalContent() {
     if (!subParts.length) subParts.push('Город не назначен');
 
     let actionHtml = '';
-    if (u.isAdmin) {
+    if (u.isLeader) {
+      actionHtml = `<span class="team-role-pill is-leader">${isMe ? 'Вы · Руководитель' : 'Руководитель'}</span>`;
+    } else if (u.isAdmin) {
       actionHtml = `<span class="team-role-pill">${isMe ? 'Вы · Админ' : 'Админ'}</span>`;
     } else if (u.blocked) {
       actionHtml = `<button type="button" class="btn-sm btn-ghost" onclick="toggleUserBlocked('${esc(u.id)}', false)">Разблокировать</button>`;
@@ -697,7 +702,7 @@ function submitBulkTask() {
       created_at: ts,
       photo_url: photo || '',
       media: uiMedia,
-      viewed_by: me.id ? [{ id: me.id, name: me.name || 'Админ', at: ts }] : [],
+      viewed_by: me.id ? [{ id: me.id, name: me.name || (isRealLeader() ? 'Руководитель' : 'Админ'), at: ts }] : [],
       assigned_id: '',
       assigned_name: '',
       assigned_at: '',
@@ -900,7 +905,10 @@ function renderAccountModalContent() {
       ? 'Все города'
       : (state.selectedCity === '__none__' ? 'Без города' : state.selectedCity))
     : (me.cities.length ? me.cities.join(', ') : 'Город не назначен');
-  document.getElementById('accountScope').textContent = cityText;
+  const scopeWithRole = me.isLeader
+    ? `Руководитель · ${cityText}`
+    : (me.isAdmin ? `Админ · ${cityText}` : cityText);
+  document.getElementById('accountScope').textContent = scopeWithRole;
 
   const archiveSection = document.getElementById('profileArchiveSection');
   if (archiveSection) {
@@ -1022,6 +1030,8 @@ function logoutAccount() {
       city: '',
       cities: [],
       isAdmin: false,
+      isLeader: false,
+      roleLabel: '',
       accessStatus: 'loading',
       tgNotify: false
     };
