@@ -38,7 +38,7 @@ function applyTheme() {
     : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.classList.toggle('dark', isDark);
 
-  const bgHex = isDark ? '#0f131a' : '#f2f4f8';
+  const bgHex = isDark ? '#0b0e14' : '#f3f5f9';
   try {
     tg?.setHeaderColor(bgHex);
     tg?.setBackgroundColor(bgHex);
@@ -896,37 +896,78 @@ function getMediaOutboxStatus(mediaId) {
   return match.failed ? 'failed' : 'pending';
 }
 
+let outboxSavedTimer = null;
+let outboxSavedVisible = false;
+
+function showOutboxSavedCapsule() {
+  clearTimeout(outboxSavedTimer);
+  outboxSavedVisible = true;
+  renderOutboxBanner();
+  outboxSavedTimer = setTimeout(() => {
+    outboxSavedVisible = false;
+    renderOutboxBanner();
+  }, 1150);
+}
+
 function renderOutboxBanner() {
   const bar = document.getElementById('outboxBanner');
   if (!bar) return;
 
-  if (!outbox.length || needsStandaloneLogin()) {
+  if (needsStandaloneLogin()) {
+    clearTimeout(outboxSavedTimer);
+    outboxSavedVisible = false;
     bar.className = 'outbox-bar hidden';
     bar.innerHTML = '';
     return;
   }
 
+  if (!outbox.length) {
+    if (outboxSavedVisible) {
+      bar.className = 'outbox-bar sync-capsule is-saved';
+      bar.innerHTML = `
+        <span class="sync-capsule-icon is-ok" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+        <span class="sync-capsule-label">Сохранено</span>
+      `;
+    } else {
+      bar.className = 'outbox-bar hidden';
+      bar.innerHTML = '';
+    }
+    return;
+  }
+
+  outboxSavedVisible = false;
+  clearTimeout(outboxSavedTimer);
+
   const failedItem = outbox.find(i => i.failed);
   if (failedItem) {
     const countText = outbox.length > 1 ? ` (${outbox.length})` : '';
-    bar.className = 'outbox-bar is-failed';
+    const errReason = failedItem.error || 'нет связи';
+    bar.className = 'outbox-bar sync-capsule is-failed';
     bar.innerHTML = `
+      <span class="sync-capsule-icon is-warn" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </span>
       <div class="outbox-info">
-        <div class="outbox-title">Не отправлено${countText}</div>
-        <div class="outbox-sub">${esc(failedItem.label)} — ${esc(failedItem.error || 'нет связи')}</div>
+        <div class="outbox-title">В очереди${countText} · ${esc(errReason)}</div>
+        <div class="outbox-sub">${esc(failedItem.label)}</div>
       </div>
       <div class="outbox-actions">
         <button type="button" class="btn-retry" onclick="retryOutbox()">Повторить</button>
-        <button type="button" class="btn-discard" onclick="discardOutbox()" title="Отменить">×</button>
+        <button type="button" class="btn-discard" onclick="discardOutbox()" title="Отменить" aria-label="Отменить">×</button>
       </div>
     `;
   } else {
     const current = outbox[0];
-    const suffix = outbox.length > 1 ? ` (осталось ${outbox.length})` : '';
-    bar.className = 'outbox-bar is-syncing';
+    const countPart = outbox.length > 1 ? ` (${outbox.length})` : '';
+    bar.className = 'outbox-bar sync-capsule is-syncing';
     bar.innerHTML = `
+      <span class="sync-capsule-icon is-spin" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </span>
       <div class="outbox-info">
-        <div class="outbox-title">Отправка на сервер${suffix}...</div>
+        <div class="outbox-title">Сохраняю${countPart}...</div>
         <div class="outbox-sub">${esc(current.label)}</div>
       </div>
     `;
@@ -1070,7 +1111,10 @@ async function flushOutbox(forceRetry = false) {
     } else {
       renderAll();
     }
-    if (forceRetry && sentAnything) showToast('Все фото и изменения отправлены');
+    if (sentAnything) {
+      showOutboxSavedCapsule();
+      return;
+    }
   } else {
     renderAll();
   }
@@ -1258,7 +1302,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.1.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.1.2').catch(() => {});
   });
 }
 
