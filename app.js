@@ -132,6 +132,7 @@ async function submitLoginCode() {
       setSavedAuthUserId(data.user_id);
       hideAuthScreen();
       applyServerData(data);
+      startAutoSync();
       initPushNotifications(false);
       showToast('Вход выполнен');
     } else {
@@ -1005,6 +1006,9 @@ function openAccountModal() {
 function logoutAccount() {
   confirmDialog('Выйти из аккаунта на этом устройстве?', () => {
     const prevUid = getCurrentUser().id;
+    stopAutoSync();
+    state.dataVer = '';
+    lastSyncCompletedAt = 0;
     closeModal('accountModal');
     clearPushTokenOnServer(prevUid);
     clearAdminPrefs();
@@ -3730,8 +3734,13 @@ function initModalSwipeToClose() {
   });
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !needsStandaloneLogin() && hasRenderedData) {
+function handleAppActiveState(isActive) {
+  if (!isActive) {
+    stopAutoSync();
+    return;
+  }
+  if (needsStandaloneLogin()) return;
+  if (hasRenderedData) {
     const todayIso = getActiveTodayIso();
     const hasExpired = state.stores.some(s => s.route_date && s.route_date !== todayIso);
     if (hasExpired) {
@@ -3740,7 +3749,19 @@ document.addEventListener('visibilitychange', () => {
       renderAll();
     }
   }
+  startAutoSync();
+  triggerResumeSync();
+}
+
+document.addEventListener('visibilitychange', () => {
+  handleAppActiveState(document.visibilityState === 'visible');
 });
+
+if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.addListener) {
+  window.Capacitor.Plugins.App.addListener('appStateChange', stateObj => {
+    handleAppActiveState(Boolean(stateObj && stateObj.isActive));
+  });
+}
 
 // Запуск приложения
 (async function initApp() {
@@ -3759,5 +3780,6 @@ document.addEventListener('visibilitychange', () => {
   } else {
     loadData(false);
   }
+  startAutoSync();
   initPushNotifications(false);
 })();

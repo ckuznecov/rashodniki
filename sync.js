@@ -99,12 +99,18 @@ let state = {
   lastMainTab: 'stores',
   selectedStoreId: null,
   storeTab: 'open',
-  serverToday: ''
+  serverToday: '',
+  dataVer: ''
 };
 
 let hasRenderedData = false;
 let outbox = [];
 let isFlushing = false;
+let isLoadingData = false;
+let lastSyncCompletedAt = 0;
+let autoSyncTimer = null;
+const AUTO_SYNC_INTERVAL_MS = 60000;
+const RESUME_SYNC_COOLDOWN_MS = 25000;
 let pendingConfirmCallback = null;
 
 const localThumbUrls = {};
@@ -633,7 +639,8 @@ function saveCache() {
       technicians: state.technicians || {},
       team: Array.isArray(state.team) ? state.team : [],
       cities: state.cities || DEFAULT_CITIES,
-      currentUser: state.currentUser
+      currentUser: state.currentUser,
+      dataVer: state.dataVer || ''
     }));
   } catch (_) {}
 }
@@ -656,6 +663,7 @@ function loadCache() {
     state.team = Array.isArray(parsed.team) ? parsed.team : [];
     state.cities = (Array.isArray(parsed.cities) && parsed.cities.length) ? parsed.cities : [...DEFAULT_CITIES];
     if (parsed.currentUser) state.currentUser = parsed.currentUser;
+    state.dataVer = String(parsed.dataVer || '').trim();
     state.stores = (parsed.stores || []).map(normalizeStore);
     state.archivedStores = (parsed.archivedStores || []).map(normalizeStore);
     state.openTasks = (parsed.openTasks || []).map(normalizeTask);
@@ -687,6 +695,10 @@ function applyServerData(data) {
   if (data.today) {
     state.serverToday = String(data.today).trim();
   }
+  if (typeof data.ver === 'string') {
+    state.dataVer = data.ver.trim();
+  }
+  lastSyncCompletedAt = Date.now();
   if (data.currentUser && typeof data.currentUser === 'object') {
     state.currentUser = data.currentUser;
   }
@@ -707,6 +719,7 @@ function applyServerData(data) {
     state.archive = [];
     state.team = [];
     state.selectedStoreId = null;
+    state.dataVer = '';
     outbox = [];
     saveOutbox();
     try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
@@ -985,10 +998,49 @@ function discardOutbox() {
 }
 
 window.addEventListener('online', () => {
-  if (outbox.length > 0 && !needsStandaloneLogin()) flushOutbox(true);
+  if (needsStandaloneLogin()) return;
+  if (outbox.length > 0) {
+    flushOutbox(true);
+  } else {
+    loadData(false, { silent: true });
+  }
 });
 
-async function loadData(forceFresh = false) {
+function stopAutoSync() {
+  if (autoSyncTimer) {
+    clearInterval(autoSyncTimer);
+    autoSyncTimer = null;
+  }
+}
+
+function startAutoSync() {
+  stopAutoSync();
+  if (needsStandaloneLogin()) return;
+  if (document.visibilityState === 'hidden') return;
+  autoSyncTimer = setInterval(() => {
+    if (document.visibilityState !== 'visible' || needsStandaloneLogin()) return;
+    if (navigator.onLine === false) return;
+    if (isFlushing || isLoadingData || outbox.length > 0 || hasPendingCompletions()) return;
+    loadData(false, { silent: true });
+  }, AUTO_SYNC_INTERVAL_MS);
+}
+
+function triggerResumeSync() {
+  if (needsStandaloneLogin()) return;
+  if (navigator.onLine === false) return;
+  if (outbox.length > 0) {
+    flushOutbox(true);
+    return;
+  }
+  if (isFlushing || isLoadingData || hasPendingCompletions()) return;
+  const elapsed = Date.now() - lastSyncCompletedAt;
+  if (!hasRenderedData || elapsed >= RESUME_SYNC_COOLDOWN_MS) {
+    loadData(false, { silent: true });
+  }
+}
+
+async function loadData(forceFresh = false, options = {}) {
+  const silent = Boolean(options && options.silent);
   if (needsStandaloneLogin()) return;
 
   if (hasPendingCompletions()) {
@@ -1001,6 +1053,9 @@ async function loadData(forceFresh = false) {
     return;
   }
 
+  if (isLoadingData) return;
+  isLoadingData = true;
+
   if (!hasRenderedData) {
     document.getElementById('storesList').innerHTML = renderSkeletons();
   }
@@ -1009,13 +1064,22 @@ async function loadData(forceFresh = false) {
     const me = getCurrentUser();
     const params = [];
     if (me.id) params.push(`user_id=${encodeURIComponent(me.id)}`);
-    if (forceFresh) params.push('fresh=1');
+    if (forceFresh) {
+      params.push('fresh=1');
+    } else if (hasRenderedData && state.dataVer) {
+      params.push(`ver=${encodeURIComponent(state.dataVer)}`);
+    }
     const url = params.length ? `${API_URL}?${params.join('&')}` : API_URL;
 
-    const res = await fetchWithTimeout(url, {}, 15000);
+    const res = await fetchWithTimeout(url, {}, silent ? 12000 : 15000);
     const data = await res.json();
-    if (data.ok && outbox.length === 0 && !hasPendingCompletions()) {
-      applyServerData(data);
+    if (data && data.ok && outbox.length === 0 && !hasPendingCompletions()) {
+      if (data.unchanged) {
+        if (data.ver) state.dataVer = String(data.ver).trim();
+        lastSyncCompletedAt = Date.now();
+      } else {
+        applyServerData(data);
+      }
     }
   } catch (e) {
     if (!hasRenderedData) {
@@ -1024,10 +1088,11 @@ async function loadData(forceFresh = false) {
         'Нет связи с сервером',
         'Потяни экран вниз, чтобы попробовать снова'
       );
-    } else {
+    } else if (!silent) {
       showToast('Слабый сигнал — показаны сохранённые данные');
     }
   } finally {
+    isLoadingData = false;
     setSyncing(false);
   }
 }
@@ -1096,7 +1161,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.15').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.16').catch(() => {});
   });
 }
 
@@ -1199,7 +1264,7 @@ function bindPushListeners(Push) {
     const title = notification?.title || 'ReCon';
     const body = notification?.body || '';
     showToast(body ? `${title}: ${body}` : title, { duration: 4200 });
-    loadData(true);
+    loadData(false, { silent: true });
   });
 
   Push.addListener('pushNotificationActionPerformed', action => {
