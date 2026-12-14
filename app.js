@@ -1586,7 +1586,8 @@ function renderStoreCardHtml(s, tasks) {
 
   const visit = getStoreVisitInfo(s);
   const visitTitle = visit.byName ? `${visit.detailMain} · ${visit.byName}` : visit.detailMain;
-  const visitHtml = visit.hasVisit
+  const showVisitMeta = visit.hasVisit || state.storesFilter === 'stale';
+  const visitHtml = showVisitMeta
     ? `<span class="store-visit-meta ${visit.tone}" title="${esc(visitTitle)}">${CLOCK_ICON}<span>${esc(visit.shortLabel)}</span></span>`
     : '';
   const metaRowHtml = (visitHtml || viewersHtml) ? `<div class="store-meta-row">${visitHtml}${viewersHtml}</div>` : '';
@@ -2777,16 +2778,23 @@ function renderStoreDetail() {
   }
 
   const noteBox = document.getElementById('detailStoreNote');
-  if (storeNote) {
-    document.getElementById('detailStoreNoteText').textContent = storeNote;
-    const isLongNote = storeNote.length > 85 || storeNote.indexOf('\n') !== -1;
+  const noteTextEl = document.getElementById('detailStoreNoteText');
+  const noteChevron = document.getElementById('detailStoreNoteChevron');
+  if (storeNote && noteBox && noteTextEl) {
+    noteTextEl.textContent = storeNote;
+    noteBox.classList.remove('hidden', 'is-collapsible', 'is-collapsed');
+    noteBox.classList.add('is-collapsed');
+    const isLongNote = noteTextEl.clientHeight > 0
+      ? (noteTextEl.scrollHeight > noteTextEl.clientHeight + 2)
+      : (storeNote.split(/\r?\n/).length > 2 || storeNote.length > 95);
     const isExpanded = detailNoteExpandedStoreId === store.id;
-    noteBox.classList.remove('hidden');
     noteBox.classList.toggle('is-collapsible', isLongNote);
     noteBox.classList.toggle('is-collapsed', isLongNote && !isExpanded);
-  } else {
+    if (noteChevron) noteChevron.classList.toggle('hidden', !isLongNote);
+  } else if (noteBox) {
     noteBox.classList.add('hidden');
     noteBox.classList.remove('is-collapsible', 'is-collapsed');
+    if (noteChevron) noteChevron.classList.add('hidden');
   }
 
   // Строка быстрого действия визита на всю ширину (адрес теперь кликабелен сам)
@@ -2929,7 +2937,10 @@ function renderStoreDetail() {
       } else if (expandedViewersTaskIds.has(t.id)) {
         viewersInlineHtml = `<button type="button" class="task-viewers-btn" onclick="toggleTaskViewers('${esc(t.id)}', event)">${EYE_ICON}<span>${esc(viewers.map(v => v.name).join(', '))}</span></button>`;
       } else {
-        const firstName = String(viewers[0].name || '').trim().split(/\s+/)[0] || viewers[0].name;
+        const myUid = String(getCurrentUser().id || '').trim();
+        const colleagues = myUid ? viewers.filter(v => String(v.id || '').trim() !== myUid) : viewers;
+        const primaryViewer = colleagues.length ? colleagues[colleagues.length - 1] : viewers[0];
+        const firstName = String(primaryViewer.name || '').trim().split(/\s+/)[0] || primaryViewer.name;
         const restCount = viewers.length - 1;
         viewersInlineHtml = `<button type="button" class="task-viewers-btn" onclick="toggleTaskViewers('${esc(t.id)}', event)">${EYE_ICON}<span>${esc(firstName)} <span class="viewers-more-hint">и ещё ${restCount}</span></span></button>`;
       }

@@ -1258,7 +1258,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.20').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.20.1').catch(() => {});
   });
 }
 
