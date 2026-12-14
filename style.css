@@ -3494,3 +3494,280 @@ body.modal-open {
   transform: scale(0.985);
   opacity: 0.9;
 }
+/* === СКРЫТАЯ АДМИН-ПАНЕЛЬ, ОБЗОР КОМАНДЫ И БЫСТРЫЕ ФИЛЬТРЫ (v1.11) === */
+.topbar-brand-stack {
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+.topbar-brand-stack .topbar-brand-title {
+  grid-column: auto;
+}
+
+.topbar-brand-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent-tint);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.topbar-brand-sub.is-tech-mode {
+  color: var(--need);
+}
+
+/* Быстрые фильтры в «Магазинах» */
+.stores-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 11px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.stores-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.store-filter-pill {
+  flex-shrink: 0;
+  border: none;
+  background: var(--seg-bg);
+  color: var(--hint);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 18px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.store-filter-pill.active {
+  background: var(--seg-active);
+  color: var(--text);
+  box-shadow: var(--seg-shadow);
+}
+
+.store-filter-pill:active {
+  transform: scale(0.96);
+}
+
+.store-filter-count {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.store-filter-pill.active .store-filter-count {
+  color: var(--accent-tint);
+  opacity: 1;
+}
+
+/* Компактная кнопка старта своего маршрута над планом команды */
+.route-quick-start-btn {
+  width: 100%;
+  border: none;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 4px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  color: var(--text);
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.route-quick-start-btn:active {
+  transform: scale(0.988);
+  background: var(--surface-press);
+}
+
+.route-quick-start-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.route-quick-start-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.route-quick-start-icon svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+.route-quick-start-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.route-quick-start-title {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--text);
+  line-height: 1.28;
+}
+
+.route-quick-start-sub {
+  font-size: 12px;
+  color: var(--hint);
+  margin-top: 1px;
+  line-height: 1.3;
+}
+
+.colleagues-section.is-top {
+  margin-top: 10px;
+}
+
+/* Скрытая админ-шторка под логотипом */
+.admin-section {
+  margin-bottom: 14px;
+}
+
+.admin-role-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--seg-bg);
+  padding: 3px;
+  border-radius: 12px;
+  gap: 3px;
+  height: 40px;
+}
+
+.admin-role-btn {
+  border: none;
+  background: transparent;
+  color: var(--hint);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-role-btn.active {
+  background: var(--seg-active);
+  color: var(--text);
+  box-shadow: var(--seg-shadow);
+}
+
+.admin-role-hint {
+  font-size: 12px;
+  color: var(--hint);
+  margin: 6px 4px 0;
+  line-height: 1.35;
+}
+
+.admin-city-row {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  border-top: 1px solid var(--hairline);
+  transition: background 0.12s ease;
+}
+
+.admin-city-row:first-child {
+  border-top: none;
+}
+
+.admin-city-row:active {
+  background: var(--surface-press);
+}
+
+.admin-city-row.active {
+  background: var(--accent-soft);
+}
+
+.admin-city-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-city-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.admin-city-row.active .admin-city-name {
+  color: var(--accent-tint);
+  font-weight: 700;
+}
+
+.admin-city-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.admin-city-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hint);
+}
+
+.admin-city-check {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-tint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-city-check svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.admin-modal-footer {
+  margin-top: 4px;
+}

@@ -3,6 +3,7 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
 const CACHE_KEY = 'recon_cache_v1';
 const AUTH_USER_KEY = 'recon_auth_user_id_v1';
+const ADMIN_PREFS_KEY = 'recon_admin_prefs_v1';
 const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
@@ -89,6 +90,8 @@ let state = {
     tgNotify: false
   },
   selectedCity: 'all',
+  adminViewMode: 'admin',
+  storesFilter: 'all',
   tab: 'stores',
   lastMainTab: 'stores',
   selectedStoreId: null,
@@ -105,7 +108,82 @@ const localThumbUrls = {};
 const sentViewTaskIds = new Set();
 const pendingCompletions = {};
 
-// === ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ ===
+// === ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ И РЕЖИМ АДМИНА ===
+
+let adminPrefsLoadedForUser = '';
+
+function isRealAdmin() {
+  return Boolean(state.currentUser?.isAdmin) && state.currentUser?.accessStatus === 'ok';
+}
+
+function isEmulatingTechnician() {
+  return isRealAdmin() && state.adminViewMode === 'technician';
+}
+
+function getAllAdminCities() {
+  return (Array.isArray(state.cities) && state.cities.length) ? state.cities : DEFAULT_CITIES;
+}
+
+function getEffectiveTechCity() {
+  const cities = getAllAdminCities();
+  if (state.selectedCity && state.selectedCity !== 'all' && state.selectedCity !== '__none__' && cities.includes(state.selectedCity)) {
+    return state.selectedCity;
+  }
+  return cities[0] || DEFAULT_CITIES[0];
+}
+
+function saveAdminPrefs() {
+  if (!isRealAdmin()) return;
+  const uid = String(state.currentUser?.id || '').trim();
+  if (!uid) return;
+  try {
+    localStorage.setItem(ADMIN_PREFS_KEY, JSON.stringify({
+      userId: uid,
+      viewMode: state.adminViewMode === 'technician' ? 'technician' : 'admin',
+      selectedCity: state.selectedCity || 'all'
+    }));
+  } catch (_) {}
+}
+
+function clearAdminPrefs() {
+  adminPrefsLoadedForUser = '';
+  try { localStorage.removeItem(ADMIN_PREFS_KEY); } catch (_) {}
+}
+
+function applyAdminPrefsIfNeeded() {
+  if (!isRealAdmin()) {
+    state.adminViewMode = 'admin';
+    return;
+  }
+  const uid = String(state.currentUser?.id || '').trim();
+  if (!uid || adminPrefsLoadedForUser === uid) return;
+  adminPrefsLoadedForUser = uid;
+  try {
+    const raw = localStorage.getItem(ADMIN_PREFS_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || String(parsed.userId || '') !== uid) return;
+    state.adminViewMode = parsed.viewMode === 'technician' ? 'technician' : 'admin';
+    if (typeof parsed.selectedCity === 'string' && parsed.selectedCity) {
+      state.selectedCity = parsed.selectedCity;
+    }
+  } catch (_) {}
+}
+
+function sanitizeSelectedCity() {
+  const allowedCities = getAllAdminCities();
+  if (isEmulatingTechnician()) {
+    state.selectedCity = getEffectiveTechCity();
+    return;
+  }
+  const userCities = isRealAdmin() ? allowedCities : (Array.isArray(state.currentUser?.cities) ? state.currentUser.cities : []);
+  const hasUnassigned = state.stores.some(s => !s.city) || state.archivedStores.some(s => !s.city);
+  if (state.selectedCity === '__none__') {
+    if (!hasUnassigned) state.selectedCity = 'all';
+  } else if (state.selectedCity !== 'all' && !userCities.includes(state.selectedCity)) {
+    state.selectedCity = 'all';
+  }
+}
 
 function getCurrentUser() {
   const u = tg?.initDataUnsafe?.user;
@@ -115,13 +193,32 @@ function getCurrentUser() {
   const fallbackName = u
     ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : ''))
     : '';
+  const realIsAdmin = Boolean(state.currentUser?.isAdmin);
+  const accessStatus = state.currentUser?.accessStatus || 'loading';
+  const emulatingTech = realIsAdmin && accessStatus === 'ok' && state.adminViewMode === 'technician';
+
+  if (emulatingTech) {
+    const effCity = getEffectiveTechCity();
+    return {
+      id,
+      name: registeredName || fallbackName || '',
+      city: effCity,
+      cities: [effCity],
+      isAdmin: false,
+      realIsAdmin: true,
+      accessStatus,
+      tgNotify: Boolean(state.currentUser?.tgNotify)
+    };
+  }
+
   return {
     id,
     name: registeredName || fallbackName || '',
     city: state.currentUser?.city || '',
     cities: Array.isArray(state.currentUser?.cities) ? state.currentUser.cities : [],
-    isAdmin: Boolean(state.currentUser?.isAdmin),
-    accessStatus: state.currentUser?.accessStatus || 'loading',
+    isAdmin: realIsAdmin,
+    realIsAdmin,
+    accessStatus,
     tgNotify: Boolean(state.currentUser?.tgNotify)
   };
 }
@@ -134,7 +231,7 @@ function canSwitchCities() {
 function getAllowedCities() {
   const me = getCurrentUser();
   if (me.isAdmin) {
-    return (Array.isArray(state.cities) && state.cities.length) ? state.cities : DEFAULT_CITIES;
+    return getAllAdminCities();
   }
   return me.cities.length ? me.cities : [];
 }
@@ -541,6 +638,8 @@ function loadCache() {
     state.archivedStores = (parsed.archivedStores || []).map(normalizeStore);
     state.openTasks = (parsed.openTasks || []).map(normalizeTask);
     state.archive = (parsed.archive || []).map(normalizeTask);
+    applyAdminPrefsIfNeeded();
+    sanitizeSelectedCity();
     hasRenderedData = true;
     if (typeof applySmartStartTab === 'function') applySmartStartTab('cache');
     applyTabUI();
@@ -570,13 +669,8 @@ function applyServerData(data) {
   state.openTasks = (data.openTasks || []).map(normalizeTask);
   state.archive = (data.archive || []).map(normalizeTask);
 
-  const allowedCities = getAllowedCities();
-  const hasUnassigned = state.stores.some(s => !s.city) || state.archivedStores.some(s => !s.city);
-  if (state.selectedCity === '__none__') {
-    if (!hasUnassigned) state.selectedCity = 'all';
-  } else if (state.selectedCity !== 'all' && !allowedCities.includes(state.selectedCity)) {
-    state.selectedCity = 'all';
-  }
+  applyAdminPrefsIfNeeded();
+  sanitizeSelectedCity();
 
   hasRenderedData = true;
   saveCache();
@@ -962,7 +1056,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.10').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.11').catch(() => {});
   });
 }
 

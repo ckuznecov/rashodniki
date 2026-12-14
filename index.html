@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=1.10" />
+  <link rel="stylesheet" href="style.css?v=1.11" />
 </head>
 <body>
 
@@ -59,7 +59,10 @@
         <span class="brand-sync-dot" id="syncDot"></span>
       </button>
 
-      <div class="topbar-brand-title" id="topbarBrandTitle">ReCon</div>
+      <div class="topbar-brand-stack">
+        <div class="topbar-brand-title" id="topbarBrandTitle">ReCon</div>
+        <div class="topbar-brand-sub hidden" id="topbarBrandSub"></div>
+      </div>
 
       <button type="button" class="top-icon-btn" id="profileTopBtn" onclick="openAccountModal()" title="Профиль" aria-label="Профиль">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -85,6 +88,7 @@
         <span class="archive-topbar-title">Архив магазинов</span>
         <span class="topbar-count hidden" id="archiveTopbarCount">0</span>
       </div>
+      <span class="detail-topbar-city hidden" id="archiveTopbarCity"></span>
     </div>
     <div class="city-filter-bar hidden" id="archiveCityFilterBar"></div>
   </div>
@@ -117,6 +121,7 @@
 
   <!-- Список магазинов -->
   <div class="container has-bottom-nav" id="viewStores">
+    <div class="stores-filter-bar hidden" id="storesFilterBar"></div>
     <div id="storesList"></div>
   </div>
 
@@ -392,7 +397,7 @@
         <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
       </div>
 
-      <div class="account-version">ReCon · v1.10</div>
+      <div class="account-version">ReCon · v1.11</div>
     </div>
   </div>
 
@@ -414,6 +419,32 @@
       <div class="route-picker-list" id="routePickerList"></div>
       <div class="picker-footer">
         <button type="button" class="btn" onclick="closeModal('routePickerModal')">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Скрытая шторка админа: режим и выбор города (открывается по логотипу) -->
+  <div class="modal-bg" id="adminSwitchModal" onclick="closeModal('adminSwitchModal', event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h3>Режим и город</h3>
+
+      <div class="admin-section">
+        <div class="sheet-section-label">Режим интерфейса</div>
+        <div class="admin-role-segmented">
+          <button type="button" class="admin-role-btn active" id="adminModeBtn" onclick="setAdminViewMode('admin')">Админ</button>
+          <button type="button" class="admin-role-btn" id="techModeBtn" onclick="setAdminViewMode('technician')">Техник</button>
+        </div>
+        <div class="admin-role-hint" id="adminRoleHint">Полный обзор всех городов и команды</div>
+      </div>
+
+      <div class="admin-section">
+        <div class="sheet-section-label">Город</div>
+        <div class="settings-group" id="adminCityList"></div>
+      </div>
+
+      <div class="admin-modal-footer">
+        <button type="button" class="btn" onclick="closeModal('adminSwitchModal')">Готово</button>
       </div>
     </div>
   </div>
@@ -451,8 +482,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.10"></script>
-  <script src="lightbox.js?v=1.10"></script>
-  <script src="app.js?v=1.10"></script>
+  <script src="sync.js?v=1.11"></script>
+  <script src="lightbox.js?v=1.11"></script>
+  <script src="app.js?v=1.11"></script>
 </body>
 </html>
