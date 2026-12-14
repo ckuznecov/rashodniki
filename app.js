@@ -36,6 +36,20 @@ let lastExitBackTs = 0;
 let userTouchedTab = false;
 let initialSmartStartDone = false;
 let promptCompleteVisitStoreId = null;
+let detailNoteExpandedStoreId = null;
+
+function toggleDetailStoreNote() {
+  const noteBox = document.getElementById('detailStoreNote');
+  if (!noteBox || !noteBox.classList.contains('is-collapsible')) return;
+  haptic('light');
+  if (detailNoteExpandedStoreId === state.selectedStoreId) {
+    detailNoteExpandedStoreId = null;
+    noteBox.classList.add('is-collapsed');
+  } else {
+    detailNoteExpandedStoreId = state.selectedStoreId;
+    noteBox.classList.remove('is-collapsed');
+  }
+}
 
 function dismissVisitFinishPrompt() {
   haptic('light');
@@ -1508,14 +1522,6 @@ function renderStoreCardHtml(s, tasks) {
   const showCityChip = canSwitchCities() && ((state.selectedCity === 'all' && Boolean(s.city)) || isMissingCity);
   const route = getStoreRouteMeta(s);
 
-  const priorityCount = sortedTasks.filter(isPriorityTask).length;
-  let statusHtml = '';
-  if (priorityCount > 0 && hasUrgent) {
-    statusHtml = `<span class="badge badge-urgent">! ${priorityCount}</span>`;
-  } else if (priorityCount > 0) {
-    statusHtml = `<span class="badge badge-need">${priorityCount}</span>`;
-  }
-
   const cityChipHtml = isMissingCity
     ? '<span class="store-city-chip is-missing">Без города</span>'
     : (showCityChip ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '');
@@ -1538,14 +1544,19 @@ function renderStoreCardHtml(s, tasks) {
   }
 
   if (hasTasks) {
-    sortedTasks.forEach(t => {
+    const MAX_VISIBLE_TAGS = 3;
+    const visibleTasks = sortedTasks.slice(0, MAX_VISIBLE_TAGS);
+    visibleTasks.forEach(t => {
       const imgCount = getTaskMedia(t).length;
       const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
       const isAdminTask = t.kind === 'admin';
       const tagClass = t.urgent ? 'part-tag-urgent' : (isAdminTask ? 'part-tag-admin' : '');
-      const prefix = t.urgent ? 'Срочно · ' : (isAdminTask ? 'Задача · ' : '');
+      const prefix = isAdminTask ? 'Задача · ' : '';
       previewTags.push(`<span class="part-tag ${tagClass}">${prefix}${esc(t.part)}${mediaIcon}</span>`);
     });
+    if (sortedTasks.length > MAX_VISIBLE_TAGS) {
+      previewTags.push(`<span class="part-tag part-tag-more">+${sortedTasks.length - MAX_VISIBLE_TAGS}</span>`);
+    }
 
     const hasUnseenUrgent = sortedTasks.some(t => t.urgent && (!Array.isArray(t.viewed_by) || t.viewed_by.length === 0));
     if (hasUnseenUrgent) {
@@ -1555,14 +1566,17 @@ function renderStoreCardHtml(s, tasks) {
 
   const visit = getStoreVisitInfo(s);
   const visitTitle = visit.byName ? `${visit.detailMain} · ${visit.byName}` : visit.detailMain;
-  const visitHtml = `<span class="store-visit-meta ${visit.tone}" title="${esc(visitTitle)}">${CLOCK_ICON}<span>${esc(visit.shortLabel)}</span></span>`;
-  const metaRowHtml = `<div class="store-meta-row">${visitHtml}${viewersHtml}</div>`;
+  const visitHtml = visit.hasVisit
+    ? `<span class="store-visit-meta ${visit.tone}" title="${esc(visitTitle)}">${CLOCK_ICON}<span>${esc(visit.shortLabel)}</span></span>`
+    : '';
+  const metaRowHtml = (visitHtml || viewersHtml) ? `<div class="store-meta-row">${visitHtml}${viewersHtml}</div>` : '';
 
   const previewHtml = previewTags.length ? `<div class="store-preview">${previewTags.join('')}</div>` : '';
 
   const mapBtnHtml = hasAddress
     ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
     : '';
+  const rightHtml = mapBtnHtml ? `<div class="store-right">${mapBtnHtml}</div>` : '';
 
   return `
     <div class="card store-card ${hasUrgent ? 'card-urgent' : ''}" onclick="openStoreDetail('${s.id}')">
@@ -1572,10 +1586,7 @@ function renderStoreCardHtml(s, tasks) {
         ${previewHtml}
         ${metaRowHtml}
       </div>
-      <div class="store-right">
-        ${statusHtml}
-        ${mapBtnHtml}
-      </div>
+      ${rightHtml}
     </div>
   `;
 }
@@ -1928,11 +1939,18 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
 
   const previewTags = [];
   if (hasTasks) {
-    sortedTasks.forEach(t => {
+    const MAX_ROUTE_TAGS = 3;
+    sortedTasks.slice(0, MAX_ROUTE_TAGS).forEach(t => {
       const imgCount = getTaskMedia(t).length;
       const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
-      previewTags.push(`<span class="part-tag ${t.urgent ? 'part-tag-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}${mediaIcon}</span>`);
+      const isAdminTask = t.kind === 'admin';
+      const tagClass = t.urgent ? 'part-tag-urgent' : (isAdminTask ? 'part-tag-admin' : '');
+      const prefix = isAdminTask ? 'Задача · ' : '';
+      previewTags.push(`<span class="part-tag ${tagClass}">${prefix}${esc(t.part)}${mediaIcon}</span>`);
     });
+    if (sortedTasks.length > MAX_ROUTE_TAGS) {
+      previewTags.push(`<span class="part-tag part-tag-more">+${sortedTasks.length - MAX_ROUTE_TAGS}</span>`);
+    }
   }
 
   const previewHtml = previewTags.length ? `<div class="store-preview">${previewTags.join('')}</div>` : '';
@@ -2015,7 +2033,7 @@ function renderColleagueTechGroupHtml(techName, stops, tasksByStore, showCityOnS
     const dotClass = isDone ? 'is-done' : (hasUrgent ? 'is-urgent' : '');
     const tagsHtml = ts.length
       ? `<div class="colleague-stop-tags">${ts.slice(0, 3).map(t =>
-          `<span class="picker-mini-tag ${t.urgent ? 'is-urgent' : ''}">${t.urgent ? 'Срочно · ' : ''}${esc(t.part)}</span>`
+          `<span class="picker-mini-tag ${t.urgent ? 'is-urgent' : ''}">${esc(t.part)}</span>`
         ).join('')}${ts.length > 3 ? `<span class="picker-mini-tag is-other">+${ts.length - 3}</span>` : ''}</div>`
       : '';
 
@@ -2579,6 +2597,7 @@ function updateDetailBottomBar(archived) {
 function openStoreDetail(storeId) {
   haptic('light');
   userTouchedTab = true;
+  detailNoteExpandedStoreId = null;
   state.selectedStoreId = storeId;
   state.storeTab = isStoreArchived(storeId) ? 'archive' : 'open';
 
@@ -2611,6 +2630,7 @@ function closeStoreDetail(fromPopState = false) {
   if (!state.selectedStoreId) return;
   state.selectedStoreId = null;
   promptCompleteVisitStoreId = null;
+  detailNoteExpandedStoreId = null;
 
   document.getElementById('viewStoreDetail').classList.add('hidden');
   document.getElementById('detailBottomBar').classList.add('hidden');
@@ -2692,7 +2712,14 @@ function renderStoreDetail() {
   const subParts = [];
   if (store.city && canSwitchCities() && isTelegramEnv) subParts.push(store.city);
   subParts.push(hasAddress ? store.address : 'Адрес не указан');
-  document.getElementById('detailSub').textContent = subParts.join(' · ');
+  const detailSubEl = document.getElementById('detailSub');
+  if (detailSubEl) {
+    if (hasAddress) {
+      detailSubEl.innerHTML = `<button type="button" class="detail-address-link" onclick="openYandexMaps('${store.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}<span>${esc(subParts.join(' · '))}</span></button>`;
+    } else {
+      detailSubEl.textContent = subParts.join(' · ');
+    }
+  }
 
   // Спокойная строка последнего визита под адресом
   const visitLineEl = document.getElementById('detailVisitLine');
@@ -2711,19 +2738,19 @@ function renderStoreDetail() {
   const noteBox = document.getElementById('detailStoreNote');
   if (storeNote) {
     document.getElementById('detailStoreNoteText').textContent = storeNote;
+    const isLongNote = storeNote.length > 85 || storeNote.indexOf('\n') !== -1;
+    const isExpanded = detailNoteExpandedStoreId === store.id;
     noteBox.classList.remove('hidden');
+    noteBox.classList.toggle('is-collapsible', isLongNote);
+    noteBox.classList.toggle('is-collapsed', isLongNote && !isExpanded);
   } else {
     noteBox.classList.add('hidden');
+    noteBox.classList.remove('is-collapsible', 'is-collapsed');
   }
 
-  // Единая строка быстрых действий: Карты + одно понятное действие визита
+  // Строка быстрого действия визита на всю ширину (адрес теперь кликабелен сам)
   const quickActionsEl = document.getElementById('detailQuickActions');
-  const mapBtnEl = document.getElementById('detailHeaderMapBtn');
   const visitActionBtn = document.getElementById('detailVisitActionBtn');
-
-  if (mapBtnEl) {
-    mapBtnEl.classList.toggle('hidden', !hasAddress);
-  }
 
   let showVisitAction = false;
   if (visitActionBtn) {
@@ -2742,7 +2769,7 @@ function renderStoreDetail() {
   }
 
   if (quickActionsEl) {
-    quickActionsEl.classList.toggle('hidden', !hasAddress && !showVisitAction);
+    quickActionsEl.classList.toggle('hidden', !showVisitAction);
   }
 
   // Компактная строка маршрута на сегодня

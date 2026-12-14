@@ -3943,3 +3943,53 @@ body.modal-open {
   background: var(--accent);
   color: var(--accent-text);
 }
+/* === РАЗГРУЗКА ИНТЕРФЕЙСА (v1.19) === */
+.part-tag-more {
+  color: var(--hint);
+  background: var(--seg-bg);
+}
+
+.detail-address-link {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-tint);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  word-break: break-word;
+  transition: opacity 0.12s ease;
+}
+
+.detail-address-link:active {
+  opacity: 0.72;
+}
+
+.detail-address-link svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.store-note-box.is-collapsible {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.store-note-box.is-collapsible:active {
+  background: var(--surface-press);
+}
+
+.store-note-box.is-collapsed .store-note-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

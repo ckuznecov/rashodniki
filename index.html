@@ -9,7 +9,7 @@
       document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=1.18" />
+  <link rel="stylesheet" href="style.css?v=1.19" />
 </head>
 <body>
 
@@ -152,7 +152,7 @@
       </div>
 
       <!-- Постоянная заметка по магазину -->
-      <div class="store-note-box hidden" id="detailStoreNote">
+      <div class="store-note-box hidden" id="detailStoreNote" onclick="toggleDetailStoreNote()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
           <polyline points="14 2 14 8 20 8"/>
@@ -163,12 +163,6 @@
       </div>
 
       <div class="detail-quick-actions hidden" id="detailQuickActions">
-        <button type="button" class="quick-btn is-map hidden" id="detailHeaderMapBtn" onclick="openYandexMaps(state.selectedStoreId, event)">
-          <svg viewBox="0 0 32 32" fill="none">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M16 2C10.37 2 5.8 6.57 5.8 12.2C5.8 17.8 9.2 21.6 12.4 25.0C14.1 26.8 15.0 28.4 15.45 29.7C15.62 30.15 16.38 30.15 16.55 29.7C17.0 28.4 17.9 26.8 19.6 25.0C22.8 21.6 26.2 17.8 26.2 12.2C26.2 6.57 21.63 2 16 2ZM16 7.9A4.3 4.3 0 1 0 16 16.5A4.3 4.3 0 1 0 16 7.9Z" fill="currentColor"/>
-          </svg>
-          Яндекс Карты
-        </button>
         <button type="button" class="quick-btn is-visit hidden" id="detailVisitActionBtn" onclick="handleDetailVisitAction()"></button>
       </div>
 
@@ -397,7 +391,7 @@
         <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
       </div>
 
-      <div class="account-version">ReCon · v1.18</div>
+      <div class="account-version">ReCon · v1.19</div>
     </div>
   </div>
 
@@ -592,8 +586,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.18"></script>
-  <script src="lightbox.js?v=1.18"></script>
-  <script src="app.js?v=1.18"></script>
+  <script src="sync.js?v=1.19"></script>
+  <script src="lightbox.js?v=1.19"></script>
+  <script src="app.js?v=1.19"></script>
 </body>
 </html>
