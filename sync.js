@@ -483,7 +483,7 @@ function normalizeTask(t) {
         const vid = String(v.id || '');
         return {
           id: vid,
-          name: (vid && techMap[vid]) ? techMap[vid] : String(v.name || 'Техник'),
+          name: (vid && techMap[vid]) ? techMap[vid] : String(v.name || 'СПВ'),
           at: formatDateDisplay(v.at)
         };
       })
@@ -766,7 +766,7 @@ function markStoreTasksViewed(storeId) {
 
   toMark.forEach(t => {
     if (!Array.isArray(t.viewed_by)) t.viewed_by = [];
-    t.viewed_by.push({ id: me.id, name: me.name || 'Техник', at: ts });
+    t.viewed_by.push({ id: me.id, name: me.name || 'СПВ', at: ts });
     sentViewTaskIds.add(t.id);
   });
 
@@ -1079,7 +1079,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.12').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.13').catch(() => {});
   });
 }
 

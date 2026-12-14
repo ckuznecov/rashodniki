@@ -173,7 +173,7 @@ function updateTopbarBrandUI() {
 
   if (realAdmin) {
     if (isEmulatingTechnician()) {
-      subText = `${shortCityLabel(getEffectiveTechCity())} · техник`;
+      subText = `${shortCityLabel(getEffectiveTechCity())} · СПВ`;
       isTech = true;
     } else if (state.selectedCity === '__none__') {
       subText = 'Без города';
@@ -215,7 +215,7 @@ function setAdminViewMode(mode) {
   saveAdminPrefs();
   renderAll();
   showToast(nextMode === 'technician'
-    ? `Режим техника · ${getEffectiveTechCity()}`
+    ? `Режим СПВ · ${getEffectiveTechCity()}`
     : 'Режим администратора');
 }
 
@@ -243,7 +243,7 @@ function renderAdminSwitchModalContent() {
   if (techBtn) techBtn.classList.toggle('active', emulTech);
   if (hintEl) {
     hintEl.textContent = emulTech
-      ? 'Интерфейс работает как у техника выбранного города'
+      ? 'Интерфейс работает как у СПВ выбранного города'
       : 'Полный обзор всех городов и распределения команды';
   }
 
@@ -1443,7 +1443,7 @@ function markStoreVisit(storeId, e) {
 
   store.last_visit_at = ts;
   store.last_visit_by_id = String(me.id);
-  store.last_visit_by_name = me.name || 'Техник';
+  store.last_visit_by_name = me.name || 'СПВ';
 
   saveCache();
   renderAll();
@@ -1464,7 +1464,7 @@ function getStoreRouteMeta(store) {
     return { inRoute: false, isMine: false, isDone: false, ownerId: '', ownerName: '' };
   }
   const ownerId = String(store.route_user_id || '').trim();
-  const ownerName = String(store.route_user_name || '').trim() || 'Техник';
+  const ownerName = String(store.route_user_name || '').trim() || 'СПВ';
   const isMine = Boolean(me.id && ownerId === String(me.id));
   return {
     inRoute: true,
@@ -1582,7 +1582,7 @@ function applyLocalAddToRoute(store) {
 
   store.route_date = todayIso;
   store.route_user_id = String(me.id);
-  store.route_user_name = me.name || 'Техник';
+  store.route_user_name = me.name || 'СПВ';
   store.route_order = nextOrder;
   store.route_done = false;
   store.route_done_at = '';
@@ -1631,7 +1631,7 @@ function completeStoreVisit(storeId, e) {
 
   store.last_visit_at = ts;
   store.last_visit_by_id = String(me.id);
-  store.last_visit_by_name = me.name || 'Техник';
+  store.last_visit_by_name = me.name || 'СПВ';
 
   if (promptCompleteVisitStoreId === store.id) {
     promptCompleteVisitStoreId = null;
@@ -1997,7 +1997,7 @@ function renderColleaguesRouteSectionHtml(colleagueStores, tasksByStore, isTop =
     const map = {};
     list.forEach(s => {
       const uid = String(s.route_user_id || '');
-      const name = String(s.route_user_name || '').trim() || 'Техник';
+      const name = String(s.route_user_name || '').trim() || 'СПВ';
       if (!map[uid]) map[uid] = { name, stores: [] };
       map[uid].stores.push(s);
     });
@@ -3213,7 +3213,7 @@ function saveTask() {
       created_at: ts,
       photo_url: uiMediaList.length ? uiMediaList[0].url : '',
       media: uiMediaList,
-      viewed_by: me.id ? [{ id: me.id, name: me.name || 'Техник', at: ts }] : [],
+      viewed_by: me.id ? [{ id: me.id, name: me.name || 'СПВ', at: ts }] : [],
       assigned_id: '',
       assigned_name: '',
       assigned_at: '',
