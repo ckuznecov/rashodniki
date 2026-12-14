@@ -35,6 +35,13 @@ let mediaUploadTargetTaskId = null;
 let lastExitBackTs = 0;
 let userTouchedTab = false;
 let initialSmartStartDone = false;
+let promptCompleteVisitStoreId = null;
+
+function dismissVisitFinishPrompt() {
+  haptic('light');
+  promptCompleteVisitStoreId = null;
+  if (state.selectedStoreId) renderStoreDetail();
+}
 
 function applySmartStartTab(source) {
   if (userTouchedTab || state.selectedStoreId || state.tab === 'archive' || needsStandaloneLogin()) {
@@ -357,10 +364,9 @@ function openArchiveFromProfile() {
 function openArchiveView() {
   if (needsStandaloneLogin()) return;
   userTouchedTab = true;
+  promptCompleteVisitStoreId = null;
   if (routeEditMode) {
     routeEditMode = false;
-    userTouchedTab = false;
-    initialSmartStartDone = false;
     flushPendingRouteReorder();
   }
   if (state.tab === 'stores' || state.tab === 'route') {
@@ -423,6 +429,9 @@ function logoutAccount() {
     state.tab = 'stores';
     state.lastMainTab = 'stores';
     routeEditMode = false;
+    userTouchedTab = false;
+    initialSmartStartDone = false;
+    promptCompleteVisitStoreId = null;
     state.selectedCity = 'all';
     state.currentUser = {
       id: '',
@@ -975,6 +984,7 @@ function applyLocalAddToRoute(store) {
 
 function applyLocalRemoveFromRoute(store) {
   const me = getCurrentUser();
+  if (promptCompleteVisitStoreId === store.id) promptCompleteVisitStoreId = null;
   store.route_date = '';
   store.route_user_id = '';
   store.route_user_name = '';
@@ -1007,6 +1017,9 @@ function completeStoreVisit(storeId, e) {
   store.last_visit_by_id = String(me.id);
   store.last_visit_by_name = me.name || 'Техник';
 
+  if (promptCompleteVisitStoreId === store.id) {
+    promptCompleteVisitStoreId = null;
+  }
   if (isStoreInRouteToday(store) && String(store.route_user_id) === String(me.id)) {
     store.route_done = true;
     store.route_done_at = ts;
@@ -1825,6 +1838,7 @@ function openStoreDetail(storeId) {
 function closeStoreDetail(fromPopState = false) {
   if (!state.selectedStoreId) return;
   state.selectedStoreId = null;
+  promptCompleteVisitStoreId = null;
 
   document.getElementById('viewStoreDetail').classList.add('hidden');
   document.getElementById('detailBottomBar').classList.add('hidden');
@@ -1966,26 +1980,26 @@ function renderStoreDetail() {
       routeBar.classList.add('hidden');
       routeBar.innerHTML = '';
     } else {
-      let btnClass = 'detail-route-btn';
+      let btnClass = 'detail-route-btn is-plan';
       let leftIcon = ROUTE_ICON;
-      let leftText = 'Не в маршруте';
+      let leftText = 'Запланировать на сегодня';
       let rightText = 'В маршрут';
       let clickHandler = `toggleStoreRoute('${store.id}')`;
 
       if (route.inRoute && route.isMine && route.isDone) {
         const doneTime = extractTimeShort(store.route_done_at);
-        btnClass += ' is-mine-done';
+        btnClass = 'detail-route-btn is-mine-done';
         leftIcon = CHECK_ICON;
         leftText = doneTime ? `Визит завершён сегодня в ${doneTime}` : 'Визит сегодня завершён';
         rightText = 'Вернуть';
         clickHandler = `reopenStoreVisit('${store.id}')`;
       } else if (route.inRoute && route.isMine) {
-        btnClass += ' is-mine';
+        btnClass = 'detail-route-btn is-mine';
         leftIcon = ROUTE_ICON;
         leftText = 'В моём маршруте на сегодня';
         rightText = 'Убрать';
       } else if (route.inRoute && !route.isMine) {
-        btnClass += ' is-other';
+        btnClass = 'detail-route-btn is-other';
         leftIcon = USER_ICON;
         leftText = route.isDone
           ? `Сегодня посетил: ${route.ownerName}`
@@ -2013,12 +2027,38 @@ function renderStoreDetail() {
 
   const tasksBox = document.getElementById('detailTasks');
   if (!openTasks.length) {
-    tasksBox.innerHTML = renderEmpty(
-      'check',
-      'Замен не требуется',
-      archived ? '' : 'Нажми «Добавить расходник» внизу, если нужно создать заявку',
-      true
+    const showFinishPrompt = Boolean(
+      !archived &&
+      promptCompleteVisitStoreId === store.id &&
+      route.inRoute &&
+      route.isMine &&
+      !route.isDone
     );
+    if (showFinishPrompt) {
+      tasksBox.innerHTML = `
+        <div class="visit-finish-prompt">
+          <div class="visit-finish-prompt-head">
+            <div class="visit-finish-prompt-icon">${CHECK_ICON}</div>
+            <div class="visit-finish-prompt-info">
+              <div class="visit-finish-prompt-title">Все замены выполнены</div>
+              <div class="visit-finish-prompt-sub">Если чистка тоже закончена — можно сразу закрыть точку в маршруте</div>
+            </div>
+            <button type="button" class="visit-finish-dismiss" onclick="dismissVisitFinishPrompt()" title="Скрыть" aria-label="Скрыть">×</button>
+          </div>
+          <button type="button" class="visit-finish-cta" onclick="completeStoreVisit('${store.id}')">
+            ${CHECK_ICON}
+            <span>Завершить визит</span>
+          </button>
+        </div>
+      `;
+    } else {
+      tasksBox.innerHTML = renderEmpty(
+        'check',
+        'Замен не требуется',
+        archived ? '' : 'Нажми «Добавить расходник» внизу, если нужно создать заявку',
+        true
+      );
+    }
   } else {
     tasksBox.innerHTML = openTasks.map(t => {
       const viewers = Array.isArray(t.viewed_by) ? t.viewed_by : [];
@@ -2470,6 +2510,9 @@ function saveTask() {
       replaced_by_id: '',
       replaced_by_name: ''
     });
+    if (promptCompleteVisitStoreId === storeId) {
+      promptCompleteVisitStoreId = null;
+    }
     state.storeTab = 'open';
     saveCache();
     renderAll();
@@ -2583,6 +2626,9 @@ function undoCompleteTask(taskId) {
     const insertIdx = Math.min(entry.originalIndex, state.openTasks.length);
     state.openTasks.splice(insertIdx, 0, entry.originalTask);
   }
+  if (promptCompleteVisitStoreId === entry.originalTask.store_id) {
+    promptCompleteVisitStoreId = null;
+  }
   if (entry.prevVisit) {
     const parentStore = state.stores.find(s => s.id === entry.originalTask.store_id);
     if (parentStore) {
@@ -2642,6 +2688,12 @@ function completeTask(taskId, btnEl) {
       parentStore.last_visit_at = doneAt;
       parentStore.last_visit_by_id = me.id;
       parentStore.last_visit_by_name = me.name || originalTask.assigned_name || '';
+
+      const remainingOpenForStore = state.openTasks.filter(t => t.store_id === parentStore.id).length;
+      const parentRoute = getStoreRouteMeta(parentStore);
+      if (remainingOpenForStore === 0 && parentRoute.inRoute && parentRoute.isMine && !parentRoute.isDone) {
+        promptCompleteVisitStoreId = parentStore.id;
+      }
     }
 
     saveCache();
@@ -2688,6 +2740,9 @@ function restoreTask(taskId) {
 
   const task = state.archive[idx];
   haptic('light');
+  if (promptCompleteVisitStoreId === task.store_id) {
+    promptCompleteVisitStoreId = null;
+  }
   state.archive.splice(idx, 1);
   state.openTasks.push({
     ...task,
