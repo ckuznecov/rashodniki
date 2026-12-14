@@ -13,6 +13,11 @@ const DOWN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
 const ORDER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg>';
+const EXT_ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>';
+const ARCHIVE_BOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>';
+const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+const RESTORE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
+
 
 const EMPTY_ICONS = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
@@ -1111,6 +1116,10 @@ function handleSystemBack() {
   }
   if (document.getElementById('taskModal')?.classList.contains('open')) {
     closeModal('taskModal');
+    return;
+  }
+  if (document.getElementById('storeActionsModal')?.classList.contains('open')) {
+    closeModal('storeActionsModal');
     return;
   }
   if (document.getElementById('storeModal')?.classList.contains('open')) {
@@ -2661,10 +2670,99 @@ function openStoreDetail(storeId) {
 
   renderStoreDetail();
   window.scrollTo(0, 0);
+  syncDetailTopbarTitle();
 
   if (!isStoreArchived(storeId)) {
     markStoreTasksViewed(storeId);
   }
+}
+
+function syncDetailTopbarTitle() {
+  const titleEl = document.getElementById('detailTopbarTitle');
+  if (!titleEl) return;
+  const visible = Boolean(state.selectedStoreId && !isTelegramEnv && window.scrollY > 42);
+  titleEl.classList.toggle('is-visible', visible);
+}
+
+window.addEventListener('scroll', syncDetailTopbarTitle, { passive: true });
+
+function openStoreActionsModal() {
+  const store = findAnyStore(state.selectedStoreId);
+  if (!store) return;
+  haptic('light');
+  const archived = isStoreArchived(store.id);
+  const titleEl = document.getElementById('storeActionsTitle');
+  const listEl = document.getElementById('storeActionsList');
+  if (titleEl) titleEl.textContent = store.name || 'Магазин';
+  if (listEl) {
+    const rows = [];
+    rows.push(`
+      <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionEdit()">
+        <div class="settings-row-icon is-accent" aria-hidden="true">${EDIT_ICON}</div>
+        <div class="settings-row-info">
+          <div class="settings-row-title">Редактировать магазин</div>
+          <div class="settings-row-sub">Название, адрес, город и заметка</div>
+        </div>
+      </button>
+    `);
+    if (archived) {
+      rows.push(`<div class="settings-divider"></div>`);
+      rows.push(`
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionRestore()">
+          <div class="settings-row-icon is-ok" aria-hidden="true">${RESTORE_ICON}</div>
+          <div class="settings-row-info">
+            <div class="settings-row-title">Восстановить магазин</div>
+            <div class="settings-row-sub">Вернуть точку в активный список</div>
+          </div>
+        </button>
+      `);
+      rows.push(`<div class="settings-divider"></div>`);
+      rows.push(`
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionDelete()">
+          <div class="settings-row-icon is-danger" aria-hidden="true">${TRASH_ICON}</div>
+          <div class="settings-row-info">
+            <div class="settings-row-title is-danger">Удалить навсегда</div>
+            <div class="settings-row-sub">Удалить точку и открытые заявки</div>
+          </div>
+        </button>
+      `);
+    } else {
+      rows.push(`<div class="settings-divider"></div>`);
+      rows.push(`
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionArchive()">
+          <div class="settings-row-icon" aria-hidden="true">${ARCHIVE_BOX_ICON}</div>
+          <div class="settings-row-info">
+            <div class="settings-row-title">Перенести в архив</div>
+            <div class="settings-row-sub">Скрыть точку, сохранив историю замен</div>
+          </div>
+        </button>
+      `);
+    }
+    listEl.innerHTML = rows.join('');
+  }
+  openSheetModal('storeActionsModal');
+}
+
+function storeActionEdit() {
+  closeModal('storeActionsModal');
+  openEditStoreModal();
+}
+
+function storeActionArchive() {
+  closeModal('storeActionsModal');
+  archiveCurrentStore();
+}
+
+function storeActionRestore() {
+  const id = state.selectedStoreId;
+  closeModal('storeActionsModal');
+  if (id) restoreStore(id);
+}
+
+function storeActionDelete() {
+  const id = state.selectedStoreId;
+  closeModal('storeActionsModal');
+  if (id) deleteStorePermanently(id);
 }
 
 function closeStoreDetail(fromPopState = false) {
@@ -2738,10 +2836,13 @@ function renderStoreDetail() {
     .sort((a, b) => Number(b.urgent) - Number(a.urgent));
   const storeArchive = state.archive.filter(t => t.store_id === store.id);
 
+  const topbarTitleEl = document.getElementById('detailTopbarTitle');
+  if (topbarTitleEl) topbarTitleEl.textContent = store.name || '';
+
   const topbarCityEl = document.getElementById('detailTopbarCity');
   if (topbarCityEl) {
     if (store.city) {
-      topbarCityEl.textContent = store.city;
+      topbarCityEl.textContent = shortCityLabel(store.city);
       topbarCityEl.classList.remove('hidden');
     } else {
       topbarCityEl.classList.add('hidden');
@@ -2757,13 +2858,19 @@ function renderStoreDetail() {
   const detailSubEl = document.getElementById('detailSub');
   if (detailSubEl) {
     if (hasAddress) {
-      detailSubEl.innerHTML = `<button type="button" class="detail-address-link" onclick="openYandexMaps('${store.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}<span>${esc(subParts.join(' · '))}</span></button>`;
+      detailSubEl.innerHTML = `
+        <button type="button" class="detail-address-pill" onclick="openYandexMaps('${store.id}', event)" title="Открыть в Яндекс Картах">
+          <span class="detail-address-pin" aria-hidden="true">${YMAP_PIN_ICON}</span>
+          <span class="detail-address-text">${esc(subParts.join(' · '))}</span>
+          <span class="detail-address-ext" aria-hidden="true">${EXT_ARROW_ICON}</span>
+        </button>
+      `;
     } else {
-      detailSubEl.textContent = subParts.join(' · ');
+      detailSubEl.innerHTML = `<span class="detail-address-empty">Адрес не указан</span>`;
     }
   }
 
-  // Спокойная строка последнего визита под адресом
+  // Спокойная строка последнего визита под названием
   const visitLineEl = document.getElementById('detailVisitLine');
   if (visitLineEl) {
     if (archived) {
@@ -2797,76 +2904,73 @@ function renderStoreDetail() {
     if (noteChevron) noteChevron.classList.add('hidden');
   }
 
-  // Строка быстрого действия визита на всю ширину (адрес теперь кликабелен сам)
-  const quickActionsEl = document.getElementById('detailQuickActions');
-  const visitActionBtn = document.getElementById('detailVisitActionBtn');
-
-  let showVisitAction = false;
-  if (visitActionBtn) {
-    if (archived || (route.inRoute && route.isMine && route.isDone)) {
-      visitActionBtn.classList.add('hidden');
-    } else if (route.inRoute && route.isMine && !route.isDone) {
-      showVisitAction = true;
-      visitActionBtn.className = 'quick-btn is-visit-primary';
-      visitActionBtn.innerHTML = `${CHECK_ICON}<span>Визит завершён</span>`;
-    } else {
-      showVisitAction = true;
-      const isTodayVisit = visit.hasVisit && visit.daysAgo === 0;
-      visitActionBtn.className = isTodayVisit ? 'quick-btn is-visit-subtle' : 'quick-btn is-visit';
-      visitActionBtn.innerHTML = `${CHECK_ICON}<span>${isTodayVisit ? 'Обновить визит' : 'Отметить визит'}</span>`;
-    }
-  }
-
-  if (quickActionsEl) {
-    quickActionsEl.classList.toggle('hidden', !showVisitAction);
-  }
-
-  // Компактная строка маршрута на сегодня
-  const routeBar = document.getElementById('detailRouteBar');
-  if (routeBar) {
+  // Единая компактная панель смены: Визит + Маршрут в одну строку
+  const shiftBar = document.getElementById('detailShiftBar');
+  if (shiftBar) {
     if (archived) {
-      routeBar.classList.add('hidden');
-      routeBar.innerHTML = '';
-    } else {
-      let btnClass = 'detail-route-btn is-plan';
-      let leftIcon = ROUTE_ICON;
-      let leftText = 'Запланировать на сегодня';
-      let rightText = 'В маршрут';
-      let clickHandler = `toggleStoreRoute('${store.id}')`;
-
-      if (route.inRoute && route.isMine && route.isDone) {
-        const doneTime = extractTimeShort(store.route_done_at);
-        btnClass = 'detail-route-btn is-mine-done';
-        leftIcon = CHECK_ICON;
-        leftText = doneTime ? `Визит завершён сегодня в ${doneTime}` : 'Визит сегодня завершён';
-        rightText = 'Вернуть';
-        clickHandler = `reopenStoreVisit('${store.id}')`;
-      } else if (route.inRoute && route.isMine) {
-        btnClass = 'detail-route-btn is-mine';
-        leftIcon = ROUTE_ICON;
-        leftText = 'В моём маршруте на сегодня';
-        rightText = 'Убрать';
-      } else if (route.inRoute && !route.isMine) {
-        btnClass = 'detail-route-btn is-other';
-        leftIcon = USER_ICON;
-        leftText = route.isDone
-          ? `Сегодня посетил: ${route.ownerName}`
-          : `Сегодня в маршруте: ${route.ownerName}`;
-        rightText = 'Забрать';
-      }
-
-      routeBar.innerHTML = `
-        <button type="button" class="${btnClass}" onclick="${clickHandler}">
-          <span class="detail-route-left">${leftIcon}<span>${esc(leftText)}</span></span>
-          <span class="detail-route-action">${esc(rightText)}</span>
+      shiftBar.classList.add('hidden');
+      shiftBar.innerHTML = '';
+    } else if (route.inRoute && route.isMine && route.isDone) {
+      const doneTime = extractTimeShort(store.route_done_at);
+      const doneText = doneTime ? `Визит завершён в ${doneTime}` : 'Визит сегодня завершён';
+      shiftBar.innerHTML = `
+        <div class="shift-main-status is-done">
+          ${CHECK_ICON}
+          <span>${esc(doneText)}</span>
+        </div>
+        <button type="button" class="shift-route-btn is-done" onclick="reopenStoreVisit('${store.id}')">
+          <span>Вернуть</span>
         </button>
       `;
-      routeBar.classList.remove('hidden');
+      shiftBar.classList.remove('hidden');
+    } else if (route.inRoute && route.isMine) {
+      shiftBar.innerHTML = `
+        <button type="button" class="shift-main-btn is-primary" onclick="handleDetailVisitAction()">
+          ${CHECK_ICON}
+          <span>Визит завершён</span>
+        </button>
+        <button type="button" class="shift-route-btn is-mine" onclick="toggleStoreRoute('${store.id}')" title="Убрать из маршрута">
+          ${ROUTE_ICON}
+          <span>В маршруте</span>
+        </button>
+      `;
+      shiftBar.classList.remove('hidden');
+    } else {
+      const isTodayVisit = visit.hasVisit && visit.daysAgo === 0;
+      const visitBtnClass = isTodayVisit ? 'shift-main-btn is-subtle' : 'shift-main-btn is-visit';
+      const visitLabel = isTodayVisit ? 'Обновить визит' : 'Отметить визит';
+
+      let routeBtnClass = 'shift-route-btn is-plan';
+      let routeBtnIcon = ROUTE_ICON;
+      let routeBtnLabel = 'В маршрут';
+      let routeBtnTitle = 'Добавить в маршрут на сегодня';
+
+      if (route.inRoute && !route.isMine) {
+        const shortOwner = String(route.ownerName || 'СПВ').trim().split(/\s+/)[0] || route.ownerName;
+        routeBtnClass = route.isDone ? 'shift-route-btn is-other-done' : 'shift-route-btn is-other';
+        routeBtnIcon = USER_ICON;
+        routeBtnLabel = shortOwner;
+        routeBtnTitle = route.isDone
+          ? `Сегодня посетил: ${route.ownerName} — нажми, чтобы забрать`
+          : `Сегодня в маршруте: ${route.ownerName} — нажми, чтобы забрать`;
+      }
+
+      shiftBar.innerHTML = `
+        <button type="button" class="${visitBtnClass}" onclick="handleDetailVisitAction()">
+          ${CHECK_ICON}
+          <span>${esc(visitLabel)}</span>
+        </button>
+        <button type="button" class="${routeBtnClass}" onclick="toggleStoreRoute('${store.id}')" title="${esc(routeBtnTitle)}">
+          ${routeBtnIcon}
+          <span>${esc(routeBtnLabel)}</span>
+        </button>
+      `;
+      shiftBar.classList.remove('hidden');
     }
   }
 
   document.getElementById('storeTabOpen').textContent = `Замены (${openTasks.length})`;
-  document.getElementById('storeTabArchive').textContent = `Архив (${storeArchive.length})`;
+  document.getElementById('storeTabArchive').textContent = `История (${storeArchive.length})`;
   document.getElementById('storeTabOpen').classList.toggle('active', state.storeTab === 'open');
   document.getElementById('storeTabArchive').classList.toggle('active', state.storeTab === 'archive');
   document.getElementById('storeOpenView').classList.toggle('hidden', state.storeTab !== 'open');
@@ -3525,7 +3629,11 @@ function completeTask(taskId, btnEl) {
   }
 
   const cardEl = document.getElementById('taskCard_' + taskId);
-  if (cardEl) cardEl.classList.add('is-completing');
+  if (cardEl) {
+    cardEl.style.maxHeight = cardEl.offsetHeight + 'px';
+    cardEl.offsetHeight;
+    cardEl.classList.add('is-completing');
+  }
 
   setTimeout(() => {
     const curIdx = state.openTasks.findIndex(t => t.id === taskId);
@@ -3643,6 +3751,7 @@ function isAnyOverlayOpen() {
   return (
     needsStandaloneLogin() ||
     document.getElementById('photoLightbox').classList.contains('open') ||
+    document.getElementById('storeActionsModal').classList.contains('open') ||
     document.getElementById('storeModal').classList.contains('open') ||
     document.getElementById('taskModal').classList.contains('open') ||
     document.getElementById('accountModal').classList.contains('open') ||

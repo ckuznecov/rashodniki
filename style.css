@@ -4610,3 +4610,302 @@ html.dark .outbox-bar.sync-capsule.is-failed .btn-retry {
 .colleagues-section .colleague-city-heading {
   animation: smoothReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* === КАРТОЧКА ТОЧКИ, ЕДИНАЯ ПАНЕЛЬ СМЕНЫ, ПРЕСЕТЫ И UNDO-ПРОГРЕСС (v1.1.3) === */
+.detail-topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.detail-topbar-title {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+
+.detail-topbar-title.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.detail-hero {
+  padding: 4px 0 12px;
+}
+
+.detail-address {
+  margin-top: 10px;
+}
+
+.detail-address-pill {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  color: var(--text-sec);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.detail-address-pill:active {
+  background: var(--surface-press);
+  transform: scale(0.99);
+}
+
+.detail-address-pin {
+  color: var(--accent-tint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.detail-address-pin svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.detail-address-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.detail-address-ext {
+  color: var(--hint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.detail-address-ext svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.detail-address-empty {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--hint);
+  padding: 0 2px;
+}
+
+/* Единая панель смены: Визит + Маршрут */
+.detail-shift-bar {
+  margin-top: 10px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.shift-main-btn,
+.shift-main-status {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shift-main-btn {
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease, background 0.14s ease;
+}
+
+.shift-main-btn:active {
+  transform: scale(0.98);
+  opacity: 0.88;
+}
+
+.shift-main-btn svg,
+.shift-main-status svg {
+  width: 15.5px;
+  height: 15.5px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.shift-main-btn.is-primary {
+  background: var(--success-solid);
+  color: #052e16;
+  font-weight: 700;
+}
+
+.shift-main-btn.is-visit {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.shift-main-btn.is-subtle {
+  background: var(--surface);
+  color: var(--text-sec);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+
+.shift-main-status.is-done {
+  background: var(--success-soft);
+  color: var(--success);
+  justify-content: flex-start;
+  font-size: 13.5px;
+}
+
+.shift-route-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+  max-width: 44%;
+  padding: 0 13px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  color: var(--text-sec);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.12s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.shift-route-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shift-route-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.shift-route-btn:active {
+  transform: scale(0.96);
+  background: var(--surface-press);
+}
+
+.shift-route-btn.is-mine {
+  background: var(--accent-soft);
+  color: var(--accent-tint);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.shift-route-btn.is-plan {
+  background: var(--surface-elevated);
+  color: var(--accent-tint);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.shift-route-btn.is-other {
+  background: var(--surface);
+  color: var(--text-sec);
+}
+
+.shift-route-btn.is-other-done {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.shift-route-btn.is-done {
+  background: var(--surface-elevated);
+  color: var(--text-sec);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Меню действий «⋯» */
+.settings-row-icon.is-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.settings-row-title.is-danger {
+  color: var(--danger);
+}
+
+
+/* Плавное схлопывание карточки заявки + полоса Undo-таймера в тосте */
+.task-card.is-completing {
+  max-height: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-width: 0 !important;
+  overflow: hidden;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: max-height 0.22s ease, margin-bottom 0.22s ease, padding 0.22s ease, opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast {
+  overflow: hidden;
+}
+
+.toast.has-progress {
+  padding-bottom: 12px;
+}
+
+@keyframes toastCountdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.toast-progress {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #60a5fa;
+  transform-origin: left center;
+  animation-name: toastCountdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  pointer-events: none;
+}

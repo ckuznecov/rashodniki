@@ -285,7 +285,7 @@ function esc(s) {
 function hideToast() {
   const el = document.getElementById('toast');
   if (!el) return;
-  el.classList.remove('is-open');
+  el.classList.remove('is-open', 'has-progress');
   el.innerHTML = '';
   clearTimeout(window._toastTimer);
 }
@@ -295,7 +295,10 @@ function showToast(msg, options = {}) {
   if (!el) return;
 
   clearTimeout(window._toastTimer);
+  el.classList.remove('has-progress');
   el.innerHTML = '';
+
+  const duration = options && options.duration ? options.duration : 2600;
 
   const textSpan = document.createElement('span');
   textSpan.className = 'toast-text';
@@ -312,10 +315,15 @@ function showToast(msg, options = {}) {
       options.onAction();
     };
     el.appendChild(btn);
+
+    const progress = document.createElement('span');
+    progress.className = 'toast-progress';
+    progress.style.animationDuration = `${duration}ms`;
+    el.appendChild(progress);
+    el.classList.add('has-progress');
   }
 
   el.classList.add('is-open');
-  const duration = options && options.duration ? options.duration : 2600;
   window._toastTimer = setTimeout(() => hideToast(), duration);
 }
 
@@ -1302,7 +1310,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.1.2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.1.3b').catch(() => {});
   });
 }
 

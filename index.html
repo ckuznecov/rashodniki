@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.1.2" />
+  <link rel="stylesheet" href="style.css?v=1.1.3b" />
 </head>
 <body>
 
@@ -105,6 +105,7 @@
       </svg>
       <span>Назад</span>
     </button>
+    <span class="detail-topbar-title" id="detailTopbarTitle"></span>
     <span class="detail-topbar-city hidden" id="detailTopbarCity"></span>
   </div>
 
@@ -146,13 +147,19 @@
       <div class="detail-hero-top">
         <div class="store-info">
           <div class="detail-title" id="detailName"></div>
-          <div class="detail-address" id="detailSub"></div>
           <div class="detail-visit-line hidden" id="detailVisitLine"></div>
         </div>
-        <button type="button" class="detail-edit-icon-btn" id="detailEditBtn" onclick="openEditStoreModal()" title="Редактировать магазин" aria-label="Редактировать магазин">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <button type="button" class="detail-edit-icon-btn" id="detailMoreBtn" onclick="openStoreActionsModal()" title="Действия с магазином" aria-label="Действия с магазином">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.9"/>
+            <circle cx="12" cy="12" r="1.9"/>
+            <circle cx="19" cy="12" r="1.9"/>
+          </svg>
         </button>
       </div>
+
+      <!-- Крупная кликабельная строка адреса -->
+      <div class="detail-address" id="detailSub"></div>
 
       <!-- Постоянная заметка по магазину -->
       <div class="store-note-box hidden" id="detailStoreNote" onclick="toggleDetailStoreNote()">
@@ -170,18 +177,14 @@
         </span>
       </div>
 
-      <div class="detail-quick-actions hidden" id="detailQuickActions">
-        <button type="button" class="quick-btn is-visit hidden" id="detailVisitActionBtn" onclick="handleDetailVisitAction()"></button>
-      </div>
-
-      <!-- Компактная строка статуса маршрута на сегодня -->
-      <div class="detail-route-bar hidden" id="detailRouteBar"></div>
+      <!-- Единая панель смены: Визит + Маршрут -->
+      <div class="detail-shift-bar hidden" id="detailShiftBar"></div>
     </div>
 
     <!-- Переключатель внутри магазина -->
     <div class="inner-segmented">
       <button class="seg-btn active" id="storeTabOpen" onclick="switchStoreTab('open')">Замены (0)</button>
-      <button class="seg-btn" id="storeTabArchive" onclick="switchStoreTab('archive')">Архив (0)</button>
+      <button class="seg-btn" id="storeTabArchive" onclick="switchStoreTab('archive')">История (0)</button>
     </div>
 
     <!-- Активные замены магазина -->
@@ -399,7 +402,7 @@
         <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
       </div>
 
-      <div class="account-version">ReCon · v1.1.2</div>
+      <div class="account-version">ReCon · v1.1.3</div>
     </div>
   </div>
 
@@ -561,6 +564,18 @@
     </div>
   </div>
 
+  <!-- Шторка действий с магазином (меню «⋯») -->
+  <div class="modal-bg" id="storeActionsModal" onclick="closeModal('storeActionsModal', event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h3 id="storeActionsTitle">Магазин</h3>
+      <div class="settings-group" id="storeActionsList"></div>
+      <div class="modal-divider-wrap">
+        <button type="button" class="btn-modal-secondary" onclick="closeModal('storeActionsModal')">Отмена</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Шторка подтверждения (вместо системного confirm в APK) -->
   <div class="modal-bg" id="confirmModal" onclick="closeConfirmModal(event)">
     <div class="modal" onclick="event.stopPropagation()">
@@ -594,8 +609,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.1.2"></script>
-  <script src="lightbox.js?v=1.1.2"></script>
-  <script src="app.js?v=1.1.2"></script>
+  <script src="sync.js?v=1.1.3b"></script>
+  <script src="lightbox.js?v=1.1.3b"></script>
+  <script src="app.js?v=1.1.3b"></script>
 </body>
 </html>
