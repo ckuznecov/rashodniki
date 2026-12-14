@@ -556,8 +556,15 @@ function commitPendingCompletion(taskId) {
   queueAction(entry.payload, entry.label);
 }
 
+function hasPendingLocalEdits() {
+  return hasPendingCompletions() || (typeof isRoutePickerOpen === 'function' && isRoutePickerOpen());
+}
+
 function flushAllPendingCompletions() {
   Object.keys(pendingCompletions).forEach(id => commitPendingCompletion(id));
+  if (typeof flushPendingRoutePicker === 'function') {
+    flushPendingRoutePicker();
+  }
   if (typeof flushPendingRouteReorder === 'function') {
     flushPendingRouteReorder();
   }
@@ -813,6 +820,7 @@ function markStoreTasksViewed(storeId) {
 
   fetchWithTimeout(API_URL, {
     method: 'POST',
+    allowKeepalive: true,
     body: JSON.stringify({
       action: 'markViewed',
       task_ids: taskIds,
@@ -841,13 +849,35 @@ function markStoreTasksViewed(storeId) {
 
 // === НАДЁЖНАЯ ОТПРАВКА (ОЧЕРЕДЬ ПРИ СЛАБОЙ СВЯЗИ) ===
 
+let keepaliveAllowed = true;
+
 async function fetchWithTimeout(url, options = {}, timeoutMs = 18000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const { allowKeepalive, ...restOpts } = options || {};
+  const bodyStr = typeof restOpts.body === 'string' ? restOpts.body : '';
+  const useKeepalive = Boolean(allowKeepalive && keepaliveAllowed && bodyStr && bodyStr.length < 48000);
+
+  const runFetch = withKeepalive => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const reqOpts = withKeepalive
+      ? { ...restOpts, keepalive: true, signal: controller.signal }
+      : { ...restOpts, signal: controller.signal };
+    return fetch(url, reqOpts).finally(() => clearTimeout(timer));
+  };
+
+  if (!useKeepalive) {
+    return runFetch(false);
+  }
+
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
+    return await runFetch(true);
+  } catch (err) {
+    // Если WebView отклонил keepalive на редиректе, отключаем его и мгновенно повторяем обычным fetch
+    if (err && err.name !== 'AbortError' && document.visibilityState === 'visible') {
+      keepaliveAllowed = false;
+      return runFetch(false);
+    }
+    throw err;
   }
 }
 
@@ -922,6 +952,10 @@ function queueAction(payload, label) {
   flushOutbox(false);
 }
 
+function isOutboxPhotoItem(item) {
+  return Boolean(item && item.payload && (item.payload.file_base64 || item.payload.photo_base64));
+}
+
 async function flushOutbox(forceRetry = false) {
   if (isFlushing || !outbox.length || needsStandaloneLogin()) {
     renderOutboxBanner();
@@ -940,46 +974,85 @@ async function flushOutbox(forceRetry = false) {
   renderOutboxBanner();
 
   let lastServerData = null;
+  let sentAnything = false;
 
   while (outbox.length > 0) {
-    const item = outbox[0];
-    item.failed = false;
-    item.error = '';
+    const me = getCurrentUser();
+    const first = outbox[0];
+    const firstHasPhoto = isOutboxPhotoItem(first);
+
+    // Склеиваем подряд идущие лёгкие действия (без фото) в один пакетный запрос
+    let batchItems = [first];
+    if (!firstHasPhoto) {
+      for (let i = 1; i < outbox.length && batchItems.length < 20; i++) {
+        if (isOutboxPhotoItem(outbox[i])) break;
+        batchItems.push(outbox[i]);
+      }
+    }
+
+    batchItems.forEach(it => {
+      it.failed = false;
+      it.error = '';
+      if (!it.payload.user_id && me.id) it.payload.user_id = me.id;
+      if (!it.payload.user_name && me.name) it.payload.user_name = me.name;
+    });
     renderOutboxBanner();
 
-    const me = getCurrentUser();
-    if (!item.payload.user_id && me.id) item.payload.user_id = me.id;
-    if (!item.payload.user_name && me.name) item.payload.user_name = me.name;
+    const hasMoreAfter = outbox.length > batchItems.length;
+    const timeoutMs = firstHasPhoto ? 35000 : 15000;
+    let reqPayload;
 
-    const hasPhoto = Boolean(item.payload && (item.payload.file_base64 || item.payload.photo_base64));
-    const timeoutMs = hasPhoto ? 35000 : 15000;
-    const hasMoreQueued = outbox.length > 1;
-    const reqPayload = hasMoreQueued ? { ...item.payload, no_data: true } : item.payload;
+    if (batchItems.length > 1) {
+      reqPayload = {
+        action: 'batch',
+        user_id: me.id,
+        user_name: me.name,
+        fast: true,
+        client_ver: state.dataVer || '',
+        ...(hasMoreAfter ? { no_data: true } : {}),
+        actions: batchItems.map(it => it.payload)
+      };
+    } else if (!firstHasPhoto) {
+      reqPayload = {
+        ...first.payload,
+        fast: true,
+        client_ver: state.dataVer || '',
+        ...(hasMoreAfter ? { no_data: true } : {})
+      };
+    } else {
+      reqPayload = hasMoreAfter ? { ...first.payload, no_data: true } : first.payload;
+    }
 
     try {
       const res = await fetchWithTimeout(API_URL, {
         method: 'POST',
+        allowKeepalive: !firstHasPhoto,
         body: JSON.stringify(reqPayload)
       }, timeoutMs);
 
       const data = await res.json();
       if (data && data.ok) {
-        outbox.shift();
-        if (!data.no_data && Array.isArray(data.stores)) {
+        outbox.splice(0, batchItems.length);
+        sentAnything = true;
+        if (data.fast) {
+          state.dataVer = typeof data.ver === 'string' ? data.ver.trim() : '';
+          lastSyncCompletedAt = Date.now();
+          saveCache();
+        } else if (!data.no_data && Array.isArray(data.stores)) {
           lastServerData = data;
         }
         await saveOutbox();
         if (state.selectedStoreId) renderStoreDetail();
       } else {
-        item.failed = true;
-        item.error = (data && data.error) ? data.error : 'Ошибка сервера';
+        first.failed = true;
+        first.error = (data && data.error) ? data.error : 'Ошибка сервера';
         await saveOutbox();
-        showToast(item.error);
+        showToast(first.error);
         break;
       }
     } catch (err) {
-      item.failed = true;
-      item.error = navigator.onLine
+      first.failed = true;
+      first.error = navigator.onLine
         ? (err && err.name === 'AbortError' ? 'Долгий ответ сервера' : 'Слабый сигнал')
         : 'Нет интернета';
       await saveOutbox();
@@ -991,9 +1064,13 @@ async function flushOutbox(forceRetry = false) {
   isFlushing = false;
   setSyncing(false);
 
-  if (outbox.length === 0 && lastServerData && !hasPendingCompletions()) {
-    applyServerData(lastServerData);
-    if (forceRetry) showToast('Все фото и изменения отправлены');
+  if (outbox.length === 0 && !hasPendingLocalEdits()) {
+    if (lastServerData) {
+      applyServerData(lastServerData);
+    } else {
+      renderAll();
+    }
+    if (forceRetry && sentAnything) showToast('Все фото и изменения отправлены');
   } else {
     renderAll();
   }
@@ -1040,7 +1117,7 @@ function startAutoSync() {
   autoSyncTimer = setInterval(() => {
     if (document.visibilityState !== 'visible' || needsStandaloneLogin()) return;
     if (navigator.onLine === false) return;
-    if (isFlushing || isLoadingData || outbox.length > 0 || hasPendingCompletions()) return;
+    if (isFlushing || isLoadingData || outbox.length > 0 || hasPendingLocalEdits()) return;
     loadData(false, { silent: true });
   }, AUTO_SYNC_INTERVAL_MS);
 }
@@ -1052,7 +1129,7 @@ function triggerResumeSync() {
     flushOutbox(true);
     return;
   }
-  if (isFlushing || isLoadingData || hasPendingCompletions()) return;
+  if (isFlushing || isLoadingData || hasPendingLocalEdits()) return;
   const elapsed = Date.now() - lastSyncCompletedAt;
   if (!hasRenderedData || elapsed >= RESUME_SYNC_COOLDOWN_MS) {
     loadData(false, { silent: true });
@@ -1063,7 +1140,7 @@ async function loadData(forceFresh = false, options = {}) {
   const silent = Boolean(options && options.silent);
   if (needsStandaloneLogin()) return;
 
-  if (hasPendingCompletions()) {
+  if (hasPendingLocalEdits()) {
     if (forceFresh) flushAllPendingCompletions();
     else return;
   }
@@ -1093,7 +1170,7 @@ async function loadData(forceFresh = false, options = {}) {
 
     const res = await fetchWithTimeout(url, {}, silent ? 12000 : 15000);
     const data = await res.json();
-    if (data && data.ok && outbox.length === 0 && !hasPendingCompletions()) {
+    if (data && data.ok && outbox.length === 0 && !hasPendingLocalEdits()) {
       if (data.unchanged) {
         if (data.ver) state.dataVer = String(data.ver).trim();
         lastSyncCompletedAt = Date.now();
@@ -1181,7 +1258,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.17').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.18').catch(() => {});
   });
 }
 

@@ -1598,7 +1598,13 @@ function extractTimeShort(dateTimeStr) {
   return m ? m[1] : '';
 }
 
-function applyLocalAddToRoute(store) {
+let routePickerInitialMine = null;
+
+function isRoutePickerOpen() {
+  return Boolean(document.getElementById('routePickerModal')?.classList.contains('open'));
+}
+
+function applyLocalAddToRoute(store, deferSync = false) {
   const me = getCurrentUser();
   const todayIso = getActiveTodayIso();
   const nextOrder = getNextMyRouteOrder();
@@ -1612,6 +1618,8 @@ function applyLocalAddToRoute(store) {
 
   saveCache();
   renderAll();
+  if (deferSync) return;
+
   showToast('Добавлено в маршрут на сегодня');
   queueAction({
     action: 'addToRoute',
@@ -1621,7 +1629,7 @@ function applyLocalAddToRoute(store) {
   }, `В маршрут: ${store.name}`);
 }
 
-function applyLocalRemoveFromRoute(store) {
+function applyLocalRemoveFromRoute(store, deferSync = false) {
   const me = getCurrentUser();
   if (promptCompleteVisitStoreId === store.id) promptCompleteVisitStoreId = null;
   store.route_date = '';
@@ -1633,12 +1641,42 @@ function applyLocalRemoveFromRoute(store) {
 
   saveCache();
   renderAll();
+  if (deferSync) return;
+
   showToast('Убрано из маршрута');
   queueAction({
     action: 'removeFromRoute',
     store_id: store.id,
     user_id: me.id
   }, `Снято с маршрута: ${store.name}`);
+}
+
+function flushPendingRoutePicker() {
+  if (!routePickerInitialMine) return;
+  const initialSet = routePickerInitialMine;
+  routePickerInitialMine = null;
+
+  const me = getCurrentUser();
+  if (!me.id || me.accessStatus !== 'ok') return;
+
+  const currentMine = getMyRouteStoresRaw();
+  const currentSet = new Set(currentMine.map(s => String(s.id)));
+
+  const addIds = currentMine
+    .map(s => String(s.id))
+    .filter(id => !initialSet.has(id));
+  const removeIds = Array.from(initialSet).filter(id => !currentSet.has(id));
+
+  if (!addIds.length && !removeIds.length) return;
+
+  const totalChanged = addIds.length + removeIds.length;
+  queueAction({
+    action: 'syncRoute',
+    add_store_ids: addIds,
+    remove_store_ids: removeIds,
+    user_id: me.id,
+    user_name: me.name
+  }, `Маршрут (${pluralStops(totalChanged)})`);
 }
 
 function completeStoreVisit(storeId, e) {
@@ -1714,7 +1752,7 @@ function reopenStoreVisit(storeId, e) {
   }, `Возврат: ${store.name}`);
 }
 
-function toggleStoreRoute(storeId, e) {
+function toggleStoreRoute(storeId, e, fromPicker = false) {
   if (e) e.stopPropagation();
   const store = state.stores.find(s => s.id === storeId);
   if (!store) return;
@@ -1725,17 +1763,18 @@ function toggleStoreRoute(storeId, e) {
     return;
   }
 
+  const deferSync = Boolean(fromPicker && routePickerInitialMine);
   const route = getStoreRouteMeta(store);
 
   if (!route.inRoute) {
     haptic('medium');
-    applyLocalAddToRoute(store);
+    applyLocalAddToRoute(store, deferSync);
     return;
   }
 
   if (route.isMine) {
     haptic('light');
-    applyLocalRemoveFromRoute(store);
+    applyLocalRemoveFromRoute(store, deferSync);
     return;
   }
 
@@ -1744,7 +1783,7 @@ function toggleStoreRoute(storeId, e) {
     `«${store.name}» сегодня в маршруте у ${route.ownerName}. Забрать точку в свой маршрут?`,
     () => {
       haptic('medium');
-      applyLocalAddToRoute(store);
+      applyLocalAddToRoute(store, deferSync);
     }
   );
 }
@@ -2203,6 +2242,7 @@ function openRoutePickerModal() {
     return;
   }
   haptic('light');
+  routePickerInitialMine = new Set(getMyRouteStoresRaw().map(s => String(s.id)));
   routePickerQuery = '';
   const searchEl = document.getElementById('routePickerSearch');
   if (searchEl) searchEl.value = '';
@@ -2301,7 +2341,7 @@ function renderRoutePickerList() {
     tags.push(`<span class="picker-mini-tag ${visitTagClass}">${CLOCK_ICON}${esc(visit.shortLabel)}</span>`);
 
     return `
-      <button type="button" class="${itemClass}" onclick="toggleStoreRoute('${s.id}', event)">
+      <button type="button" class="${itemClass}" onclick="toggleStoreRoute('${s.id}', event, true)">
         <span class="route-picker-check">${checkIcon}</span>
         <span class="route-picker-info">
           <div class="route-picker-name">${esc(s.name)}</div>
@@ -2980,6 +3020,9 @@ function openEditStoreModal() {
 function closeModal(modalId, e, fromSwipe = false) {
   if (!e || e.target.id === modalId) {
     closeSheetModal(modalId, fromSwipe);
+    if (modalId === 'routePickerModal') {
+      flushPendingRoutePicker();
+    }
   }
 }
 
