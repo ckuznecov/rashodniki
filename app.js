@@ -51,6 +51,7 @@ let storesSearchOpen = false;
 let storesSearchQuery = '';
 let archiveSearchOpen = false;
 let archiveSearchQuery = '';
+let adminFeedExpanded = false;
 const expandedViewersTaskIds = new Set();
 
 function toggleColleaguesRoute() {
@@ -354,6 +355,7 @@ function setAdminViewMode(mode) {
 function selectAdminCity(city) {
   if (!isRealAdmin()) return;
   haptic('light');
+  adminFeedExpanded = false;
   if (isEmulatingTechnician() && (city === 'all' || city === '__none__')) {
     state.adminViewMode = 'admin';
   }
@@ -502,6 +504,256 @@ function renderAdminView() {
       teamSubEl.textContent = parts.join(' · ');
     }
   }
+
+  // 5. Лента «События за сегодня»
+  renderAdminTodayFeed(scopedStores);
+}
+
+function toggleAdminFeedExpanded() {
+  haptic('light');
+  adminFeedExpanded = !adminFeedExpanded;
+  renderAdminTodayFeed(getFilteredStores(state.stores));
+}
+
+function shortActorName(fullName) {
+  const clean = String(fullName || '').trim();
+  if (!clean) return '';
+  const parts = clean.split(/\s+/);
+  return parts[0] || clean;
+}
+
+function buildAdminTodayEvents(scopedActiveStores) {
+  const todayRu = getTodayDatePrefixRu();
+  if (!todayRu) return [];
+
+  const scopedArchivedStores = getFilteredStores(state.archivedStores);
+  const storeMap = {};
+  scopedActiveStores.forEach(s => { storeMap[String(s.id)] = s; });
+  scopedArchivedStores.forEach(s => { storeMap[String(s.id)] = s; });
+
+  const events = [];
+  const taskClosedAtByStore = {};
+
+  // 1. Закрытые сегодня проблемы и выполненные задачи
+  state.archive.forEach(t => {
+    const store = storeMap[String(t.store_id || '')];
+    if (!store) return;
+    const repAt = String(t.replaced_at || '').trim();
+    if (!repAt.startsWith(todayRu)) return;
+    const parsed = parseStoreDateParts(repAt);
+    if (!parsed) return;
+
+    const sid = String(store.id);
+    if (!taskClosedAtByStore[sid]) taskClosedAtByStore[sid] = new Set();
+    taskClosedAtByStore[sid].add(repAt);
+
+    const actor = shortActorName(t.replaced_by_name || t.assigned_name);
+    const isTask = t.kind === 'admin';
+    const title = isTask
+      ? (actor ? `Выполнил «${t.part}»` : `Выполнено «${t.part}»`)
+      : (actor ? `Решил «${t.part}»` : `Решено «${t.part}»`);
+
+    events.push({
+      id: 'done_' + t.id,
+      tsMs: parsed.tsMs,
+      priority: 3,
+      timeStr: parsed.timeStr || '—:—',
+      tone: 'is-ok',
+      title,
+      actor,
+      storeId: sid,
+      storeName: store.name || t.store_name || 'Магазин',
+      city: store.city || ''
+    });
+  });
+
+  // 2. Визиты сегодня (завершение по маршруту или ручная отметка визита)
+  scopedActiveStores.forEach(s => {
+    const sid = String(s.id);
+    const routeDoneAt = (s.route_done && isStoreInRouteToday(s)) ? String(s.route_done_at || '').trim() : '';
+    const lastVisitAt = String(s.last_visit_at || '').trim();
+
+    let chosenAt = '';
+    let actorName = '';
+    let isRouteDone = false;
+
+    if (routeDoneAt && routeDoneAt.startsWith(todayRu)) {
+      chosenAt = routeDoneAt;
+      actorName = s.route_user_name || s.last_visit_by_name || '';
+      isRouteDone = true;
+    } else if (lastVisitAt && lastVisitAt.startsWith(todayRu)) {
+      // Не дублируем строку визита, если last_visit_at обновился ровно в момент закрытия задачи
+      if (taskClosedAtByStore[sid] && taskClosedAtByStore[sid].has(lastVisitAt)) {
+        return;
+      }
+      chosenAt = lastVisitAt;
+      actorName = s.last_visit_by_name || '';
+    } else {
+      return;
+    }
+
+    const parsed = parseStoreDateParts(chosenAt);
+    if (!parsed) return;
+
+    const actor = shortActorName(actorName);
+    events.push({
+      id: 'visit_' + sid,
+      tsMs: parsed.tsMs,
+      priority: 2,
+      timeStr: parsed.timeStr || '—:—',
+      tone: 'is-accent',
+      title: isRouteDone ? 'Визит по маршруту завершён' : 'Отмечен визит',
+      actor,
+      storeId: sid,
+      storeName: s.name || 'Магазин',
+      city: s.city || ''
+    });
+  });
+
+  // 3. Новые проблемы и массовые задачи, созданные сегодня
+  const bulkCreatedMap = {};
+  const allTasks = [...state.openTasks, ...state.archive];
+
+  allTasks.forEach(t => {
+    const store = storeMap[String(t.store_id || '')];
+    if (!store) return;
+    const crAt = String(t.created_at || '').trim();
+    if (!crAt.startsWith(todayRu)) return;
+    const parsed = parseStoreDateParts(crAt);
+    if (!parsed) return;
+
+    const bid = String(t.batch_id || '').trim();
+    if (bid) {
+      if (!bulkCreatedMap[bid]) {
+        bulkCreatedMap[bid] = {
+          batchId: bid,
+          part: t.part,
+          urgent: Boolean(t.urgent),
+          tsMs: parsed.tsMs,
+          timeStr: parsed.timeStr || '—:—',
+          stores: []
+        };
+      }
+      bulkCreatedMap[bid].stores.push(store);
+      return;
+    }
+
+    // Ищем автора среди viewed_by (при создании creator добавляется с тем же timestamp)
+    let creatorName = '';
+    if (Array.isArray(t.viewed_by) && t.viewed_by.length) {
+      const firstViewer = t.viewed_by[0];
+      if (firstViewer && firstViewer.at === crAt) {
+        creatorName = firstViewer.name || '';
+      }
+    }
+
+    const isTask = t.kind === 'admin';
+    const prefix = t.urgent
+      ? 'Срочно: '
+      : (isTask ? 'Новая задача: ' : 'Новая проблема: ');
+
+    events.push({
+      id: 'new_' + t.id,
+      tsMs: parsed.tsMs,
+      priority: 1,
+      timeStr: parsed.timeStr || '—:—',
+      tone: t.urgent ? 'is-urgent' : 'is-warn',
+      title: `${prefix}«${t.part}»`,
+      actor: shortActorName(creatorName),
+      storeId: String(store.id),
+      storeName: store.name || t.store_name || 'Магазин',
+      city: store.city || ''
+    });
+  });
+
+  Object.values(bulkCreatedMap).forEach(b => {
+    const singleStore = b.stores.length === 1 ? b.stores[0] : null;
+    events.push({
+      id: 'bulk_' + b.batchId,
+      tsMs: b.tsMs,
+      priority: 1,
+      timeStr: b.timeStr,
+      tone: b.urgent ? 'is-urgent' : 'is-accent',
+      title: `${b.urgent ? 'Срочная задача' : 'Поставлена задача'}: «${b.part}»`,
+      actor: '',
+      storeId: singleStore ? String(singleStore.id) : '',
+      storeName: singleStore ? (singleStore.name || 'Магазин') : pluralStores(b.stores.length),
+      city: singleStore ? (singleStore.city || '') : ''
+    });
+  });
+
+  events.sort((a, b) => {
+    if (b.tsMs !== a.tsMs) return b.tsMs - a.tsMs;
+    return b.priority - a.priority;
+  });
+
+  return events;
+}
+
+function renderAdminTodayFeed(scopedStores) {
+  const listEl = document.getElementById('adminTodayFeedList');
+  const countEl = document.getElementById('adminFeedCount');
+  if (!listEl) return;
+
+  const events = buildAdminTodayEvents(scopedStores || getFilteredStores(state.stores));
+
+  if (countEl) {
+    countEl.textContent = events.length;
+    countEl.classList.toggle('hidden', events.length === 0);
+    countEl.classList.toggle('has-items', events.length > 0);
+  }
+
+  if (!events.length) {
+    listEl.innerHTML = '<div class="admin-feed-empty">Сегодня событий пока нет</div>';
+    return;
+  }
+
+  const LIMIT = 5;
+  const visible = adminFeedExpanded ? events : events.slice(0, LIMIT);
+  const showCity = state.selectedCity === 'all' && !isEmulatingTechnician();
+
+  const rowsHtml = visible.map(ev => {
+    const metaParts = [];
+    if (ev.actor) metaParts.push(ev.actor);
+    if (ev.storeName) metaParts.push(ev.storeName);
+    const cityChip = (showCity && ev.city)
+      ? `<span class="store-city-chip">${esc(shortCityLabel(ev.city))}</span>`
+      : '';
+
+    const chevronHtml = ev.storeId
+      ? `<svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>`
+      : '';
+
+    const innerHtml = `
+      <div class="admin-feed-time-col">
+        <span class="admin-feed-time">${esc(ev.timeStr)}</span>
+        <span class="admin-feed-dot ${ev.tone}" aria-hidden="true"></span>
+      </div>
+      <div class="admin-feed-body">
+        <div class="admin-feed-title">${esc(ev.title)}</div>
+        <div class="admin-feed-sub">${cityChip}${esc(metaParts.join(' · '))}</div>
+      </div>
+      ${chevronHtml}
+    `;
+
+    if (ev.storeId) {
+      return `<button type="button" class="admin-feed-row is-clickable" onclick="openStoreDetail('${esc(ev.storeId)}')">${innerHtml}</button>`;
+    }
+    return `<div class="admin-feed-row">${innerHtml}</div>`;
+  }).join('');
+
+  const toggleBtnHtml = events.length > LIMIT
+    ? `<button type="button" class="admin-feed-more-btn" onclick="toggleAdminFeedExpanded()">
+         ${adminFeedExpanded ? 'Свернуть' : `Показать все (${events.length})`}
+       </button>`
+    : '';
+
+  listEl.innerHTML = `
+    <div class="settings-group profile-settings-group admin-feed-card">
+      ${rowsHtml}
+      ${toggleBtnHtml}
+    </div>
+  `;
 }
 
 function isPriorityTask(t) {
@@ -1235,6 +1487,7 @@ function logoutAccount() {
     storesSearchQuery = '';
     archiveSearchOpen = false;
     archiveSearchQuery = '';
+    adminFeedExpanded = false;
     const stInp = document.getElementById('storesSearchInput');
     if (stInp) stInp.value = '';
     const arInp = document.getElementById('archiveSearchInput');

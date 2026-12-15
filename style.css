@@ -5994,3 +5994,126 @@ body.is-route-dragging {
   transform: scale(0.94);
   background: var(--accent-soft);
 }
+/* === ЛЕНТА «СОБЫТИЯ ЗА СЕГОДНЯ» В УПРАВЛЕНИИ (v1.4.1) === */
+.admin-feed-empty {
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  border-radius: 16px;
+  padding: 15px 16px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--hint);
+}
+
+.admin-feed-card {
+  overflow: hidden;
+}
+
+.admin-feed-row {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  border-top: 1px solid var(--hairline);
+  transition: background 0.12s ease;
+}
+
+.admin-feed-row:first-child {
+  border-top: none;
+}
+
+.admin-feed-row.is-clickable {
+  cursor: pointer;
+}
+
+.admin-feed-row.is-clickable:active {
+  background: var(--surface-press);
+}
+
+.admin-feed-time-col {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.admin-feed-time {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hint);
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+}
+
+.admin-feed-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.admin-feed-dot.is-ok {
+  background: var(--success-solid);
+}
+
+.admin-feed-dot.is-accent {
+  background: var(--accent);
+}
+
+.admin-feed-dot.is-warn {
+  background: var(--need);
+}
+
+.admin-feed-dot.is-urgent {
+  background: var(--danger-solid);
+}
+
+.admin-feed-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-feed-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.32;
+  word-break: break-word;
+}
+
+.admin-feed-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--hint);
+  line-height: 1.32;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-feed-more-btn {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--hairline);
+  background: transparent;
+  padding: 11px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--accent-tint);
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.12s ease;
+}
+
+.admin-feed-more-btn:active {
+  background: var(--surface-press);
+}
