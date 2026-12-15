@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.2.0" />
+  <link rel="stylesheet" href="style.css?v=1.2.1" />
 </head>
 <body>
 
@@ -49,10 +49,10 @@
     </div>
   </div>
 
-  <!-- Компактная однострочная шапка: [Логотип] [ReCon по центру] [Профиль] -->
+  <!-- Компактная однострочная шапка: [Логотип] [ReCon по центру] [Чип города] -->
   <div class="topbar" id="mainTopbar">
     <div class="topbar-row topbar-row-centered">
-      <button type="button" class="brand-logo is-static" id="brandLogoBtn" onclick="handleBrandLogoClick()" aria-label="ReCon">
+      <div class="brand-logo is-static" id="brandLogoBtn" aria-label="ReCon">
         <svg viewBox="0 0 24 24" fill="none">
           <rect x="4" y="6.5" width="16" height="11" rx="4.5" stroke="#ffffff" stroke-width="2.1"/>
           <circle cx="9.2" cy="12" r="1.5" fill="#ffffff"/>
@@ -60,14 +60,21 @@
           <line x1="12" y1="3.5" x2="12" y2="6.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
         </svg>
         <span class="brand-sync-dot" id="syncDot"></span>
-      </button>
+      </div>
 
       <div class="topbar-brand-stack">
         <div class="topbar-brand-title" id="topbarBrandTitle">ReCon</div>
         <div class="topbar-brand-sub hidden" id="topbarBrandSub"></div>
       </div>
 
-      <div class="topbar-right-slot" id="topbarRightSlot" aria-hidden="true"></div>
+      <div class="topbar-right-slot" id="topbarRightSlot">
+        <button type="button" class="topbar-city-btn hidden" id="topbarCityBtn" onclick="openCitySwitchModal()" aria-label="Выбрать город">
+          <span class="topbar-city-label" id="topbarCityLabel">Все</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+      </div>
     </div>
     <div class="city-filter-bar hidden" id="cityFilterBar"></div>
   </div>
@@ -148,6 +155,83 @@
   <!-- Маршрут на сегодня -->
   <div class="container has-bottom-nav hidden" id="viewRoute">
     <div id="routeList"></div>
+  </div>
+
+  <!-- Экран «Управление» (только для Админа и Руководителя) -->
+  <div class="container has-bottom-nav hidden" id="viewAdmin">
+    <div class="admin-page-header">
+      <span class="admin-page-title">Управление</span>
+      <span class="admin-role-badge" id="adminPageRoleBadge">Админ</span>
+    </div>
+
+    <!-- Сводка по выбранному городу -->
+    <div class="admin-kpi-grid" id="adminKpiGrid">
+      <button type="button" class="admin-kpi-card" onclick="openAdminKpiTarget('urgent')">
+        <span class="admin-kpi-value is-urgent" id="adminKpiUrgent">0</span>
+        <span class="admin-kpi-label">Срочные</span>
+      </button>
+      <button type="button" class="admin-kpi-card" onclick="openAdminKpiTarget('route')">
+        <span class="admin-kpi-value is-accent" id="adminKpiRoute">0</span>
+        <span class="admin-kpi-label" id="adminKpiRouteSub">В поле</span>
+      </button>
+      <button type="button" class="admin-kpi-card" onclick="openAdminKpiTarget('stale')">
+        <span class="admin-kpi-value is-warn" id="adminKpiStale">0</span>
+        <span class="admin-kpi-label">7+ дней</span>
+      </button>
+    </div>
+
+    <!-- Режим интерфейса и выбор города -->
+    <div class="sheet-section">
+      <div class="sheet-section-label">Режим и город</div>
+      <div class="admin-context-card">
+        <div class="admin-role-segmented">
+          <button type="button" class="admin-role-btn active" id="adminModeBtn" onclick="setAdminViewMode('admin')">Админ</button>
+          <button type="button" class="admin-role-btn" id="techModeBtn" onclick="setAdminViewMode('technician')">СПВ</button>
+        </div>
+        <div class="admin-role-hint" id="adminRoleHint">Полный обзор всех городов и распределения команды</div>
+        <div class="admin-city-pills" id="adminCityPills"></div>
+      </div>
+    </div>
+
+    <!-- Массовые задачи по точкам -->
+    <div class="sheet-section">
+      <div class="admin-section-row">
+        <div class="sheet-section-label">Задачи по точкам</div>
+        <button type="button" class="admin-inline-cta" onclick="openBulkTaskModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Поставить</span>
+        </button>
+      </div>
+      <div id="adminBulkTasksList"></div>
+    </div>
+
+    <!-- Команда и доступ -->
+    <div class="sheet-section">
+      <div class="sheet-section-label">Команда</div>
+      <div class="settings-group profile-settings-group">
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="openTeamModal()">
+          <div class="settings-row-icon is-accent" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div class="settings-row-info">
+            <div class="settings-row-title">Сотрудники и доступ</div>
+            <div class="settings-row-sub" id="adminTeamSub">Доступ, APK и блокировка СПВ</div>
+          </div>
+          <span class="settings-count-pill" id="adminTeamCount">0</span>
+          <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Экран «Профиль» -->
@@ -231,7 +315,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.2.0</div>
+    <div class="account-version">ReCon · v1.2.1</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -323,6 +407,19 @@
         </svg>
       </span>
       <span class="bottom-nav-label">Магазины</span>
+    </button>
+
+    <button type="button" class="bottom-nav-btn hidden" id="tabAdmin" onclick="switchTab('admin')" aria-label="Управление">
+      <span class="bottom-nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span class="bottom-nav-dot hidden" id="adminEmulDot"></span>
+      </span>
+      <span class="bottom-nav-label">Управление</span>
     </button>
 
     <button type="button" class="bottom-nav-btn" id="tabProfile" onclick="switchTab('profile')" aria-label="Профиль">
@@ -429,71 +526,12 @@
     </div>
   </div>
 
-  <!-- Скрытая шторка админа: режим и выбор города (открывается по логотипу) -->
-  <div class="modal-bg" id="adminSwitchModal" onclick="closeModal('adminSwitchModal', event)">
+  <!-- Шторка быстрого выбора города (открывается по чипу в шапке) -->
+  <div class="modal-bg" id="citySwitchModal" onclick="closeModal('citySwitchModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
-      <h3>Режим и город</h3>
-
-      <div class="admin-section">
-        <div class="sheet-section-label">Режим интерфейса</div>
-        <div class="admin-role-segmented">
-          <button type="button" class="admin-role-btn active" id="adminModeBtn" onclick="setAdminViewMode('admin')">Админ</button>
-          <button type="button" class="admin-role-btn" id="techModeBtn" onclick="setAdminViewMode('technician')">СПВ</button>
-        </div>
-        <div class="admin-role-hint" id="adminRoleHint">Полный обзор всех городов и команды</div>
-      </div>
-
-      <div class="admin-section">
-        <div class="sheet-section-label">Город</div>
-        <div class="settings-group" id="adminCityList"></div>
-      </div>
-
-      <div class="admin-section">
-        <div class="sheet-section-label">Управление</div>
-        <div class="settings-group">
-          <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="openBulkTaskModal()">
-            <div class="settings-row-icon is-accent" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 11l3 3L22 4"/>
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-              </svg>
-            </div>
-            <div class="settings-row-info">
-              <div class="settings-row-title">Поставить задачу</div>
-              <div class="settings-row-sub">На все точки, город или выборочно</div>
-            </div>
-            <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
-          </button>
-
-          <div class="settings-divider"></div>
-
-          <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="openTeamModal()">
-            <div class="settings-row-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-            </div>
-            <div class="settings-row-info">
-              <div class="settings-row-title">Команда</div>
-              <div class="settings-row-sub">Доступ и блокировка СПВ</div>
-            </div>
-            <span class="settings-count-pill" id="adminTeamCount">0</span>
-            <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="admin-modal-footer">
-        <button type="button" class="btn" onclick="closeModal('adminSwitchModal')">Готово</button>
-      </div>
+      <h3>Город</h3>
+      <div class="settings-group" id="citySwitchList"></div>
     </div>
   </div>
 
@@ -610,8 +648,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.2.0"></script>
-  <script src="lightbox.js?v=1.2.0"></script>
-  <script src="app.js?v=1.2.0"></script>
+  <script src="sync.js?v=1.2.1"></script>
+  <script src="lightbox.js?v=1.2.1"></script>
+  <script src="app.js?v=1.2.1"></script>
 </body>
 </html>

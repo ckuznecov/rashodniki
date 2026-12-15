@@ -80,7 +80,7 @@ function dismissVisitFinishPrompt() {
 }
 
 function applySmartStartTab(source) {
-  if (userTouchedTab || state.selectedStoreId || state.tab === 'archive' || state.tab === 'profile' || needsStandaloneLogin()) {
+  if (userTouchedTab || state.selectedStoreId || state.tab === 'archive' || state.tab === 'profile' || state.tab === 'admin' || needsStandaloneLogin()) {
     return;
   }
   if (source === 'server' && initialSmartStartDone) {
@@ -110,6 +110,7 @@ function showAuthScreen() {
   document.getElementById('detailTopbar').classList.add('hidden');
   document.getElementById('viewStores').classList.add('hidden');
   document.getElementById('viewRoute').classList.add('hidden');
+  document.getElementById('viewAdmin').classList.add('hidden');
   document.getElementById('viewProfile').classList.add('hidden');
   document.getElementById('viewArchive').classList.add('hidden');
   document.getElementById('viewStoreDetail').classList.add('hidden');
@@ -189,55 +190,140 @@ async function submitLoginCode() {
   }
 }
 
-function handleBrandLogoClick() {
-  if (!isRealAdmin()) return;
-  openAdminSwitchModal();
-}
-
 function updateTopbarBrandUI() {
-  const logoBtn = document.getElementById('brandLogoBtn');
   const subEl = document.getElementById('topbarBrandSub');
+  const cityBtn = document.getElementById('topbarCityBtn');
+  const cityLabel = document.getElementById('topbarCityLabel');
   const archiveCityEl = document.getElementById('archiveTopbarCity');
   const realAdmin = isRealAdmin();
+  const emulTech = isEmulatingTechnician();
+  const canPickCity = realAdmin || canSwitchCities();
 
-  if (logoBtn) {
-    logoBtn.classList.toggle('is-static', !realAdmin);
-    logoBtn.title = realAdmin ? 'Режим и город' : 'ReCon';
-    logoBtn.setAttribute('aria-label', realAdmin ? 'Режим и город' : 'ReCon');
-  }
-
-  let subText = '';
-  let isTech = false;
-
-  if (realAdmin) {
-    if (isEmulatingTechnician()) {
-      subText = `${shortCityLabel(getEffectiveTechCity())} · СПВ`;
-      isTech = true;
-    } else if (state.selectedCity === '__none__') {
-      subText = 'Без города';
-    } else if (state.selectedCity && state.selectedCity !== 'all') {
-      subText = state.selectedCity;
-    }
-  }
-
+  // Под заголовком ReCon показываем только явный маркер эмуляции СПВ
   if (subEl) {
-    subEl.textContent = subText;
-    subEl.classList.toggle('hidden', !subText);
-    subEl.classList.toggle('is-tech-mode', isTech);
+    subEl.textContent = emulTech ? 'Режим СПВ' : '';
+    subEl.classList.toggle('hidden', !emulTech);
+    subEl.classList.toggle('is-tech-mode', emulTech);
+  }
+
+  let chipText = 'Все';
+  if (emulTech) {
+    chipText = shortCityLabel(getEffectiveTechCity());
+  } else if (state.selectedCity === '__none__') {
+    chipText = 'Без города';
+  } else if (state.selectedCity && state.selectedCity !== 'all') {
+    chipText = shortCityLabel(state.selectedCity);
+  }
+
+  if (cityBtn && cityLabel) {
+    const showChip = canPickCity && state.tab !== 'profile';
+    cityBtn.classList.toggle('hidden', !showChip);
+    cityBtn.classList.toggle('is-filtered', showChip && state.selectedCity !== 'all');
+    cityLabel.textContent = chipText;
   }
 
   if (archiveCityEl) {
-    const showArchCity = realAdmin && Boolean(subText);
-    archiveCityEl.textContent = showArchCity ? subText : '';
+    const showArchCity = canPickCity && (emulTech || (state.selectedCity && state.selectedCity !== 'all'));
+    archiveCityEl.textContent = showArchCity ? chipText : '';
     archiveCityEl.classList.toggle('hidden', !showArchCity);
   }
 }
 
-function openAdminSwitchModal() {
-  if (!isRealAdmin()) return;
+function openCitySwitchModal() {
+  if (!isRealAdmin() && !canSwitchCities()) return;
   haptic('light');
-  renderAdminSwitchModalContent();
-  openSheetModal('adminSwitchModal');
+  renderCitySwitchModal();
+  openSheetModal('citySwitchModal');
+}
+
+function pickTopbarCity(city) {
+  haptic('light');
+  closeModal('citySwitchModal');
+  if (isRealAdmin()) {
+    selectAdminCity(city);
+  } else {
+    state.selectedCity = city;
+    renderAll();
+  }
+}
+
+function renderCitySwitchModal() {
+  const listEl = document.getElementById('citySwitchList');
+  if (!listEl) return;
+
+  const realAdmin = isRealAdmin();
+  const emulTech = isEmulatingTechnician();
+  const cities = realAdmin ? getAllAdminCities() : getAllowedCities();
+  const activeCity = emulTech ? getEffectiveTechCity() : state.selectedCity;
+
+  const tasksByStore = {};
+  state.openTasks.forEach(t => {
+    if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
+    tasksByStore[t.store_id].push(t);
+  });
+
+  const rows = [];
+  if (!emulTech) {
+    const isAllActive = activeCity === 'all';
+    rows.push(`
+      <button type="button" class="admin-city-row ${isAllActive ? 'active' : ''}" onclick="pickTopbarCity('all')">
+        <span class="admin-city-left">
+          <span class="admin-city-name">Все города</span>
+        </span>
+        <span class="admin-city-right">
+          <span class="admin-city-count">${state.stores.length}</span>
+          ${isAllActive ? `<span class="admin-city-check">${CHECK_ICON}</span>` : ''}
+        </span>
+      </button>
+    `);
+  }
+
+  cities.forEach(city => {
+    const cityStores = state.stores.filter(s => s.city === city);
+    let hasNeed = false;
+    let hasUrgent = false;
+    cityStores.forEach(s => {
+      const ts = tasksByStore[s.id] || [];
+      if (ts.length) hasNeed = true;
+      if (ts.some(t => t.urgent)) hasUrgent = true;
+    });
+    const dotHtml = hasUrgent
+      ? '<span class="city-pill-dot is-urgent"></span>'
+      : (hasNeed ? '<span class="city-pill-dot"></span>' : '');
+    const isActive = activeCity === city;
+
+    rows.push(`
+      <button type="button" class="admin-city-row ${isActive ? 'active' : ''}" onclick="pickTopbarCity('${esc(city)}')">
+        <span class="admin-city-left">
+          ${dotHtml}
+          <span class="admin-city-name">${esc(city)}</span>
+        </span>
+        <span class="admin-city-right">
+          <span class="admin-city-count">${cityStores.length}</span>
+          ${isActive ? `<span class="admin-city-check">${CHECK_ICON}</span>` : ''}
+        </span>
+      </button>
+    `);
+  });
+
+  const unassignedCount = state.stores.filter(s => !s.city).length;
+  if (!emulTech && unassignedCount > 0) {
+    const isNoneActive = activeCity === '__none__';
+    rows.push(`
+      <button type="button" class="admin-city-row ${isNoneActive ? 'active' : ''}" onclick="pickTopbarCity('__none__')">
+        <span class="admin-city-left">
+          <span class="city-pill-dot"></span>
+          <span class="admin-city-name">Без города</span>
+        </span>
+        <span class="admin-city-right">
+          <span class="admin-city-count">${unassignedCount}</span>
+          ${isNoneActive ? `<span class="admin-city-check">${CHECK_ICON}</span>` : ''}
+        </span>
+      </button>
+    `);
+  }
+
+  listEl.innerHTML = rows.join('');
 }
 
 function setAdminViewMode(mode) {
@@ -268,15 +354,73 @@ function selectAdminCity(city) {
   renderAll();
 }
 
-function renderAdminSwitchModalContent() {
-  if (!isRealAdmin()) return;
+function openAdminKpiTarget(target) {
+  haptic('light');
+  if (target === 'route') {
+    switchTab('route');
+    return;
+  }
+  if (target === 'urgent' || target === 'stale') {
+    state.storesFilter = target;
+  }
+  switchTab('stores');
+}
+
+function renderAdminView() {
+  const realAdmin = isRealAdmin();
+  const emulDot = document.getElementById('adminEmulDot');
+  if (emulDot) {
+    emulDot.classList.toggle('hidden', !isEmulatingTechnician());
+  }
+  if (!realAdmin) return;
+
+  const emulTech = isEmulatingTechnician();
+  const badgeEl = document.getElementById('adminPageRoleBadge');
+  if (badgeEl) {
+    badgeEl.textContent = emulTech
+      ? `СПВ · ${shortCityLabel(getEffectiveTechCity())}`
+      : (isRealLeader() ? 'Руководитель' : 'Админ');
+    badgeEl.classList.toggle('is-tech', emulTech);
+  }
+
+  // 1. KPI сводка по текущему выбранному городу
+  const scopedStores = getFilteredStores(state.stores);
+  const tasksByStore = {};
+  state.openTasks.forEach(t => {
+    if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
+    tasksByStore[t.store_id].push(t);
+  });
+
+  const urgentStoreCount = scopedStores.filter(s => (tasksByStore[s.id] || []).some(t => t.urgent)).length;
+  const routeStoresToday = scopedStores.filter(s => isStoreInRouteToday(s));
+  const activeRouteTechs = new Set(routeStoresToday.map(s => String(s.route_user_id || '')).filter(Boolean)).size;
+  const staleStoreCount = scopedStores.filter(s => getStoreVisitInfo(s).daysAgo >= 7).length;
+
+  const kpiUrgEl = document.getElementById('adminKpiUrgent');
+  const kpiRouteEl = document.getElementById('adminKpiRoute');
+  const kpiRouteSubEl = document.getElementById('adminKpiRouteSub');
+  const kpiStaleEl = document.getElementById('adminKpiStale');
+
+  if (kpiUrgEl) {
+    kpiUrgEl.textContent = urgentStoreCount;
+    kpiUrgEl.classList.toggle('is-zero', urgentStoreCount === 0);
+  }
+  if (kpiRouteEl) {
+    kpiRouteEl.textContent = routeStoresToday.length;
+    kpiRouteEl.classList.toggle('is-zero', routeStoresToday.length === 0);
+  }
+  if (kpiRouteSubEl) {
+    kpiRouteSubEl.textContent = activeRouteTechs > 0 ? `В поле · ${activeRouteTechs} СПВ` : 'В поле';
+  }
+  if (kpiStaleEl) {
+    kpiStaleEl.textContent = staleStoreCount;
+    kpiStaleEl.classList.toggle('is-zero', staleStoreCount === 0);
+  }
+
+  // 2. Переключатель режима и пилюли городов
   const adminBtn = document.getElementById('adminModeBtn');
   const techBtn = document.getElementById('techModeBtn');
   const hintEl = document.getElementById('adminRoleHint');
-  const listEl = document.getElementById('adminCityList');
-  if (!listEl) return;
-
-  const emulTech = isEmulatingTechnician();
   if (adminBtn) {
     adminBtn.textContent = isRealLeader() ? 'Руководитель' : 'Админ';
     adminBtn.classList.toggle('active', !emulTech);
@@ -288,83 +432,112 @@ function renderAdminSwitchModalContent() {
       : 'Полный обзор всех городов и распределения команды';
   }
 
-  const tasksByStore = {};
-  state.openTasks.forEach(t => {
-    if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
-    tasksByStore[t.store_id].push(t);
-  });
+  const pillsEl = document.getElementById('adminCityPills');
+  if (pillsEl) {
+    const cities = getAllAdminCities();
+    const activeCity = emulTech ? getEffectiveTechCity() : state.selectedCity;
+    const pills = [];
 
-  const cities = getAllAdminCities();
-  const activeCity = emulTech ? getEffectiveTechCity() : state.selectedCity;
-  const rows = [];
+    if (!emulTech) {
+      pills.push(`
+        <button type="button" class="admin-city-chip ${activeCity === 'all' ? 'active' : ''}" onclick="selectAdminCity('all')">
+          Все <span class="admin-city-chip-count">${state.stores.length}</span>
+        </button>
+      `);
+    }
 
-  if (!emulTech) {
-    const isAllActive = activeCity === 'all';
-    rows.push(`
-      <button type="button" class="admin-city-row ${isAllActive ? 'active' : ''}" onclick="selectAdminCity('all')">
-        <span class="admin-city-left">
-          <span class="admin-city-name">Все города</span>
-        </span>
-        <span class="admin-city-right">
-          <span class="admin-city-count">${state.stores.length}</span>
-          ${isAllActive ? `<span class="admin-city-check">${CHECK_ICON}</span>` : ''}
-        </span>
-      </button>
-    `);
-  }
-
-  cities.forEach(city => {
-    const cityStores = state.stores.filter(s => s.city === city);
-    let hasNeed = false;
-    let hasUrgent = false;
-    cityStores.forEach(s => {
-      const ts = tasksByStore[s.id] || [];
-      if (ts.length) hasNeed = true;
-      if (ts.some(t => t.urgent)) hasUrgent = true;
+    cities.forEach(city => {
+      const cityStores = state.stores.filter(s => s.city === city);
+      let hasNeed = false;
+      let hasUrgent = false;
+      cityStores.forEach(s => {
+        const ts = tasksByStore[s.id] || [];
+        if (ts.length) hasNeed = true;
+        if (ts.some(t => t.urgent)) hasUrgent = true;
+      });
+      const dotHtml = hasUrgent
+        ? '<span class="city-pill-dot is-urgent"></span>'
+        : (hasNeed ? '<span class="city-pill-dot"></span>' : '');
+      pills.push(`
+        <button type="button" class="admin-city-chip ${activeCity === city ? 'active' : ''}" onclick="selectAdminCity('${esc(city)}')">
+          ${dotHtml}${esc(shortCityLabel(city))} <span class="admin-city-chip-count">${cityStores.length}</span>
+        </button>
+      `);
     });
-    const dotHtml = hasUrgent
-      ? '<span class="city-pill-dot is-urgent"></span>'
-      : (hasNeed ? '<span class="city-pill-dot"></span>' : '');
-    const isActive = activeCity === city;
 
-    rows.push(`
-      <button type="button" class="admin-city-row ${isActive ? 'active' : ''}" onclick="selectAdminCity('${esc(city)}')">
-        <span class="admin-city-left">
-          ${dotHtml}
-          <span class="admin-city-name">${esc(city)}</span>
-        </span>
-        <span class="admin-city-right">
-          <span class="admin-city-count">${cityStores.length}</span>
-          ${isActive ? `<span class="admin-city-check">${CHECK_ICON}</span>` : ''}
-        </span>
-      </button>
-    `);
-  });
+    const unassignedCount = state.stores.filter(s => !s.city).length;
+    if (!emulTech && unassignedCount > 0) {
+      pills.push(`
+        <button type="button" class="admin-city-chip ${activeCity === '__none__' ? 'active' : ''}" onclick="selectAdminCity('__none__')">
+          <span class="city-pill-dot"></span>Без города <span class="admin-city-chip-count">${unassignedCount}</span>
+        </button>
+      `);
+    }
 
-  const unassignedCount = state.stores.filter(s => !s.city).length;
-  if (!emulTech && unassignedCount > 0) {
-    const isNoneActive = activeCity === '__none__';
-    rows.push(`
-      <button type="button" class="admin-city-row ${isNoneActive ? 'active' : ''}" onclick="selectAdminCity('__none__')">
-        <span class="admin-city-left">
-          <span class="city-pill-dot"></span>
-          <span class="admin-city-name">Без города</span>
-        </span>
-        <span class="admin-city-right">
-          <span class="admin-city-count">${unassignedCount}</span>
-          ${isNoneActive ? `<span class="admin-city-check">${CHECK_ICON}</span>` : ''}
-        </span>
-      </button>
-    `);
+    pillsEl.innerHTML = pills.join('');
   }
 
-  listEl.innerHTML = rows.join('');
+  // 3. Активные массовые задачи с прогресс-баром
+  const bulkListEl = document.getElementById('adminBulkTasksList');
+  if (bulkListEl) {
+    const batches = getActiveBulkBatches();
+    if (!batches.length) {
+      bulkListEl.innerHTML = `
+        <button type="button" class="admin-bulk-empty-btn" onclick="openBulkTaskModal()">
+          <span class="admin-bulk-empty-icon" aria-hidden="true">${PLUS_ICON}</span>
+          <span class="admin-bulk-empty-info">
+            <span class="admin-bulk-empty-title">Поставить задачу на точки</span>
+            <span class="admin-bulk-empty-sub">На все города, один город или выборочно</span>
+          </span>
+        </button>
+      `;
+    } else {
+      bulkListEl.innerHTML = batches.map(b => {
+        const total = b.openCount + b.doneCount;
+        const pct = total > 0 ? Math.round((b.doneCount / total) * 100) : 0;
+        return `
+          <div class="admin-bulk-card">
+            <div class="bulk-batch-top">
+              <div class="store-info">
+                ${b.urgent ? '<span class="status-pill is-urgent" style="margin-bottom:4px;">Срочно</span>' : ''}
+                <div class="bulk-batch-title">${esc(b.part)}</div>
+                ${b.note ? `<div class="bulk-batch-note">${esc(b.note)}</div>` : ''}
+              </div>
+              <button type="button" class="btn-sm btn-danger" onclick="deleteBulkTaskBatch('${esc(b.batch_id)}')">Удалить</button>
+            </div>
+            <div class="admin-bulk-progress-track">
+              <div class="admin-bulk-progress-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="bulk-batch-meta">
+              <span>${esc(b.created_at)}</span>
+              <span class="bulk-batch-progress">Выполнено ${b.doneCount} из ${total}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // 4. Сводка команды
+  const team = Array.isArray(state.team) ? state.team : [];
+  const activeUsers = team.filter(u => !u.blocked);
+  const blockedUsers = team.filter(u => u.blocked);
+  const apkCount = activeUsers.filter(u => u.hasApk).length;
 
   const teamCountEl = document.getElementById('adminTeamCount');
+  const teamSubEl = document.getElementById('adminTeamSub');
   if (teamCountEl) {
-    const activeCnt = (state.team || []).filter(u => !u.blocked).length;
-    teamCountEl.textContent = activeCnt;
-    teamCountEl.classList.toggle('has-items', activeCnt > 0);
+    teamCountEl.textContent = activeUsers.length;
+    teamCountEl.classList.toggle('has-items', activeUsers.length > 0);
+  }
+  if (teamSubEl) {
+    if (!team.length) {
+      teamSubEl.textContent = 'Сотрудники появятся после регистрации в боте';
+    } else {
+      const parts = [`Активных: ${activeUsers.length}`, `APK: ${apkCount}`];
+      if (blockedUsers.length) parts.push(`Заблокировано: ${blockedUsers.length}`);
+      teamSubEl.textContent = parts.join(' · ');
+    }
   }
 }
 
@@ -377,7 +550,6 @@ function isPriorityTask(t) {
 function openTeamModal() {
   if (!isRealAdmin()) return;
   haptic('light');
-  closeModal('adminSwitchModal');
   renderTeamModalContent();
   openSheetModal('teamModal');
 }
@@ -501,7 +673,6 @@ let bulkPhotoBase64 = '';
 function openBulkTaskModal() {
   if (!isRealAdmin()) return;
   haptic('light');
-  closeModal('adminSwitchModal');
 
   bulkTaskTab = 'create';
   bulkTaskScope = (state.selectedCity && state.selectedCity !== 'all' && state.selectedCity !== '__none__')
@@ -1054,7 +1225,7 @@ function openArchiveView() {
     routeEditMode = false;
     flushPendingRouteReorder();
   }
-  if (state.tab === 'stores' || state.tab === 'route') {
+  if (state.tab === 'stores' || state.tab === 'route' || state.tab === 'admin' || state.tab === 'profile') {
     state.lastMainTab = state.tab;
   }
   if (state.selectedStoreId) {
@@ -1081,10 +1252,15 @@ function openArchiveView() {
 function closeArchiveView(fromPopState = false) {
   if (state.tab !== 'archive') return;
   haptic('light');
-  state.tab = (state.lastMainTab === 'route') ? 'route' : 'stores';
+  let targetTab = state.lastMainTab || 'stores';
+  if (targetTab === 'admin' && !isRealAdmin()) targetTab = 'stores';
+  if (targetTab !== 'route' && targetTab !== 'admin' && targetTab !== 'profile') targetTab = 'stores';
+  state.tab = targetTab;
   applyTabUI();
   renderCityFilterBar();
   if (state.tab === 'route') renderRouteView();
+  else if (state.tab === 'admin') renderAdminView();
+  else if (state.tab === 'profile') renderProfileView();
   else renderStores();
   window.scrollTo(0, 0);
 
@@ -1155,9 +1331,8 @@ function handleSystemBack() {
     closeModal('teamModal');
     return;
   }
-  if (document.getElementById('adminSwitchModal')?.classList.contains('open')) {
-    closeModal('adminSwitchModal');
-    return;
+  if (document.getElementById('citySwitchModal')?.classList.contains('open')) {
+      return;
   }
   if (document.getElementById('routePickerModal')?.classList.contains('open')) {
     closeModal('routePickerModal');
@@ -1242,10 +1417,16 @@ function renderSkeletons() {
 function applyTabUI() {
   if (needsStandaloneLogin()) return;
 
+  const realAdmin = isRealAdmin();
+  if (state.tab === 'admin' && !realAdmin) {
+    state.tab = 'stores';
+  }
+
   const isArchive = state.tab === 'archive';
   const isRoute = state.tab === 'route';
+  const isAdmin = state.tab === 'admin' && realAdmin;
   const isProfile = state.tab === 'profile';
-  const isStores = !isRoute && !isArchive && !isProfile;
+  const isStores = !isRoute && !isArchive && !isProfile && !isAdmin;
 
   const mainTopbar = document.getElementById('mainTopbar');
   const mainBottomNav = document.getElementById('mainBottomNav');
@@ -1253,10 +1434,15 @@ function applyTabUI() {
   const archiveBackBtn = document.getElementById('archiveBackBtn');
   const tabStores = document.getElementById('tabStores');
   const tabRoute = document.getElementById('tabRoute');
+  const tabAdmin = document.getElementById('tabAdmin');
   const tabProfile = document.getElementById('tabProfile');
+
+  if (tabAdmin) tabAdmin.classList.toggle('hidden', !realAdmin);
+  if (mainBottomNav) mainBottomNav.classList.toggle('has-4-tabs', realAdmin);
 
   if (tabStores) tabStores.classList.toggle('active', isStores);
   if (tabRoute) tabRoute.classList.toggle('active', isRoute);
+  if (tabAdmin) tabAdmin.classList.toggle('active', isAdmin);
   if (tabProfile) tabProfile.classList.toggle('active', isProfile);
 
   if (archiveBackBtn) {
@@ -1269,6 +1455,7 @@ function applyTabUI() {
     if (archiveTopbar) archiveTopbar.classList.add('hidden');
     document.getElementById('viewStores').classList.add('hidden');
     document.getElementById('viewRoute').classList.add('hidden');
+    document.getElementById('viewAdmin').classList.add('hidden');
     document.getElementById('viewProfile').classList.add('hidden');
     document.getElementById('viewArchive').classList.add('hidden');
     tg?.BackButton?.show();
@@ -1280,6 +1467,7 @@ function applyTabUI() {
   if (archiveTopbar) archiveTopbar.classList.toggle('hidden', !isArchive);
   document.getElementById('viewStores').classList.toggle('hidden', !isStores);
   document.getElementById('viewRoute').classList.toggle('hidden', !isRoute);
+  document.getElementById('viewAdmin').classList.toggle('hidden', !isAdmin);
   document.getElementById('viewProfile').classList.toggle('hidden', !isProfile);
   document.getElementById('viewArchive').classList.toggle('hidden', !isArchive);
 
@@ -1340,9 +1528,13 @@ function renderCityFilterBar() {
 
   updateTopbarBrandUI();
 
-  // Для админов выбор города спрятан под синим логотипом — постоянная полоса под шапкой не нужна
+  // На главном экране выбор города теперь всегда в компактном чипе в шапке
+  if (mainBar) {
+    mainBar.classList.add('hidden');
+    mainBar.innerHTML = '';
+  }
+
   if (isRealAdmin() || !canSwitchCities()) {
-    if (mainBar) { mainBar.classList.add('hidden'); mainBar.innerHTML = ''; }
     if (archiveBar) { archiveBar.classList.add('hidden'); archiveBar.innerHTML = ''; }
     return;
   }
@@ -1353,16 +1545,6 @@ function renderCityFilterBar() {
     tasksByStore[t.store_id].push(t);
   });
 
-  if (mainBar) {
-    if (state.tab === 'profile') {
-      mainBar.classList.add('hidden');
-      mainBar.innerHTML = '';
-    } else {
-      const mainSource = state.tab === 'route' ? getAllRouteStoresTodayRaw() : state.stores;
-      mainBar.innerHTML = buildCityFilterPillsHtml(mainSource, true, tasksByStore);
-      mainBar.classList.remove('hidden');
-    }
-  }
   if (archiveBar) {
     archiveBar.innerHTML = buildCityFilterPillsHtml(state.archivedStores, false, tasksByStore);
     archiveBar.classList.remove('hidden');
@@ -1377,17 +1559,19 @@ function selectCityFilter(city) {
 
 function renderAll() {
   if (needsStandaloneLogin()) return;
+  applyTabUI();
   renderCityFilterBar();
   renderStores();
   renderRouteView();
+  renderAdminView();
   renderProfileView();
   renderArchivedStores();
   if (state.selectedStoreId) renderStoreDetail();
   if (document.getElementById('routePickerModal')?.classList.contains('open')) {
     renderRoutePickerList();
   }
-  if (document.getElementById('adminSwitchModal')?.classList.contains('open')) {
-    renderAdminSwitchModalContent();
+  if (document.getElementById('citySwitchModal')?.classList.contains('open')) {
+    renderCitySwitchModal();
   }
   if (document.getElementById('teamModal')?.classList.contains('open')) {
     renderTeamModalContent();
@@ -1399,6 +1583,7 @@ function renderAll() {
 }
 
 function switchTab(tab) {
+  if (tab === 'admin' && !isRealAdmin()) return;
   haptic('light');
   userTouchedTab = true;
   if (tab !== 'route' && routeEditMode) {
@@ -1406,7 +1591,7 @@ function switchTab(tab) {
     flushPendingRouteReorder();
   }
   state.tab = tab;
-  if (tab === 'stores' || tab === 'route' || tab === 'profile') {
+  if (tab === 'stores' || tab === 'route' || tab === 'admin' || tab === 'profile') {
     state.lastMainTab = tab;
   }
   applyTabUI();
@@ -1415,6 +1600,8 @@ function switchTab(tab) {
     renderArchivedStores();
   } else if (tab === 'route') {
     renderRouteView();
+  } else if (tab === 'admin') {
+    renderAdminView();
   } else if (tab === 'profile') {
     renderProfileView();
   } else {
@@ -2774,6 +2961,7 @@ function openStoreDetail(storeId) {
   document.getElementById('archiveTopbar').classList.add('hidden');
   document.getElementById('viewStores').classList.add('hidden');
   document.getElementById('viewRoute').classList.add('hidden');
+  document.getElementById('viewAdmin').classList.add('hidden');
   document.getElementById('viewProfile').classList.add('hidden');
   document.getElementById('viewArchive').classList.add('hidden');
   document.getElementById('viewStoreDetail').classList.remove('hidden');
@@ -3873,7 +4061,7 @@ function isAnyOverlayOpen() {
     document.getElementById('storeActionsModal').classList.contains('open') ||
     document.getElementById('storeModal').classList.contains('open') ||
     document.getElementById('taskModal').classList.contains('open') ||
-    document.getElementById('adminSwitchModal').classList.contains('open') ||
+    document.getElementById('citySwitchModal').classList.contains('open') ||
     document.getElementById('teamModal').classList.contains('open') ||
     document.getElementById('bulkTaskModal').classList.contains('open') ||
     document.getElementById('routePickerModal').classList.contains('open') ||
