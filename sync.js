@@ -502,7 +502,8 @@ function normalizeTask(t) {
       type: 'image',
       url: String(m.url || ''),
       thumb: String(m.thumb || m.url || ''),
-      file_id: String(m.file_id || '')
+      file_id: String(m.file_id || ''),
+      role: String(m.role || '').trim() === 'result' ? 'result' : ''
     }));
   } else if (t.photo_url) {
     media = [{
@@ -549,7 +550,8 @@ function normalizeTask(t) {
     replaced_by_name
   ,
     kind: String(t.kind || '').trim() || 'part',
-    batch_id: String(t.batch_id || '').trim()
+    batch_id: String(t.batch_id || '').trim(),
+    resolution_note: String(t.resolution_note || '').trim()
   };
 }
 
@@ -569,6 +571,11 @@ function commitPendingCompletion(taskId) {
   clearTimeout(entry.timer);
   delete pendingCompletions[taskId];
   queueAction(entry.payload, entry.label);
+  if (Array.isArray(entry.extraActions) && entry.extraActions.length) {
+    entry.extraActions.forEach(ex => {
+      if (ex && ex.payload) queueAction(ex.payload, ex.label);
+    });
+  }
 }
 
 function commitPendingVisitCompletion(storeId) {
@@ -1432,7 +1439,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.4.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.5.0').catch(() => {});
   });
 }
 

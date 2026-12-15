@@ -41,6 +41,8 @@ let taskModalMode = 'add';
 let editingTaskId = null;
 let modalMediaItems = [];
 let mediaUploadTargetTaskId = null;
+let completeReportTaskId = null;
+let completeReportMediaItems = [];
 let lastExitBackTs = 0;
 let userTouchedTab = false;
 let initialSmartStartDone = false;
@@ -737,7 +739,8 @@ function renderAdminTodayFeed(scopedStores) {
     `;
 
     if (ev.storeId) {
-      return `<button type="button" class="admin-feed-row is-clickable" onclick="openStoreDetail('${esc(ev.storeId)}')">${innerHtml}</button>`;
+      const targetTabArg = ev.id && ev.id.startsWith('done_') ? ", 'archive'" : '';
+      return `<button type="button" class="admin-feed-row is-clickable" onclick="openStoreDetail('${esc(ev.storeId)}'${targetTabArg})">${innerHtml}</button>`;
     }
     return `<div class="admin-feed-row">${innerHtml}</div>`;
   }).join('');
@@ -1537,6 +1540,10 @@ function handleSystemBack() {
   }
   if (document.getElementById('photoLightbox')?.classList.contains('open')) {
     closeLightbox();
+    return;
+  }
+  if (document.getElementById('completeReportModal')?.classList.contains('open')) {
+    closeModal('completeReportModal');
     return;
   }
   if (document.getElementById('taskModal')?.classList.contains('open')) {
@@ -3851,13 +3858,14 @@ function updateDetailBottomBar(archived) {
   document.getElementById('viewStoreDetail').classList.toggle('detail-with-bottom-bar', showBar);
 }
 
-function openStoreDetail(storeId) {
+function openStoreDetail(storeId, initialTab) {
   haptic('light');
   userTouchedTab = true;
   detailNoteExpandedStoreId = null;
   expandedViewersTaskIds.clear();
   state.selectedStoreId = storeId;
-  state.storeTab = isStoreArchived(storeId) ? 'archive' : 'open';
+  const archived = isStoreArchived(storeId);
+  state.storeTab = archived ? 'archive' : (initialTab === 'archive' ? 'archive' : 'open');
 
   document.getElementById('mainTopbar').classList.add('hidden');
   document.getElementById('mainBottomNav').classList.add('hidden');
@@ -4262,6 +4270,7 @@ function renderStoreDetail() {
       const actionsHtml = !archived
         ? `<div class="task-actions">
              <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</button>
+             <button type="button" class="btn-complete-report" onclick="openCompleteReportModal('${t.id}')" title="Закрыть с фото или комментарием" aria-label="Закрыть с фото или комментарием">${CAM_ICON}</button>
            </div>`
         : '';
 
@@ -4295,11 +4304,17 @@ function renderStoreDetail() {
       const media = getTaskMedia(t);
       let thumbHtml = '';
       if (media.length) {
-        const first = media[0];
-        const src = localThumbUrls[first.id] || first.thumb || first.url;
+        const resultIdx = media.findIndex(m => m.role === 'result');
+        const showIdx = resultIdx !== -1 ? resultIdx : 0;
+        const shown = media[showIdx];
+        const src = localThumbUrls[shown.id] || shown.thumb || shown.url;
+        const roleBadgeHtml = resultIdx !== -1
+          ? '<span class="archive-media-role">После</span>'
+          : '';
         thumbHtml = `
-          <div class="archive-thumb-wrap" onclick="openMediaLightbox('${t.id}', 0)">
+          <div class="archive-thumb-wrap" onclick="openMediaLightbox('${t.id}', ${showIdx})">
             <img src="${esc(src)}" referrerpolicy="no-referrer" alt="Фото" />
+            ${roleBadgeHtml}
             ${media.length > 1 ? `<span class="archive-media-count">+${media.length - 1}</span>` : ''}
           </div>
         `;
@@ -4308,6 +4323,9 @@ function renderStoreDetail() {
       const doneBy = t.replaced_by_name || t.assigned_name || '';
       const metaParts = [t.replaced_at];
       if (doneBy) metaParts.push(doneBy);
+      const resNoteHtml = t.resolution_note
+        ? `<div class="archive-resolution-note"><span>Итог:</span> ${esc(t.resolution_note)}</div>`
+        : '';
 
       return `
         <div class="card archive-row">
@@ -4316,6 +4334,7 @@ function renderStoreDetail() {
             <span class="status-pill is-done">${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</span>
             <div class="task-card-title" style="font-size: 15px;">${esc(t.part)}</div>
             ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
+            ${resNoteHtml}
             <div class="task-card-date">${esc(metaParts.filter(Boolean).join(' · '))}</div>
           </div>
           ${!archived ? `<button type="button" class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>` : ''}
@@ -4819,7 +4838,92 @@ function undoCompleteTask(taskId) {
   showToast('Отменено');
 }
 
-function completeTask(taskId, btnEl) {
+function renderCompleteMediaGrid() {
+  const grid = document.getElementById('completeMediaGrid');
+  const txt = document.getElementById('completeMediaText');
+  if (!grid || !txt) return;
+
+  if (!completeReportMediaItems.length) {
+    grid.classList.add('hidden');
+    grid.innerHTML = '';
+    txt.textContent = 'Добавить фото результата';
+    return;
+  }
+
+  txt.textContent = '+ Добавить ещё фото';
+  grid.classList.remove('hidden');
+  grid.innerHTML = completeReportMediaItems.map((m, idx) => {
+    const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
+    return `
+      <div class="modal-media-item">
+        <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="Фото результата" />
+        <button type="button" class="modal-media-remove" onclick="removeCompleteMedia(${idx})">×</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function removeCompleteMedia(idx) {
+  haptic('light');
+  completeReportMediaItems.splice(idx, 1);
+  renderCompleteMediaGrid();
+}
+
+function openCompleteReportModal(taskId) {
+  const task = state.openTasks.find(t => t.id === taskId);
+  if (!task) return;
+  haptic('light');
+
+  completeReportTaskId = taskId;
+  completeReportMediaItems = [];
+  const isLeaderTask = task.kind === 'admin';
+
+  const titleEl = document.getElementById('completeReportTitle');
+  const nameEl = document.getElementById('completeReportTaskName');
+  const noteEl = document.getElementById('completeNoteInput');
+  const fileEl = document.getElementById('completeMediaInput');
+  const submitBtn = document.getElementById('completeReportSubmitBtn');
+
+  if (titleEl) titleEl.textContent = 'Закрыть с отчётом';
+  if (nameEl) nameEl.textContent = task.part || '';
+  if (noteEl) noteEl.value = '';
+  if (fileEl) fileEl.value = '';
+  if (submitBtn) submitBtn.textContent = isLeaderTask ? 'Выполнено' : 'Решено';
+
+  renderCompleteMediaGrid();
+  openSheetModal('completeReportModal');
+}
+
+async function handleCompleteMediaChange(e) {
+  const files = e.target.files;
+  if (!files || !files.length) return;
+
+  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
+  const added = await preparePhotoFiles(files);
+  e.target.value = '';
+
+  if (added.length) {
+    added.forEach(m => { m.role = 'result'; });
+    completeReportMediaItems.push(...added);
+    renderCompleteMediaGrid();
+  }
+}
+
+function submitCompleteReport() {
+  const taskId = completeReportTaskId;
+  if (!taskId) return;
+
+  const resolutionNote = String(document.getElementById('completeNoteInput')?.value || '').trim();
+  const resultMedia = [...completeReportMediaItems];
+
+  completeReportTaskId = null;
+  completeReportMediaItems = [];
+  closeModal('completeReportModal');
+
+  completeTask(taskId, null, { resolutionNote, resultMedia });
+}
+
+function completeTask(taskId, btnEl, reportOptions = null) {
   const idx = state.openTasks.findIndex(t => t.id === taskId);
   if (idx === -1) return;
 
@@ -4829,6 +4933,13 @@ function completeTask(taskId, btnEl) {
 
   const me = getCurrentUser();
   const isLeaderTask = state.openTasks[idx]?.kind === 'admin';
+  const resolutionNote = reportOptions && reportOptions.resolutionNote
+    ? String(reportOptions.resolutionNote).trim()
+    : '';
+  const resultMedia = (reportOptions && Array.isArray(reportOptions.resultMedia))
+    ? reportOptions.resultMedia
+    : [];
+
   haptic('medium');
 
   if (btnEl) {
@@ -4848,16 +4959,36 @@ function completeTask(taskId, btnEl) {
     const curIdx = state.openTasks.findIndex(t => t.id === taskId);
     if (curIdx === -1) return;
 
-    const originalTask = { ...state.openTasks[curIdx] };
+    const originalTask = {
+      ...state.openTasks[curIdx],
+      media: getTaskMedia(state.openTasks[curIdx]).map(m => ({ ...m }))
+    };
     state.openTasks.splice(curIdx, 1);
+
     const doneAt = nowLocalStr();
+    const combinedMedia = [
+      ...originalTask.media,
+      ...resultMedia.map(m => ({
+        id: m.id,
+        type: 'image',
+        url: m.url,
+        thumb: m.thumb,
+        file_id: '',
+        role: 'result'
+      }))
+    ];
+
     state.archive.unshift({
       ...originalTask,
       status: 'replaced',
       replaced_at: doneAt,
       replaced_by_id: me.id,
-      replaced_by_name: me.name || originalTask.assigned_name || ''
+      replaced_by_name: me.name || originalTask.assigned_name || '',
+      resolution_note: resolutionNote,
+      media: combinedMedia,
+      photo_url: combinedMedia.length ? combinedMedia[0].url : ''
     });
+
     const parentStore = state.stores.find(s => s.id === originalTask.store_id);
     let prevVisit = null;
     if (parentStore) {
@@ -4884,9 +5015,22 @@ function completeTask(taskId, btnEl) {
       action: 'completeTask',
       task_id: taskId,
       user_id: me.id,
-      user_name: me.name
+      user_name: me.name,
+      resolution_note: resolutionNote
     };
     const label = `Выполнено: ${originalTask.part}`;
+    const extraActions = resultMedia.map((m, mIdx) => ({
+      payload: {
+        action: 'addTaskMedia',
+        task_id: taskId,
+        media_id: m.id,
+        media_type: 'image',
+        mime_type: m.mime_type || 'image/jpeg',
+        role: 'result',
+        file_base64: m.file_base64
+      },
+      label: `Фото итога ${mIdx + 1}: ${originalTask.part}`
+    }));
 
     const timer = setTimeout(() => {
       commitPendingCompletion(taskId);
@@ -4898,10 +5042,16 @@ function completeTask(taskId, btnEl) {
       originalIndex: curIdx,
       prevVisit,
       payload,
-      label
+      label,
+      extraActions
     };
 
-    showToast(originalTask.kind === 'admin' ? 'Задача выполнена' : 'Проблема решена', {
+    const baseMsg = originalTask.kind === 'admin' ? 'Задача выполнена' : 'Проблема решена';
+    const toastMsg = resultMedia.length
+      ? `${baseMsg} · фото загрузится`
+      : baseMsg;
+
+    showToast(toastMsg, {
       duration: 4000,
       actionText: 'Отменить',
       onAction: () => undoCompleteTask(taskId)
@@ -4925,6 +5075,7 @@ function restoreTask(taskId) {
     promptCompleteVisitStoreId = null;
   }
   state.archive.splice(idx, 1);
+  const cleanedMedia = getTaskMedia(task).filter(m => m.role !== 'result');
   state.openTasks.push({
     ...task,
     status: 'open',
@@ -4933,7 +5084,10 @@ function restoreTask(taskId) {
     assigned_name: '',
     assigned_at: '',
     replaced_by_id: '',
-    replaced_by_name: ''
+    replaced_by_name: '',
+    resolution_note: '',
+    media: cleanedMedia,
+    photo_url: cleanedMedia.length ? cleanedMedia[0].url : ''
   });
   saveCache();
   renderAll();
@@ -4962,6 +5116,7 @@ function isAnyOverlayOpen() {
     document.getElementById('photoLightbox').classList.contains('open') ||
     document.getElementById('storeActionsModal').classList.contains('open') ||
     document.getElementById('storeModal').classList.contains('open') ||
+    document.getElementById('completeReportModal').classList.contains('open') ||
     document.getElementById('taskModal').classList.contains('open') ||
     document.getElementById('citySwitchModal').classList.contains('open') ||
     document.getElementById('teamModal').classList.contains('open') ||

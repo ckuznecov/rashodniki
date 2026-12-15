@@ -6117,3 +6117,75 @@ body.is-route-dragging {
 .admin-feed-more-btn:active {
   background: var(--surface-press);
 }
+/* === ФОТО И КОММЕНТАРИЙ ПРИ ЗАКРЫТИИ ПРОБЛЕМЫ/ЗАДАЧИ (v1.5.0) === */
+.btn-complete-report {
+  flex-shrink: 0;
+  width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-elevated);
+  color: var(--accent-tint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.btn-complete-report svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.btn-complete-report:active {
+  transform: scale(0.94);
+  background: var(--accent-soft);
+}
+
+.complete-report-task-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-sec);
+  margin: -6px 0 12px;
+  line-height: 1.38;
+  word-break: break-word;
+}
+
+.complete-report-textarea {
+  min-height: 66px;
+}
+
+#completeReportModal .photo-picker-btn {
+  margin-bottom: 12px;
+}
+
+.archive-resolution-note {
+  margin-top: 4px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--success-soft);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.38;
+  word-break: break-word;
+}
+
+.archive-resolution-note span {
+  font-weight: 700;
+  color: var(--success);
+}
+
+.archive-media-role {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(21, 128, 61, 0.88);
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}

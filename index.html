@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.4.1" />
+  <link rel="stylesheet" href="style.css?v=1.5.0" />
 </head>
 <body>
 
@@ -359,7 +359,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.4.1</div>
+    <div class="account-version">ReCon · v1.5.0</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -667,6 +667,32 @@
     </div>
   </div>
 
+  <!-- Шторка: закрыть проблему/задачу с фото и комментарием -->
+  <div class="modal-bg" id="completeReportModal" onclick="closeModal('completeReportModal', event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h3 id="completeReportTitle">Закрыть с отчётом</h3>
+      <div class="complete-report-task-name" id="completeReportTaskName"></div>
+
+      <textarea
+        class="input textarea complete-report-textarea"
+        id="completeNoteInput"
+        rows="2"
+        placeholder="Комментарий: что сделали? (необязательно)"
+      ></textarea>
+
+      <div class="modal-media-grid hidden" id="completeMediaGrid"></div>
+
+      <input type="file" id="completeMediaInput" accept="image/*" multiple class="hidden" onchange="handleCompleteMediaChange(event)" />
+      <button type="button" class="photo-picker-btn" id="completeMediaBtn" onclick="document.getElementById('completeMediaInput').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span id="completeMediaText">Добавить фото результата</span>
+      </button>
+
+      <button type="button" class="btn" id="completeReportSubmitBtn" onclick="submitCompleteReport()">Решено</button>
+    </div>
+  </div>
+
   <!-- Шторка подтверждения (вместо системного confirm в APK) -->
   <div class="modal-bg" id="confirmModal" onclick="closeConfirmModal(event)">
     <div class="modal" onclick="event.stopPropagation()">
@@ -700,8 +726,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.4.1"></script>
-  <script src="lightbox.js?v=1.4.1"></script>
-  <script src="app.js?v=1.4.1"></script>
+  <script src="sync.js?v=1.5.0"></script>
+  <script src="lightbox.js?v=1.5.0"></script>
+  <script src="app.js?v=1.5.0"></script>
 </body>
 </html>
