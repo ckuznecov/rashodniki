@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.5.1" />
+  <link rel="stylesheet" href="style.css?v=1.5.2" />
 </head>
 <body>
 
@@ -174,6 +174,7 @@
             class="inline-search-input"
             id="storesSearchInput"
             type="search"
+            maxlength="100"
             autocomplete="off"
             placeholder="Магазин, адрес или проблема..."
             oninput="handleStoresSearchInput(this)"
@@ -359,7 +360,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.5.1</div>
+    <div class="account-version">ReCon · v1.5.2</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -374,6 +375,7 @@
           class="inline-search-input"
           id="archiveSearchInput"
           type="search"
+          maxlength="100"
           autocomplete="off"
           placeholder="Поиск в архиве..."
           oninput="handleArchiveSearchInput(this)"
@@ -515,13 +517,13 @@
     <div class="modal" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
       <h3 id="storeModalTitle">Новый магазин</h3>
-      <input class="input" id="storeNameInput" type="text" placeholder="Название магазина *" />
+      <input class="input" id="storeNameInput" type="text" maxlength="80" placeholder="Название магазина *" />
       <div class="city-picker-wrap hidden" id="storeCityWrap">
         <div class="city-picker-label">Город</div>
         <div class="city-picker-pills" id="storeCityPills"></div>
       </div>
-      <input class="input" id="storeAddrInput" type="text" placeholder="Адрес (необязательно)" />
-      <textarea class="input textarea" id="storeNoteInput" rows="3" placeholder="Постоянная заметка (вход, где база, код двери, контакты...)"></textarea>
+      <input class="input" id="storeAddrInput" type="text" maxlength="160" placeholder="Адрес (необязательно)" />
+      <textarea class="input textarea" id="storeNoteInput" rows="3" maxlength="600" placeholder="Постоянная заметка (вход, где база, код двери, контакты...)"></textarea>
       <button class="btn" id="saveStoreBtn" onclick="saveStore()">Сохранить</button>
 
       <div class="modal-divider-wrap hidden" id="modalArchiveWrap">
@@ -535,8 +537,8 @@
     <div class="modal" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
       <h3 id="taskModalTitle">Новая проблема</h3>
-      <input class="input" id="partInput" type="text" placeholder="Что случилось или что нужно? *" />
-      <input class="input" id="noteInput" type="text" placeholder="Комментарий (необязательно)" />
+      <input class="input" id="partInput" type="text" maxlength="140" placeholder="Что случилось или что нужно? *" />
+      <input class="input" id="noteInput" type="text" maxlength="300" placeholder="Комментарий (необязательно)" />
 
       <label class="urgent-toggle">
         <span class="urgent-toggle-label">
@@ -577,6 +579,7 @@
         class="input picker-search-input hidden"
         id="routePickerSearch"
         type="search"
+        maxlength="100"
         placeholder="Поиск магазина или адреса..."
         oninput="handleRoutePickerSearch(this)"
       />
@@ -618,8 +621,8 @@
       <h3>Новая задача</h3>
 
       <div id="bulkCreateView" class="bulk-scroll-body">
-        <input class="input" id="bulkPartInput" type="text" placeholder="Что нужно сделать? *" />
-        <input class="input" id="bulkNoteInput" type="text" placeholder="Комментарий (необязательно)" />
+        <input class="input" id="bulkPartInput" type="text" maxlength="140" placeholder="Что нужно сделать? *" />
+        <input class="input" id="bulkNoteInput" type="text" maxlength="300" placeholder="Комментарий (необязательно)" />
 
         <label class="urgent-toggle">
           <span class="urgent-toggle-label">
@@ -678,6 +681,7 @@
         class="input textarea complete-report-textarea"
         id="completeNoteInput"
         rows="2"
+        maxlength="300"
         placeholder="Комментарий: что сделали? (необязательно)"
       ></textarea>
 
@@ -707,7 +711,10 @@
 
   <!-- Полноэкранная галерея фото с зумом и перелистыванием -->
   <div class="lightbox" id="photoLightbox">
-    <div class="lb-counter hidden" id="lbCounter">1 / 1</div>
+    <div class="lb-top-left">
+      <div class="lb-counter hidden" id="lbCounter">1 / 1</div>
+      <div class="lb-role-badge hidden" id="lbRoleBadge"></div>
+    </div>
     <button type="button" class="lightbox-close" onclick="closeLightbox()" aria-label="Закрыть">×</button>
 
     <button type="button" class="lb-nav-btn prev hidden" id="lbPrevBtn" onclick="stepLightboxSlide(-1)" aria-label="Назад">‹</button>
@@ -726,8 +733,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.5.1"></script>
-  <script src="lightbox.js?v=1.5.1"></script>
-  <script src="app.js?v=1.5.1"></script>
+  <script src="sync.js?v=1.5.2"></script>
+  <script src="lightbox.js?v=1.5.2"></script>
+  <script src="app.js?v=1.5.2"></script>
 </body>
 </html>

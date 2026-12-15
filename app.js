@@ -55,6 +55,96 @@ let archiveSearchOpen = false;
 let archiveSearchQuery = '';
 let adminFeedExpanded = false;
 const expandedViewersTaskIds = new Set();
+const completingTaskIds = new Set();
+const actionDebounceMap = {};
+const modalInitialSnapshots = {};
+
+function isActionDebounced(key, windowMs = 500) {
+  const now = Date.now();
+  const prev = actionDebounceMap[key] || 0;
+  if (now - prev < windowMs) return true;
+  actionDebounceMap[key] = now;
+  return false;
+}
+
+function captureModalSnapshot(modalId) {
+  if (modalId === 'storeModal') {
+    modalInitialSnapshots[modalId] = JSON.stringify({
+      name: String(document.getElementById('storeNameInput')?.value || ''),
+      addr: String(document.getElementById('storeAddrInput')?.value || ''),
+      note: String(document.getElementById('storeNoteInput')?.value || ''),
+      city: String(modalSelectedCity || '')
+    });
+  } else if (modalId === 'taskModal') {
+    modalInitialSnapshots[modalId] = JSON.stringify({
+      part: String(document.getElementById('partInput')?.value || ''),
+      note: String(document.getElementById('noteInput')?.value || ''),
+      urgent: Boolean(document.getElementById('urgentInput')?.checked),
+      mediaIds: modalMediaItems.map(m => m.id)
+    });
+  } else if (modalId === 'bulkTaskModal') {
+    modalInitialSnapshots[modalId] = JSON.stringify({
+      part: String(document.getElementById('bulkPartInput')?.value || ''),
+      note: String(document.getElementById('bulkNoteInput')?.value || ''),
+      urgent: Boolean(document.getElementById('bulkUrgentInput')?.checked),
+      hasPhoto: Boolean(bulkPhotoBase64),
+      customIds: Array.from(bulkSelectedStoreIds).sort()
+    });
+  } else if (modalId === 'completeReportModal') {
+    modalInitialSnapshots[modalId] = JSON.stringify({
+      note: String(document.getElementById('completeNoteInput')?.value || ''),
+      mediaIds: completeReportMediaItems.map(m => m.id)
+    });
+  }
+}
+
+function isModalDirty(modalId) {
+  const base = modalInitialSnapshots[modalId];
+  if (base === undefined) return false;
+  let cur = '';
+  if (modalId === 'storeModal') {
+    cur = JSON.stringify({
+      name: String(document.getElementById('storeNameInput')?.value || ''),
+      addr: String(document.getElementById('storeAddrInput')?.value || ''),
+      note: String(document.getElementById('storeNoteInput')?.value || ''),
+      city: String(modalSelectedCity || '')
+    });
+  } else if (modalId === 'taskModal') {
+    cur = JSON.stringify({
+      part: String(document.getElementById('partInput')?.value || ''),
+      note: String(document.getElementById('noteInput')?.value || ''),
+      urgent: Boolean(document.getElementById('urgentInput')?.checked),
+      mediaIds: modalMediaItems.map(m => m.id)
+    });
+  } else if (modalId === 'bulkTaskModal') {
+    cur = JSON.stringify({
+      part: String(document.getElementById('bulkPartInput')?.value || ''),
+      note: String(document.getElementById('bulkNoteInput')?.value || ''),
+      urgent: Boolean(document.getElementById('bulkUrgentInput')?.checked),
+      hasPhoto: Boolean(bulkPhotoBase64),
+      customIds: Array.from(bulkSelectedStoreIds).sort()
+    });
+  } else if (modalId === 'completeReportModal') {
+    cur = JSON.stringify({
+      note: String(document.getElementById('completeNoteInput')?.value || ''),
+      mediaIds: completeReportMediaItems.map(m => m.id)
+    });
+  } else {
+    return false;
+  }
+  return cur !== base;
+}
+
+function resetSearchQueries() {
+  storesSearchOpen = false;
+  storesSearchQuery = '';
+  archiveSearchOpen = false;
+  archiveSearchQuery = '';
+  const stInp = document.getElementById('storesSearchInput');
+  if (stInp) stInp.value = '';
+  const arInp = document.getElementById('archiveSearchInput');
+  if (arInp) arInp.value = '';
+}
 
 function toggleColleaguesRoute() {
   haptic('light');
@@ -253,6 +343,7 @@ function pickTopbarCity(city) {
   if (isRealAdmin()) {
     selectAdminCity(city);
   } else {
+    if (state.selectedCity !== city) resetSearchQueries();
     state.selectedCity = city;
     renderAll();
   }
@@ -357,6 +448,7 @@ function setAdminViewMode(mode) {
 function selectAdminCity(city) {
   if (!isRealAdmin()) return;
   haptic('light');
+  if (state.selectedCity !== city) resetSearchQueries();
   adminFeedExpanded = false;
   if (isEmulatingTechnician() && (city === 'all' || city === '__none__')) {
     state.adminViewMode = 'admin';
@@ -915,6 +1007,7 @@ function openBulkTaskModal() {
   if (fileEl) fileEl.value = '';
   renderBulkPhotoUI();
   renderBulkTaskModalContent();
+  captureModalSnapshot('bulkTaskModal');
   openSheetModal('bulkTaskModal');
 }
 
@@ -1057,6 +1150,7 @@ function renderBulkTaskModalContent() {
 
 function submitBulkTask() {
   if (!isRealAdmin()) return;
+  if (isActionDebounced('submit_bulk', 500)) return;
   const part = String(document.getElementById('bulkPartInput')?.value || '').trim();
   const note = String(document.getElementById('bulkNoteInput')?.value || '').trim();
   const urgent = Boolean(document.getElementById('bulkUrgentInput')?.checked);
@@ -1496,6 +1590,8 @@ function logoutAccount() {
     const arInp = document.getElementById('archiveSearchInput');
     if (arInp) arInp.value = '';
     expandedViewersTaskIds.clear();
+    completingTaskIds.clear();
+    Object.keys(localThumbUrls).forEach(k => delete localThumbUrls[k]);
     state.selectedCity = 'all';
     state.adminViewMode = 'admin';
     state.storesFilter = 'all';
@@ -1523,7 +1619,7 @@ function handleSystemBack() {
     return;
   }
   if (document.getElementById('bulkTaskModal')?.classList.contains('open')) {
-    closeModal('bulkTaskModal');
+    requestCloseModal('bulkTaskModal');
     return;
   }
   if (document.getElementById('teamModal')?.classList.contains('open')) {
@@ -1543,11 +1639,11 @@ function handleSystemBack() {
     return;
   }
   if (document.getElementById('completeReportModal')?.classList.contains('open')) {
-    closeModal('completeReportModal');
+    requestCloseModal('completeReportModal');
     return;
   }
   if (document.getElementById('taskModal')?.classList.contains('open')) {
-    closeModal('taskModal');
+    requestCloseModal('taskModal');
     return;
   }
   if (document.getElementById('storeActionsModal')?.classList.contains('open')) {
@@ -1555,7 +1651,7 @@ function handleSystemBack() {
     return;
   }
   if (document.getElementById('storeModal')?.classList.contains('open')) {
-    closeModal('storeModal');
+    requestCloseModal('storeModal');
     return;
   }
   if (state.selectedStoreId) {
@@ -1769,6 +1865,7 @@ function renderCityFilterBar() {
 
 function selectCityFilter(city) {
   haptic('light');
+  if (state.selectedCity !== city) resetSearchQueries();
   state.selectedCity = city;
   renderAll();
 }
@@ -1965,6 +2062,7 @@ function compareStoresByVisitStaleness(a, b) {
 
 function markStoreVisit(storeId, e) {
   if (e) e.stopPropagation();
+  if (isActionDebounced('visit_' + storeId, 500)) return;
   const store = state.stores.find(s => s.id === storeId);
   if (!store) return;
 
@@ -2323,6 +2421,7 @@ function executeCompleteStoreVisit(storeId) {
 
 function completeStoreVisit(storeId, e) {
   if (e) e.stopPropagation();
+  if (isActionDebounced('complete_visit_' + storeId, 500)) return;
   const store = state.stores.find(s => s.id === storeId);
   if (!store) return;
 
@@ -4403,9 +4502,14 @@ function openStoreModal() {
   document.getElementById('storeNoteInput').value = '';
   document.getElementById('modalArchiveWrap').classList.add('hidden');
   renderModalCityPicker();
+  captureModalSnapshot('storeModal');
 
   openSheetModal('storeModal');
-  setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
+  setTimeout(() => {
+    if (document.getElementById('storeModal')?.classList.contains('open')) {
+      document.getElementById('storeNameInput')?.focus();
+    }
+  }, 280);
 }
 
 function openEditStoreModal() {
@@ -4423,21 +4527,49 @@ function openEditStoreModal() {
   document.getElementById('storeNoteInput').value = store.note || '';
   document.getElementById('modalArchiveWrap').classList.toggle('hidden', isStoreArchived(store.id));
   renderModalCityPicker();
+  captureModalSnapshot('storeModal');
 
   openSheetModal('storeModal');
-  setTimeout(() => document.getElementById('storeNameInput').focus(), 140);
+}
+
+function requestCloseModal(modalId, fromSwipe = false) {
+  if (isModalDirty(modalId)) {
+    const bg = document.getElementById(modalId);
+    const modal = bg && bg.querySelector('.modal');
+    if (bg) bg.style.background = '';
+    if (modal) modal.style.transform = '';
+    confirmDialog('Закрыть без сохранения изменений?', () => {
+      delete modalInitialSnapshots[modalId];
+      closeSheetModal(modalId, false);
+    }, { okText: 'Закрыть', danger: true });
+    return;
+  }
+  delete modalInitialSnapshots[modalId];
+  closeSheetModal(modalId, fromSwipe);
+  if (modalId === 'routePickerModal') {
+    flushPendingRoutePicker();
+  }
 }
 
 function closeModal(modalId, e, fromSwipe = false) {
-  if (!e || e.target.id === modalId) {
-    closeSheetModal(modalId, fromSwipe);
-    if (modalId === 'routePickerModal') {
-      flushPendingRoutePicker();
-    }
+  if (e) {
+    if (e.target.id !== modalId) return;
+    requestCloseModal(modalId, false);
+    return;
+  }
+  if (fromSwipe) {
+    requestCloseModal(modalId, true);
+    return;
+  }
+  delete modalInitialSnapshots[modalId];
+  closeSheetModal(modalId, false);
+  if (modalId === 'routePickerModal') {
+    flushPendingRoutePicker();
   }
 }
 
 function saveStore() {
+  if (isActionDebounced('save_store', 500)) return;
   const name = document.getElementById('storeNameInput').value.trim();
   const address = document.getElementById('storeAddrInput').value.trim();
   const note = document.getElementById('storeNoteInput').value.trim();
@@ -4511,6 +4643,7 @@ function archiveCurrentStore() {
 
 function restoreStore(storeId, e) {
   if (e) e.stopPropagation();
+  if (isActionDebounced('restore_store_' + storeId, 500)) return;
   const store = state.archivedStores.find(s => s.id === storeId);
   if (!store) return;
 
@@ -4586,9 +4719,14 @@ function openAddTaskModal() {
   document.getElementById('taskMediaInput').value = '';
   document.getElementById('modalDeleteTaskWrap').classList.add('hidden');
   renderModalMediaGrid();
+  captureModalSnapshot('taskModal');
 
   openSheetModal('taskModal');
-  setTimeout(() => document.getElementById('partInput').focus(), 140);
+  setTimeout(() => {
+    if (document.getElementById('taskModal')?.classList.contains('open')) {
+      document.getElementById('partInput')?.focus();
+    }
+  }, 280);
 }
 
 function openEditTaskModal(taskId) {
@@ -4612,9 +4750,9 @@ function openEditTaskModal(taskId) {
   if (delBtn) delBtn.textContent = isTask ? 'Удалить задачу' : 'Удалить проблему';
   document.getElementById('modalDeleteTaskWrap').classList.remove('hidden');
   renderModalMediaGrid();
+  captureModalSnapshot('taskModal');
 
   openSheetModal('taskModal');
-  setTimeout(() => document.getElementById('partInput').focus(), 140);
 }
 
 async function handleTaskMediaChange(e) {
@@ -4632,6 +4770,7 @@ async function handleTaskMediaChange(e) {
 }
 
 function saveTask() {
+  if (isActionDebounced('save_task', 500)) return;
   const part = document.getElementById('partInput').value.trim();
   if (!part) { showToast('Опиши проблему'); return; }
 
@@ -4891,6 +5030,7 @@ function openCompleteReportModal(taskId) {
   if (submitBtn) submitBtn.textContent = isLeaderTask ? 'Выполнено' : 'Решено';
 
   renderCompleteMediaGrid();
+  captureModalSnapshot('completeReportModal');
   openSheetModal('completeReportModal');
 }
 
@@ -4910,6 +5050,7 @@ async function handleCompleteMediaChange(e) {
 }
 
 function submitCompleteReport() {
+  if (isActionDebounced('submit_report', 500)) return;
   const taskId = completeReportTaskId;
   if (!taskId) return;
 
@@ -4924,9 +5065,11 @@ function submitCompleteReport() {
 }
 
 function completeTask(taskId, btnEl, reportOptions = null) {
+  if (completingTaskIds.has(taskId)) return;
   const idx = state.openTasks.findIndex(t => t.id === taskId);
   if (idx === -1) return;
 
+  completingTaskIds.add(taskId);
   Object.keys(pendingCompletions).forEach(otherId => {
     if (otherId !== taskId) commitPendingCompletion(otherId);
   });
@@ -4956,6 +5099,7 @@ function completeTask(taskId, btnEl, reportOptions = null) {
   }
 
   setTimeout(() => {
+    completingTaskIds.delete(taskId);
     const curIdx = state.openTasks.findIndex(t => t.id === taskId);
     if (curIdx === -1) return;
 
@@ -5060,6 +5204,7 @@ function completeTask(taskId, btnEl, reportOptions = null) {
 }
 
 function restoreTask(taskId) {
+  if (isActionDebounced('restore_task_' + taskId, 500)) return;
   if (pendingCompletions[taskId]) {
     hideToast();
     undoCompleteTask(taskId);
@@ -5231,16 +5376,11 @@ function initModalSwipeToClose() {
       if (!bg.classList.contains('open') || e.touches.length !== 1) return;
 
       const target = e.target;
-      if (
-        target &&
-        target.tagName === 'TEXTAREA' &&
-        target.scrollHeight > target.clientHeight + 2 &&
-        target.scrollTop > 0
-      ) {
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
         tracking = false;
         return;
       }
-      const innerList = target && target.closest('.route-picker-list');
+      const innerList = target && target.closest('.route-picker-list, .bulk-scroll-body');
       if (innerList && innerList.scrollTop > 1) {
         tracking = false;
         return;
@@ -5264,7 +5404,7 @@ function initModalSwipeToClose() {
       const dy = touch.clientY - startY;
 
       if (!dragging) {
-        const innerList = e.target && e.target.closest('.route-picker-list');
+        const innerList = e.target && e.target.closest('.route-picker-list, .bulk-scroll-body');
         const canInnerScroll = Boolean(innerList && innerList.scrollHeight > innerList.clientHeight + 2);
         const canModalScroll = canInnerScroll || modal.scrollHeight > modal.clientHeight + 2;
         if (!canModalScroll && dy < -6 && Math.abs(dy) > Math.abs(dx)) {
@@ -5277,7 +5417,7 @@ function initModalSwipeToClose() {
           return;
         }
 
-        const atTop = modal.scrollTop <= 1;
+        const atTop = modal.scrollTop <= 1 && (!innerList || innerList.scrollTop <= 1);
         if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.15 && (atTop || startedOnHandle)) {
           dragging = true;
           modal.classList.add('is-dragging');
@@ -5317,11 +5457,16 @@ function initModalSwipeToClose() {
         if (document.activeElement && typeof document.activeElement.blur === 'function') {
           document.activeElement.blur();
         }
-        modal.style.transform = 'translateY(100%)';
 
         if (bg.id === 'confirmModal') {
+          modal.style.transform = 'translateY(100%)';
           closeConfirmModal(null, true);
+        } else if (isModalDirty(bg.id)) {
+          modal.style.transform = '';
+          bg.style.background = '';
+          requestCloseModal(bg.id, false);
         } else {
+          modal.style.transform = 'translateY(100%)';
           closeModal(bg.id, null, true);
         }
       } else {
@@ -5366,8 +5511,36 @@ if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.addListener) {
   });
 }
 
+function initViewportKeyboardSync() {
+  const applyVvh = () => {
+    const vv = window.visualViewport;
+    const h = vv ? Math.min(window.innerHeight || vv.height, vv.height) : window.innerHeight;
+    if (h && h > 160) {
+      document.documentElement.style.setProperty('--vvh', `${Math.round(h)}px`);
+    }
+  };
+  applyVvh();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', applyVvh);
+  }
+  window.addEventListener('resize', applyVvh);
+
+  document.addEventListener('focusin', e => {
+    const el = e.target;
+    if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+    if (!el.closest('.modal')) return;
+    setTimeout(() => {
+      applyVvh();
+      try {
+        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } catch (_) {}
+    }, 260);
+  });
+}
+
 // Запуск приложения
 (async function initApp() {
+  initViewportKeyboardSync();
   initModalSwipeToClose();
   if (needsStandaloneLogin()) {
     showAuthScreen();

@@ -6189,3 +6189,90 @@ body.is-route-dragging {
   font-weight: 700;
   letter-spacing: 0.01em;
 }
+/* === ФИКС ОТРИСОВКИ ШТОРОК С КЛАВИАТУРОЙ НА ANDROID, DVH И LIGHTBOX (v1.5.2) === */
+.modal-bg {
+  background: rgba(8, 12, 20, 0.66);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  visibility: hidden;
+  transition: opacity 0.18s ease, visibility 0s linear 0.2s;
+}
+
+.modal-bg.open {
+  visibility: visible;
+  transition: opacity 0.18s ease, visibility 0s linear 0s;
+}
+
+body.modal-open .topbar,
+body.modal-open .detail-topbar,
+body.modal-open .main-bottom-nav,
+body.modal-open .detail-bottom-bar {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.modal {
+  will-change: auto;
+  max-height: 90dvh;
+  max-height: calc(var(--vvh, 100dvh) - 24px);
+}
+
+.modal.is-dragging {
+  will-change: transform;
+}
+
+.modal-bg.open .modal {
+  transform: none;
+}
+
+.modal-picker {
+  max-height: 86dvh;
+  max-height: calc(var(--vvh, 100dvh) - 28px);
+}
+
+.textarea {
+  resize: none;
+}
+
+/* Бейдж «До / После» в Lightbox */
+.lb-top-left {
+  position: fixed;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  left: 16px;
+  z-index: 130;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb-top-left .lb-counter {
+  position: static;
+}
+
+.lb-role-badge {
+  padding: 6px 11px;
+  border-radius: 18px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.lb-role-badge.is-result {
+  background: rgba(21, 128, 61, 0.88);
+}
+
+.lb-role-badge.is-before {
+  background: rgba(148, 163, 184, 0.28);
+}
+
+.lightbox-close {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+}
+
+.lightbox-controls {
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}

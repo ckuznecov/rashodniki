@@ -337,7 +337,7 @@ function setSyncing(isSyncing) {
 }
 
 function syncBodyModalLock() {
-  const hasOpen = Boolean(document.querySelector('.modal-bg.open'));
+  const hasOpen = Boolean(document.querySelector('.modal-bg.open, .lightbox.open'));
   document.documentElement.classList.toggle('modal-open', hasOpen);
   document.body.classList.toggle('modal-open', hasOpen);
 }
@@ -731,6 +731,41 @@ function loadCache() {
   }
 }
 
+function cleanupLocalThumbUrls() {
+  const keys = Object.keys(localThumbUrls);
+  if (!keys.length) return;
+  const keepIds = new Set();
+  outbox.forEach(item => {
+    if (item && item.payload && item.payload.media_id) {
+      keepIds.add(String(item.payload.media_id));
+    }
+  });
+  Object.values(pendingCompletions).forEach(entry => {
+    if (entry && Array.isArray(entry.extraActions)) {
+      entry.extraActions.forEach(ex => {
+        if (ex && ex.payload && ex.payload.media_id) {
+          keepIds.add(String(ex.payload.media_id));
+        }
+      });
+    }
+  });
+  const checkTask = t => {
+    getTaskMedia(t).forEach(m => {
+      if (!m || !m.id) return;
+      const hasRemote = Boolean((m.url && /^https?:\/\//i.test(m.url)) || (m.thumb && /^https?:\/\//i.test(m.thumb)));
+      if (!hasRemote) keepIds.add(String(m.id));
+    });
+  };
+  state.openTasks.forEach(checkTask);
+  state.archive.forEach(checkTask);
+
+  keys.forEach(id => {
+    if (!keepIds.has(String(id))) {
+      delete localThumbUrls[id];
+    }
+  });
+}
+
 function applyServerData(data) {
   if (data.technicians && typeof data.technicians === 'object') {
     state.technicians = data.technicians;
@@ -769,6 +804,7 @@ function applyServerData(data) {
 
   applyAdminPrefsIfNeeded();
   sanitizeSelectedCity();
+  cleanupLocalThumbUrls();
 
   hasRenderedData = true;
   if (state.currentUser && state.currentUser.accessStatus === 'blocked') {
@@ -1452,7 +1488,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.5.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.5.2').catch(() => {});
   });
 }
 

@@ -1,4 +1,4 @@
-// === ГАЛЕРЕЯ LIGHTBOX (ФОТО С ЗУМОМ И СВАЙПОМ) ===
+// === ГАЛЕРЕЯ LIGHTBOX (ФОТО С ЗУМОМ, БЕЙДЖАМИ «ДО/ПОСЛЕ» И СВАЙПОМ ЗАКРЫТИЯ) ===
 
 const lb = {
   items: [],
@@ -11,9 +11,12 @@ const lb = {
   isPinching: false,
   isPanning: false,
   isSwiping: false,
+  isClosingSwipe: false,
+  swipeAxis: '',
   swipeStartX: 0,
   swipeStartY: 0,
   swipeDx: 0,
+  swipeDy: 0,
   moved: false,
   pinchDist: 0,
   pinchScale: 1,
@@ -34,6 +37,7 @@ const lbStage = document.getElementById('lightboxStage');
 const lbImg = document.getElementById('lightboxImg');
 const lbLabel = document.getElementById('lbZoomLabel');
 const lbCounter = document.getElementById('lbCounter');
+const lbRoleBadge = document.getElementById('lbRoleBadge');
 const lbPrevBtn = document.getElementById('lbPrevBtn');
 const lbNextBtn = document.getElementById('lbNextBtn');
 
@@ -50,12 +54,28 @@ function renderLightboxSlide() {
   if (!item) return;
 
   resetLightboxZoom(false);
+  lbOverlay.style.background = '';
 
   const multi = lb.items.length > 1;
   lbCounter.textContent = `${lb.index + 1} / ${lb.items.length}`;
   lbCounter.classList.toggle('hidden', !multi);
   lbPrevBtn.classList.toggle('hidden', !multi || lb.index === 0);
   lbNextBtn.classList.toggle('hidden', !multi || lb.index === lb.items.length - 1);
+
+  if (lbRoleBadge) {
+    const hasResult = lb.items.some(m => m && m.role === 'result');
+    const hasBefore = lb.items.some(m => m && m.role !== 'result');
+    if (item.role === 'result') {
+      lbRoleBadge.textContent = 'После';
+      lbRoleBadge.className = 'lb-role-badge is-result';
+    } else if (hasResult && hasBefore) {
+      lbRoleBadge.textContent = 'До';
+      lbRoleBadge.className = 'lb-role-badge is-before';
+    } else {
+      lbRoleBadge.textContent = '';
+      lbRoleBadge.className = 'lb-role-badge hidden';
+    }
+  }
 
   lbImg.src = getHighResPhotoUrl(localThumbUrls[item.id] || item.url);
 }
@@ -88,6 +108,7 @@ function resetLightboxZoom(animate = false) {
   lb.scale = 1;
   lb.x = 0;
   lb.y = 0;
+  lbOverlay.style.background = '';
   applyLightboxTransform(animate);
 }
 
@@ -117,6 +138,8 @@ lbStage.addEventListener('touchstart', e => {
     lb.isPinching = true;
     lb.isPanning = false;
     lb.isSwiping = false;
+    lb.isClosingSwipe = false;
+    lb.swipeAxis = '';
     lb.moved = true;
     lb.pinchDist = getTouchDist(e.touches[0], e.touches[1]);
     lb.pinchScale = lb.scale;
@@ -136,6 +159,8 @@ lbStage.addEventListener('touchstart', e => {
       e.preventDefault();
       lb.lastTapTime = 0;
       lb.isSwiping = false;
+      lb.isClosingSwipe = false;
+      lb.swipeAxis = '';
       lb.moved = true;
       haptic('light');
       if (lb.scale > 1.05) {
@@ -156,10 +181,13 @@ lbStage.addEventListener('touchstart', e => {
     lb.lastTapX = t.clientX;
     lb.lastTapY = t.clientY;
     lb.isPanning = lb.scale > 1.02;
-    lb.isSwiping = lb.scale <= 1.02 && lb.items.length > 1;
+    lb.isSwiping = lb.scale <= 1.02;
+    lb.isClosingSwipe = false;
+    lb.swipeAxis = '';
     lb.swipeStartX = t.clientX;
     lb.swipeStartY = t.clientY;
     lb.swipeDx = 0;
+    lb.swipeDy = 0;
     lb.moved = false;
     lb.panStartX = t.clientX - lb.x;
     lb.panStartY = t.clientY - lb.y;
@@ -201,11 +229,31 @@ lbStage.addEventListener('touchmove', e => {
     const t = e.touches[0];
     const dx = t.clientX - lb.swipeStartX;
     const dy = t.clientY - lb.swipeStartY;
-    if (Math.abs(dx) > Math.abs(dy)) {
+
+    if (!lb.swipeAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+      if (Math.abs(dx) > Math.abs(dy) && lb.items.length > 1) {
+        lb.swipeAxis = 'x';
+      } else if (dy > 8 && Math.abs(dy) >= Math.abs(dx)) {
+        lb.swipeAxis = 'y';
+        lb.isClosingSwipe = true;
+      }
+    }
+
+    if (lb.swipeAxis === 'x') {
       lb.swipeDx = dx;
       lb.moved = true;
       lbImg.style.transition = 'none';
       lbImg.style.transform = `translate3d(${dx * 0.45}px, 0, 0) scale(1)`;
+    } else if (lb.swipeAxis === 'y') {
+      const clampedDy = Math.max(0, dy);
+      lb.swipeDy = clampedDy;
+      lb.moved = true;
+      const progress = Math.min(1, clampedDy / 260);
+      const shrink = (1 - progress * 0.14).toFixed(3);
+      const alpha = (0.97 * (1 - progress * 0.65)).toFixed(3);
+      lbOverlay.style.background = `rgba(6, 9, 15, ${alpha})`;
+      lbImg.style.transition = 'none';
+      lbImg.style.transform = `translate3d(0, ${clampedDy}px, 0) scale(${shrink})`;
     }
   }
 }, { passive: false });
@@ -214,17 +262,36 @@ lbStage.addEventListener('touchend', e => {
   if (e.touches.length < 2) lb.isPinching = false;
 
   if (lb.isSwiping && e.touches.length === 0) {
-    lb.isSwiping = false;
+    const axis = lb.swipeAxis;
     const dx = lb.swipeDx;
+    const dy = lb.swipeDy;
+    lb.isSwiping = false;
+    lb.isClosingSwipe = false;
+    lb.swipeAxis = '';
     lb.swipeDx = 0;
-    if (dx < -55 && lb.index < lb.items.length - 1) {
-      stepLightboxSlide(1);
+    lb.swipeDy = 0;
+
+    if (axis === 'y') {
+      if (dy > 90) {
+        haptic('light');
+        closeLightbox();
+      } else {
+        resetLightboxZoom(true);
+      }
       return;
     }
-    if (dx > 55 && lb.index > 0) {
-      stepLightboxSlide(-1);
-      return;
+
+    if (axis === 'x') {
+      if (dx < -55 && lb.index < lb.items.length - 1) {
+        stepLightboxSlide(1);
+        return;
+      }
+      if (dx > 55 && lb.index > 0) {
+        stepLightboxSlide(-1);
+        return;
+      }
     }
+
     resetLightboxZoom(true);
     return;
   }
@@ -269,11 +336,14 @@ function openMediaLightbox(taskId, startIndex = 0) {
   lb.items = media;
   lb.index = Math.max(0, Math.min(startIndex, media.length - 1));
   lbOverlay.classList.add('open');
+  if (typeof syncBodyModalLock === 'function') syncBodyModalLock();
   renderLightboxSlide();
 }
 
 function closeLightbox() {
   lbOverlay.classList.remove('open');
+  lbOverlay.style.background = '';
   resetLightboxZoom(false);
   lb.items = [];
+  if (typeof syncBodyModalLock === 'function') syncBodyModalLock();
 }
