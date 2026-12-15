@@ -375,16 +375,21 @@ function closeSheetModal(modalId, fromSwipe = false) {
   }
 }
 
-function confirmDialog(msg, onConfirm) {
+function confirmDialog(msg, onConfirm, options = {}) {
   if (tg && typeof tg.showConfirm === 'function') {
     tg.showConfirm(msg, ok => { if (ok) onConfirm(); });
     return;
   }
   const modal = document.getElementById('confirmModal');
   const textEl = document.getElementById('confirmMessage');
+  const okBtn = document.getElementById('confirmOkBtn');
   if (modal && textEl) {
     pendingConfirmCallback = onConfirm;
     textEl.textContent = msg;
+    if (okBtn) {
+      okBtn.textContent = (options && options.okText) ? options.okText : 'Подтвердить';
+      okBtn.classList.toggle('is-danger', Boolean(options && options.danger));
+    }
     openSheetModal('confirmModal');
   } else if (confirm(msg)) {
     onConfirm();
@@ -1138,14 +1143,14 @@ function retryOutbox() {
 }
 
 function discardOutbox() {
-  const msg = 'Отменить неотправленные изменения и загрузить актуальные данные с сервера?';
+  const msg = 'Удалить неотправленные изменения? Они не сохранятся на сервере.';
   confirmDialog(msg, async () => {
     haptic('medium');
     outbox = [];
     await saveOutbox();
     renderOutboxBanner();
     loadData(true);
-  });
+  }, { okText: 'Удалить', danger: true });
 }
 
 window.addEventListener('online', () => {
@@ -1318,7 +1323,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.3.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.3.1').catch(() => {});
   });
 }
 
@@ -1379,8 +1384,8 @@ async function ensurePushChannels(Push) {
   try {
     await Push.createChannel({
       id: 'recon_urgent',
-      name: 'Срочные замены',
-      description: 'Мгновенные уведомления о срочных заявках',
+      name: 'Срочные проблемы',
+      description: 'Мгновенные уведомления о срочных проблемах и задачах',
       importance: 5,
       visibility: 1,
       sound: 'default',
@@ -1389,7 +1394,7 @@ async function ensurePushChannels(Push) {
     await Push.createChannel({
       id: 'recon_general',
       name: 'Утренние сводки',
-      description: 'Ежедневная сводка по заменам в 09:00',
+      description: 'Ежедневная сводка в 09:00',
       importance: 4,
       visibility: 1,
       sound: 'default',

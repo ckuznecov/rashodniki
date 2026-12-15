@@ -5807,3 +5807,12 @@ body.is-route-dragging {
   transform: scale(0.985);
   opacity: 0.85;
 }
+/* === ЕДИНЫЙ СЛОВАРЬ И ЧИСТКА ДУБЛЕЙ (v1.3.1) === */
+.btn.is-danger {
+  background: var(--danger-solid);
+  color: #ffffff;
+}
+
+#taskModal .photo-picker-btn {
+  margin-bottom: 12px;
+}

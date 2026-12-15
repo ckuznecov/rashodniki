@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.3.0" />
+  <link rel="stylesheet" href="style.css?v=1.3.1" />
 </head>
 <body>
 
@@ -144,7 +144,7 @@
             <line x1="12" y1="5" x2="12" y2="19"/>
             <line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          <span>Магазин</span>
+          <span>Добавить</span>
         </button>
       </div>
     </div>
@@ -180,23 +180,22 @@
       </button>
     </div>
 
-    <!-- Режим интерфейса и выбор города -->
+    <!-- Режим интерфейса -->
     <div class="sheet-section">
-      <div class="sheet-section-label">Режим и город</div>
+      <div class="sheet-section-label">Режим интерфейса</div>
       <div class="admin-context-card">
         <div class="admin-role-segmented">
           <button type="button" class="admin-role-btn active" id="adminModeBtn" onclick="setAdminViewMode('admin')">Админ</button>
           <button type="button" class="admin-role-btn" id="techModeBtn" onclick="setAdminViewMode('technician')">СПВ</button>
         </div>
         <div class="admin-role-hint" id="adminRoleHint">Полный обзор всех городов и распределения команды</div>
-        <div class="admin-city-pills" id="adminCityPills"></div>
       </div>
     </div>
 
-    <!-- Массовые задачи по точкам -->
+    <!-- Массовые задачи по магазинам -->
     <div class="sheet-section">
       <div class="admin-section-row">
-        <div class="sheet-section-label">Задачи по точкам</div>
+        <div class="sheet-section-label">Задачи по магазинам</div>
         <button type="button" class="admin-inline-cta" onclick="openBulkTaskModal()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="12" y1="5" x2="12" y2="19"/>
@@ -315,7 +314,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.3.0</div>
+    <div class="account-version">ReCon · v1.3.1</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -367,7 +366,7 @@
 
     <!-- Переключатель внутри магазина -->
     <div class="inner-segmented">
-      <button class="seg-btn active" id="storeTabOpen" onclick="switchStoreTab('open')">Замены (0)</button>
+      <button class="seg-btn active" id="storeTabOpen" onclick="switchStoreTab('open')">Активные (0)</button>
       <button class="seg-btn" id="storeTabArchive" onclick="switchStoreTab('archive')">История (0)</button>
     </div>
 
@@ -381,7 +380,6 @@
       <div id="detailArchive"></div>
     </div>
 
-    <div class="footer-actions hidden" id="detailFooterActions"></div>
   </div>
 
   <!-- Нижняя панель навигации: Маршрут | Магазины | Профиль -->
@@ -441,7 +439,7 @@
         <line x1="12" y1="5" x2="12" y2="19"/>
         <line x1="5" y1="12" x2="19" y2="12"/>
       </svg>
-      Добавить расходник
+      Сообщить о проблеме
     </button>
   </div>
 
@@ -463,7 +461,7 @@
       <button class="btn" id="saveStoreBtn" onclick="saveStore()">Сохранить</button>
 
       <div class="modal-divider-wrap hidden" id="modalArchiveWrap">
-        <button type="button" class="btn-modal-secondary" onclick="archiveCurrentStore()">В архив магазинов</button>
+        <button type="button" class="btn-modal-secondary" onclick="archiveCurrentStore()">В архив</button>
       </div>
     </div>
   </div>
@@ -472,8 +470,8 @@
   <div class="modal-bg" id="taskModal" onclick="closeModal('taskModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
-      <h3 id="taskModalTitle">Добавить расходник</h3>
-      <input class="input" id="partInput" type="text" placeholder="Какой расходник нужно заменить? *" />
+      <h3 id="taskModalTitle">Новая проблема</h3>
+      <input class="input" id="partInput" type="text" placeholder="Что случилось или что нужно? *" />
       <input class="input" id="noteInput" type="text" placeholder="Комментарий (необязательно)" />
 
       <label class="urgent-toggle">
@@ -492,14 +490,13 @@
       <input type="file" id="taskMediaInput" accept="image/*" multiple class="hidden" onchange="handleTaskMediaChange(event)" />
       <button type="button" class="photo-picker-btn" id="mediaPickerBtn" onclick="document.getElementById('taskMediaInput').click()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span id="mediaPickerText">Прикрепить фото</span>
+        <span id="mediaPickerText">Добавить фото</span>
       </button>
-      <div class="media-hint">Можно выбрать сразу несколько фото</div>
 
-      <button class="btn" id="saveTaskBtn" onclick="saveTask()">Добавить в список замен</button>
+      <button class="btn" id="saveTaskBtn" onclick="saveTask()">Создать проблему</button>
 
       <div class="modal-divider-wrap hidden" id="modalDeleteTaskWrap">
-        <button type="button" class="btn-modal-danger" onclick="deleteCurrentTask()">Удалить заявку</button>
+        <button type="button" class="btn-modal-danger" id="deleteTaskBtn" onclick="deleteCurrentTask()">Удалить проблему</button>
       </div>
     </div>
   </div>
@@ -550,16 +547,11 @@
     </div>
   </div>
 
-  <!-- Шторка админа: массовые задачи -->
+  <!-- Шторка админа: новая массовая задача -->
   <div class="modal-bg" id="bulkTaskModal" onclick="closeModal('bulkTaskModal', event)">
     <div class="modal modal-picker" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
-      <h3>Задачи по точкам</h3>
-
-      <div class="inner-segmented" style="margin-bottom: 12px;">
-        <button type="button" class="seg-btn active" id="bulkTabCreate" onclick="switchBulkTaskTab('create')">Новая задача</button>
-        <button type="button" class="seg-btn" id="bulkTabActive" onclick="switchBulkTaskTab('active')">Активные (0)</button>
-      </div>
+      <h3>Новая задача</h3>
 
       <div id="bulkCreateView" class="bulk-scroll-body">
         <input class="input" id="bulkPartInput" type="text" placeholder="Что нужно сделать? *" />
@@ -584,17 +576,13 @@
         <input type="file" id="bulkPhotoInput" accept="image/*" class="hidden" onchange="handleBulkPhotoChange(event)" />
         <button type="button" class="photo-picker-btn" id="bulkPhotoBtn" onclick="document.getElementById('bulkPhotoInput').click()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <span id="bulkPhotoBtnText">Прикрепить фото (необязательно)</span>
+          <span id="bulkPhotoBtnText">Добавить фото (необязательно)</span>
         </button>
 
-        <div class="sheet-section-label" style="margin-top: 10px;">На какие точки поставить</div>
+        <div class="sheet-section-label" style="margin-top: 10px;">Какие магазины</div>
         <div class="bulk-scope-pills" id="bulkScopePills"></div>
 
         <div class="bulk-stores-checklist hidden" id="bulkStoresChecklist"></div>
-      </div>
-
-      <div id="bulkActiveView" class="route-picker-list hidden">
-        <div id="bulkActiveList"></div>
       </div>
 
       <div class="picker-footer" id="bulkCreateFooter">
@@ -636,7 +624,7 @@
     <button type="button" class="lb-nav-btn next hidden" id="lbNextBtn" onclick="stepLightboxSlide(1)" aria-label="Вперёд">›</button>
 
     <div class="lightbox-stage" id="lightboxStage">
-      <img id="lightboxImg" src="" referrerpolicy="no-referrer" alt="Фото расходника" />
+      <img id="lightboxImg" src="" referrerpolicy="no-referrer" alt="Фото" />
     </div>
 
     <div class="lightbox-controls" id="lbZoomControls" onclick="event.stopPropagation()" ontouchstart="event.stopPropagation()">
@@ -648,8 +636,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.3.0"></script>
-  <script src="lightbox.js?v=1.3.0"></script>
-  <script src="app.js?v=1.3.0"></script>
+  <script src="sync.js?v=1.3.1"></script>
+  <script src="lightbox.js?v=1.3.1"></script>
+  <script src="app.js?v=1.3.1"></script>
 </body>
 </html>

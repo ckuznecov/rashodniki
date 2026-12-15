@@ -434,51 +434,6 @@ function renderAdminView() {
       : 'Полный обзор всех городов и распределения команды';
   }
 
-  const pillsEl = document.getElementById('adminCityPills');
-  if (pillsEl) {
-    const cities = getAllAdminCities();
-    const activeCity = emulTech ? getEffectiveTechCity() : state.selectedCity;
-    const pills = [];
-
-    if (!emulTech) {
-      pills.push(`
-        <button type="button" class="admin-city-chip ${activeCity === 'all' ? 'active' : ''}" onclick="selectAdminCity('all')">
-          Все <span class="admin-city-chip-count">${state.stores.length}</span>
-        </button>
-      `);
-    }
-
-    cities.forEach(city => {
-      const cityStores = state.stores.filter(s => s.city === city);
-      let hasNeed = false;
-      let hasUrgent = false;
-      cityStores.forEach(s => {
-        const ts = tasksByStore[s.id] || [];
-        if (ts.length) hasNeed = true;
-        if (ts.some(t => t.urgent)) hasUrgent = true;
-      });
-      const dotHtml = hasUrgent
-        ? '<span class="city-pill-dot is-urgent"></span>'
-        : (hasNeed ? '<span class="city-pill-dot"></span>' : '');
-      pills.push(`
-        <button type="button" class="admin-city-chip ${activeCity === city ? 'active' : ''}" onclick="selectAdminCity('${esc(city)}')">
-          ${dotHtml}${esc(shortCityLabel(city))} <span class="admin-city-chip-count">${cityStores.length}</span>
-        </button>
-      `);
-    });
-
-    const unassignedCount = state.stores.filter(s => !s.city).length;
-    if (!emulTech && unassignedCount > 0) {
-      pills.push(`
-        <button type="button" class="admin-city-chip ${activeCity === '__none__' ? 'active' : ''}" onclick="selectAdminCity('__none__')">
-          <span class="city-pill-dot"></span>Без города <span class="admin-city-chip-count">${unassignedCount}</span>
-        </button>
-      `);
-    }
-
-    pillsEl.innerHTML = pills.join('');
-  }
-
   // 3. Активные массовые задачи с прогресс-баром
   const bulkListEl = document.getElementById('adminBulkTasksList');
   if (bulkListEl) {
@@ -488,7 +443,7 @@ function renderAdminView() {
         <button type="button" class="admin-bulk-empty-btn" onclick="openBulkTaskModal()">
           <span class="admin-bulk-empty-icon" aria-hidden="true">${PLUS_ICON}</span>
           <span class="admin-bulk-empty-info">
-            <span class="admin-bulk-empty-title">Поставить задачу на точки</span>
+            <span class="admin-bulk-empty-title">Поставить задачу на магазины</span>
             <span class="admin-bulk-empty-sub">На все города, один город или выборочно</span>
           </span>
         </button>
@@ -633,7 +588,7 @@ function toggleUserBlocked(targetId, shouldBlock) {
   if (!user || user.isAdmin) return;
 
   const msg = shouldBlock
-    ? `Заблокировать «${user.name}»? Доступ к ReCon, боту и уведомлениям сразу закроется, а его точки на сегодня освободятся.`
+    ? `Заблокировать «${user.name}»? Доступ к ReCon, боту и уведомлениям сразу закроется, а его маршрут на сегодня освободится.`
     : `Разблокировать «${user.name}» и вернуть доступ к ReCon?`;
 
   confirmDialog(msg, () => {
@@ -662,21 +617,27 @@ function toggleUserBlocked(targetId, shouldBlock) {
       target_user_id: String(targetId),
       blocked: Boolean(shouldBlock)
     }, `${shouldBlock ? 'Блокировка' : 'Разблокировка'}: ${user.name}`);
-  });
+  }, { okText: shouldBlock ? 'Заблокировать' : 'Разблокировать', danger: Boolean(shouldBlock) });
 }
 
 // === МАССОВЫЕ ЗАДАЧИ ОТ АДМИНА ===
 
-let bulkTaskTab = 'create';
 let bulkTaskScope = 'all'; // 'all' | 'city:<name>' | 'custom'
 let bulkSelectedStoreIds = new Set();
 let bulkPhotoBase64 = '';
+
+function pluralStores(n) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${n} магазин`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} магазина`;
+  return `${n} магазинов`;
+}
 
 function openBulkTaskModal() {
   if (!isRealAdmin()) return;
   haptic('light');
 
-  bulkTaskTab = 'create';
   bulkTaskScope = (state.selectedCity && state.selectedCity !== 'all' && state.selectedCity !== '__none__')
     ? ('city:' + state.selectedCity)
     : 'all';
@@ -694,12 +655,6 @@ function openBulkTaskModal() {
   renderBulkPhotoUI();
   renderBulkTaskModalContent();
   openSheetModal('bulkTaskModal');
-}
-
-function switchBulkTaskTab(tab) {
-  haptic('light');
-  bulkTaskTab = tab === 'active' ? 'active' : 'create';
-  renderBulkTaskModalContent();
 }
 
 function selectBulkScope(scope) {
@@ -727,7 +682,7 @@ function renderBulkPhotoUI() {
   } else {
     img.src = '';
     prev.classList.add('hidden');
-    txt.textContent = 'Прикрепить фото (необязательно)';
+    txt.textContent = 'Добавить фото (необязательно)';
   }
 }
 
@@ -787,49 +742,6 @@ function getActiveBulkBatches() {
 }
 
 function renderBulkTaskModalContent() {
-  const batches = getActiveBulkBatches();
-  const tabCreate = document.getElementById('bulkTabCreate');
-  const tabActive = document.getElementById('bulkTabActive');
-  const createView = document.getElementById('bulkCreateView');
-  const activeView = document.getElementById('bulkActiveView');
-  const footer = document.getElementById('bulkCreateFooter');
-
-  if (tabActive) tabActive.textContent = `Активные (${batches.length})`;
-  if (tabCreate) tabCreate.classList.toggle('active', bulkTaskTab === 'create');
-  if (tabActive) tabActive.classList.toggle('active', bulkTaskTab === 'active');
-  if (createView) createView.classList.toggle('hidden', bulkTaskTab !== 'create');
-  if (activeView) activeView.classList.toggle('hidden', bulkTaskTab !== 'active');
-  if (footer) footer.classList.toggle('hidden', bulkTaskTab !== 'create');
-
-  if (bulkTaskTab === 'active') {
-    const box = document.getElementById('bulkActiveList');
-    if (!box) return;
-    if (!batches.length) {
-      box.innerHTML = '<div class="picker-empty">Активных массовых задач сейчас нет</div>';
-      return;
-    }
-    box.innerHTML = batches.map(b => {
-      const total = b.openCount + b.doneCount;
-      return `
-        <div class="bulk-batch-card">
-          <div class="bulk-batch-top">
-            <div class="store-info">
-              ${b.urgent ? '<span class="status-pill is-urgent" style="margin-bottom:4px;">Срочно</span>' : ''}
-              <div class="bulk-batch-title">${esc(b.part)}</div>
-              ${b.note ? `<div class="bulk-batch-note">${esc(b.note)}</div>` : ''}
-            </div>
-            <button type="button" class="btn-sm btn-danger" onclick="deleteBulkTaskBatch('${esc(b.batch_id)}')">Удалить</button>
-          </div>
-          <div class="bulk-batch-meta">
-            <span>${esc(b.created_at)}</span>
-            <span class="bulk-batch-progress">Выполнено ${b.doneCount} из ${total}</span>
-          </div>
-        </div>
-      `;
-    }).join('');
-    return;
-  }
-
   // Scope pills
   const pillsEl = document.getElementById('bulkScopePills');
   if (pillsEl) {
@@ -877,7 +789,7 @@ function renderBulkTaskModalContent() {
   const submitBtn = document.getElementById('bulkSubmitBtn');
   if (submitBtn) {
     const count = getBulkTargetStores().length;
-    submitBtn.textContent = count > 0 ? `Поставить задачу (${count})` : 'Выбери точки';
+    submitBtn.textContent = count > 0 ? `Поставить задачу (${count})` : 'Выбери магазины';
     submitBtn.disabled = count === 0;
   }
 }
@@ -926,7 +838,7 @@ function submitBulkTask() {
 
   saveCache();
   renderAll();
-  showToast(`Задача поставлена на ${targets.length} точек`);
+  showToast(`Задача поставлена на ${pluralStores(targets.length)}`);
 
   queueAction({
     action: 'addBulkTask',
@@ -943,14 +855,14 @@ function submitBulkTask() {
 
 function deleteBulkTaskBatch(batchId) {
   if (!isRealAdmin() || !batchId) return;
-  confirmDialog('Удалить эту задачу со всех оставшихся точек?', () => {
+  confirmDialog('Удалить эту задачу со всех оставшихся магазинов?', () => {
     haptic('heavy');
     state.openTasks = state.openTasks.filter(t => String(t.batch_id || '') !== String(batchId));
     saveCache();
     renderAll();
-    showToast('Массовая задача удалена');
+    showToast('Задача удалена');
     queueAction({ action: 'deleteBulkTask', batch_id: batchId }, 'Удаление задачи');
-  });
+  }, { okText: 'Удалить', danger: true });
 }
 
 function getUserInitials(name) {
@@ -995,7 +907,7 @@ function renderPushStatusInModal() {
 
   if (pushPermissionState === 'granted' && currentPushToken) {
     if (lastSyncedPushKey) {
-      textEl.textContent = 'Срочные замены и сводки в 09:00';
+      textEl.textContent = 'Срочные проблемы и сводки в 09:00';
       if (iconEl) iconEl.classList.add('is-ok');
       if (badgeEl) badgeEl.classList.remove('hidden');
     } else {
@@ -1017,7 +929,7 @@ function renderPushStatusInModal() {
     btn.classList.remove('hidden');
     btn.textContent = 'Повторить';
   } else {
-    textEl.textContent = 'Срочные замены и сводки в 09:00';
+    textEl.textContent = 'Срочные проблемы и сводки в 09:00';
     if (iconEl) iconEl.classList.add('is-accent');
     btn.classList.remove('hidden');
     btn.textContent = 'Включить';
@@ -1050,7 +962,7 @@ function renderTgNotifyInModal() {
   input.checked = Boolean(me.tgNotify);
   input.disabled = tgNotifySaving;
   sub.textContent = me.tgNotify
-    ? 'Срочные заявки и сводки в 09:00'
+    ? 'Срочные проблемы и сводки в 09:00'
     : 'Только push-уведомления в приложении';
 
   syncNotifySectionVisibility();
@@ -1315,7 +1227,7 @@ function logoutAccount() {
     };
     hasRenderedData = false;
     showAuthScreen();
-  });
+  }, { okText: 'Выйти', danger: true });
 }
 
 // === СИСТЕМНАЯ КНОПКА «НАЗАД» (ANDROID / CAPACITOR / TELEGRAM) ===
@@ -1633,7 +1545,7 @@ function renderAccessBlockedEmpty(container) {
     container.innerHTML = renderEmpty(
       'pin',
       'Город не назначен',
-      'Попроси администратора указать твой город в таблице, затем потяни экран вниз для обновления'
+      'Попроси руководителя назначить тебе город, затем обнови экран'
     );
     return true;
   }
@@ -2013,7 +1925,7 @@ function completeStoreVisit(storeId, e) {
   saveCache();
   renderAll();
   showToast(remainingOpen > 0
-    ? 'Визит завершён · открытые заявки сохранены'
+    ? 'Визит завершён · открытые дела сохранены'
     : 'Визит завершён');
 
   queueAction({
@@ -2039,7 +1951,7 @@ function reopenStoreVisit(storeId, e) {
 
   saveCache();
   renderAll();
-  showToast('Точка возвращена в маршрут');
+  showToast('Магазин возвращён в маршрут');
 
   queueAction({
     action: 'reopenVisit',
@@ -2076,11 +1988,12 @@ function toggleStoreRoute(storeId, e, fromPicker = false) {
 
   haptic('light');
   confirmDialog(
-    `«${store.name}» сегодня в маршруте у ${route.ownerName}. Забрать точку в свой маршрут?`,
+    `«${store.name}» в маршруте у ${route.ownerName}. Перенести в твой маршрут?`,
     () => {
       haptic('medium');
       applyLocalAddToRoute(store, deferSync);
-    }
+    },
+    { okText: 'Перенести' }
   );
 }
 
@@ -2590,7 +2503,7 @@ function renderShiftSummaryHtml(doneStops) {
 
   const subText = latestTime
     ? `Последний визит закрыт в ${latestTime}`
-    : 'Все запланированные точки на сегодня закрыты';
+    : 'Все запланированные магазины на сегодня закрыты';
 
   return `
     <div class="shift-summary-card">
@@ -2605,17 +2518,17 @@ function renderShiftSummaryHtml(doneStops) {
       <div class="shift-summary-stats">
         <div class="shift-stat-box">
           <span class="shift-stat-val">${doneStops.length}</span>
-          <span class="shift-stat-label">Точек пройдено</span>
+          <span class="shift-stat-label">Магазинов</span>
         </div>
         <div class="shift-stat-box">
           <span class="shift-stat-val">${replacedTodayCount}</span>
-          <span class="shift-stat-label">Замен сегодня</span>
+          <span class="shift-stat-label">Закрыто дел</span>
         </div>
       </div>
 
       <button type="button" class="shift-summary-cta" onclick="openRoutePickerModal()">
         ${PLUS_ICON}
-        <span>Добавить ещё точку</span>
+        <span>Добавить магазин</span>
       </button>
     </div>
   `;
@@ -2788,7 +2701,7 @@ function renderRouteView() {
             <span class="route-quick-start-icon">${PLUS_ICON}</span>
             <span class="route-quick-start-text">
               <span class="route-quick-start-title">Собрать свой маршрут</span>
-              <span class="route-quick-start-sub">Выбрать точки на сегодня</span>
+              <span class="route-quick-start-sub">Выбрать магазины на сегодня</span>
             </span>
           </span>
           <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2802,12 +2715,12 @@ function renderRouteView() {
 
     const activeCityLabel = isEmulatingTechnician() ? getEffectiveTechCity() : state.selectedCity;
     const subText = (activeCityLabel && activeCityLabel !== 'all' && activeCityLabel !== '__none__')
-      ? `В городе ${activeCityLabel} на сегодня точки ещё не выбраны`
-      : 'Выбери магазины, куда планируешь поехать сегодня — коллеги сразу увидят их в списке';
+      ? `В городе ${activeCityLabel} магазины на сегодня ещё не выбраны`
+      : 'Отметь магазины для объезда — коллеги увидят их у себя';
     container.innerHTML = `
       <div class="empty-state">
         <div class="empty-icon-circle">${EMPTY_ICONS.route}</div>
-        <div class="empty-title">Твой маршрут на сегодня пуст</div>
+        <div class="empty-title">Маршрут на сегодня не собран</div>
         <div class="empty-sub">${esc(subText)}</div>
         <button type="button" class="empty-action-btn" onclick="openRoutePickerModal()">
           ${PLUS_ICON}
@@ -2818,25 +2731,23 @@ function renderRouteView() {
     return;
   }
 
-  if (activeStops.length === 0 && routeEditMode) {
+  if (activeStops.length <= 1 && routeEditMode) {
     routeEditMode = false;
   }
 
   const headerTitle = doneStops.length > 0
     ? (activeStops.length === 0
-      ? `Смена · ${pluralStops(list.length)}`
+      ? `Смена · ${pluralStores(list.length)}`
       : `Пройдено ${doneStops.length} из ${list.length}`)
-    : `Сегодня · ${pluralStops(list.length)}`;
+    : `Сегодня · ${pluralStores(list.length)}`;
 
   const progressPct = list.length ? Math.round((doneStops.length / list.length) * 100) : 0;
   const progressBarHtml = doneStops.length > 0
     ? `<div class="route-progress-track"><div class="route-progress-fill" style="width:${progressPct}%"></div></div>`
     : '';
 
-  const modeBtnLabel = routeEditMode
-    ? 'Готово'
-    : (activeStops.length > 1 ? 'Порядок' : 'Изменить');
-  const modeBtnHtml = activeStops.length > 0
+  const modeBtnLabel = routeEditMode ? 'Готово' : 'Порядок';
+  const modeBtnHtml = activeStops.length > 1
     ? `<button type="button" class="btn-route-mode ${routeEditMode ? 'is-active' : ''}" onclick="toggleRouteEditMode()">
          ${routeEditMode ? CHECK_ICON : ORDER_ICON}
          <span>${modeBtnLabel}</span>
@@ -2997,7 +2908,7 @@ function renderRoutePickerList() {
 
     const tags = [];
     if (ts.length) {
-      tags.push(`<span class="picker-mini-tag ${hasUrgent ? 'is-urgent' : ''}">${hasUrgent ? 'Срочно · ' : 'Замены: '}${ts.length}</span>`);
+      tags.push(`<span class="picker-mini-tag ${hasUrgent ? 'is-urgent' : ''}">${hasUrgent ? 'Срочно · ' : 'Проблемы: '}${ts.length}</span>`);
     }
     if (route.inRoute && !route.isMine) {
       tags.push(`<span class="picker-mini-tag ${route.isDone ? 'is-done' : 'is-other'}">${route.isDone ? 'Визит' : 'Сегодня'} · ${esc(route.ownerName)}</span>`);
@@ -3023,7 +2934,7 @@ function renderRoutePickerList() {
 
   if (withTasks.length > 0 && withoutTasks.length > 0) {
     listEl.innerHTML = `
-      <div class="picker-section-label">Нужна замена (${withTasks.length})</div>
+      <div class="picker-section-label">Есть проблемы (${withTasks.length})</div>
       ${withTasks.map(renderItem).join('')}
       <div class="picker-section-label">Остальные (${withoutTasks.length})</div>
       ${withoutTasks.map(renderItem).join('')}
@@ -3101,7 +3012,7 @@ function renderStoresFilterBar(totalCount, urgentCount, needCount, staleCount) {
       ${urgentDot}Срочные <span class="store-filter-count">${urgentCount}</span>
     </button>
     <button type="button" class="store-filter-pill ${state.storesFilter === 'need' ? 'active' : ''}" onclick="selectStoresFilter('need')">
-      ${needDot}Замены <span class="store-filter-count">${needCount}</span>
+      ${needDot}Проблемы <span class="store-filter-count">${needCount}</span>
     </button>
     <button type="button" class="store-filter-pill ${state.storesFilter === 'stale' ? 'active' : ''}" onclick="selectStoresFilter('stale')">
       7+ дн. <span class="store-filter-count">${staleCount}</span>
@@ -3136,8 +3047,8 @@ function renderStores() {
       container.innerHTML = renderEmpty('store', 'Пока нет магазинов', 'У всех магазинов уже указан город');
     } else {
       const emptySub = (activeCityLabel && activeCityLabel !== 'all')
-        ? `В городе ${activeCityLabel} пока нет активных точек`
-        : 'Добавь первую точку, чтобы вести замены и маршруты';
+        ? `В городе ${activeCityLabel} пока нет магазинов`
+        : 'Добавь первый магазин, чтобы вести проблемы и маршруты';
       container.innerHTML = `
         <div class="empty-state">
           <div class="empty-icon-circle">${EMPTY_ICONS.store}</div>
@@ -3186,7 +3097,7 @@ function renderStores() {
 
   if (state.storesFilter === 'urgent') {
     if (!urgentStores.length) {
-      container.innerHTML = renderEmpty('check', 'Срочных заявок нет', 'Все срочные вопросы закрыты', true);
+      container.innerHTML = renderEmpty('check', 'Срочных проблем нет', 'Все срочные дела закрыты', true);
       return;
     }
     container.innerHTML = urgentStores.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');
@@ -3195,7 +3106,7 @@ function renderStores() {
 
   if (state.storesFilter === 'need') {
     if (!withTasks.length) {
-      container.innerHTML = renderEmpty('check', 'Замен не требуется', 'Во всех точках открытых заявок нет', true);
+      container.innerHTML = renderEmpty('check', 'Проблем нет', 'Во всех магазинах всё в порядке', true);
       return;
     }
     container.innerHTML = withTasks.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');
@@ -3214,7 +3125,7 @@ function renderStores() {
   if (withTasks.length > 0 && withoutTasks.length > 0) {
     container.innerHTML = `
       <div class="section-label">
-        <span>Нужна замена</span>
+        <span>Есть проблемы</span>
         <span class="section-label-count">${withTasks.length}</span>
       </div>
       ${withTasks.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('')}
@@ -3230,7 +3141,7 @@ function renderStores() {
   if (withTasks.length > 0) {
     container.innerHTML = `
       <div class="section-label">
-        <span>Нужна замена</span>
+        <span>Есть проблемы</span>
         <span class="section-label-count">${withTasks.length}</span>
       </div>
       ${withTasks.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('')}
@@ -3258,7 +3169,7 @@ function renderArchivedStores() {
     box.innerHTML = renderEmpty(
       'archive',
       'Архив магазинов пуст',
-      'Заархивированные точки и их история замен появятся здесь'
+      'Скрытые магазины и их история появятся здесь'
     );
     return;
   }
@@ -3269,7 +3180,7 @@ function renderArchivedStores() {
     const replacedCount = state.archive.filter(t => t.store_id === s.id).length;
     const metaParts = [];
     if (s.archived_at) metaParts.push(`С ${s.archived_at}`);
-    if (replacedCount) metaParts.push(`Замен: ${replacedCount}`);
+    if (replacedCount) metaParts.push(`В истории: ${replacedCount}`);
     const hasAddr = Boolean((s.address || '').trim());
     const isMissingCity = canSwitchCities() && !s.city;
     const chipHtml = isMissingCity
@@ -3369,7 +3280,7 @@ function openStoreActionsModal() {
           <div class="settings-row-icon is-ok" aria-hidden="true">${RESTORE_ICON}</div>
           <div class="settings-row-info">
             <div class="settings-row-title">Восстановить магазин</div>
-            <div class="settings-row-sub">Вернуть точку в активный список</div>
+            <div class="settings-row-sub">Вернуть магазин в активный список</div>
           </div>
         </button>
       `);
@@ -3378,8 +3289,8 @@ function openStoreActionsModal() {
         <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionDelete()">
           <div class="settings-row-icon is-danger" aria-hidden="true">${TRASH_ICON}</div>
           <div class="settings-row-info">
-            <div class="settings-row-title is-danger">Удалить навсегда</div>
-            <div class="settings-row-sub">Удалить точку и открытые заявки</div>
+            <div class="settings-row-title is-danger">Удалить магазин</div>
+            <div class="settings-row-sub">Удалить вместе с открытыми делами</div>
           </div>
         </button>
       `);
@@ -3389,8 +3300,8 @@ function openStoreActionsModal() {
         <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionArchive()">
           <div class="settings-row-icon" aria-hidden="true">${ARCHIVE_BOX_ICON}</div>
           <div class="settings-row-info">
-            <div class="settings-row-title">Перенести в архив</div>
-            <div class="settings-row-sub">Скрыть точку, сохранив историю замен</div>
+            <div class="settings-row-title">В архив</div>
+            <div class="settings-row-sub">Скрыть магазин, сохранив историю</div>
           </div>
         </button>
       `);
@@ -3626,7 +3537,7 @@ function renderStoreDetail() {
     }
   }
 
-  document.getElementById('storeTabOpen').textContent = `Замены (${openTasks.length})`;
+  document.getElementById('storeTabOpen').textContent = `Активные (${openTasks.length})`;
   document.getElementById('storeTabArchive').textContent = `История (${storeArchive.length})`;
   document.getElementById('storeTabOpen').classList.toggle('active', state.storeTab === 'open');
   document.getElementById('storeTabArchive').classList.toggle('active', state.storeTab === 'archive');
@@ -3649,8 +3560,8 @@ function renderStoreDetail() {
           <div class="visit-finish-prompt-head">
             <div class="visit-finish-prompt-icon">${CHECK_ICON}</div>
             <div class="visit-finish-prompt-info">
-              <div class="visit-finish-prompt-title">Все замены выполнены</div>
-              <div class="visit-finish-prompt-sub">Если чистка тоже закончена — можно сразу закрыть точку в маршруте</div>
+              <div class="visit-finish-prompt-title">Все дела закрыты</div>
+              <div class="visit-finish-prompt-sub">Если осмотр закончен — можно завершить визит</div>
             </div>
             <button type="button" class="visit-finish-dismiss" onclick="dismissVisitFinishPrompt()" title="Скрыть" aria-label="Скрыть">×</button>
           </div>
@@ -3663,8 +3574,8 @@ function renderStoreDetail() {
     } else {
       tasksBox.innerHTML = renderEmpty(
         'check',
-        'Замен не требуется',
-        archived ? '' : 'Нажми «Добавить расходник» внизу, если нужно создать заявку',
+        'Проблем нет',
+        archived ? '' : 'Если что-то сломалось или нужен расходник — нажми кнопку внизу',
         true
       );
     }
@@ -3681,7 +3592,7 @@ function renderStoreDetail() {
       const headerActionsHtml = !archived
         ? `<div class="task-header-actions">
              <button type="button" class="icon-btn" onclick="triggerExistingTaskMedia('${t.id}')" title="Добавить фото" aria-label="Добавить фото">${CAM_ICON}</button>
-             <button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="Редактировать заявку" aria-label="Редактировать заявку">${EDIT_ICON}</button>
+             <button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}" aria-label="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}">${EDIT_ICON}</button>
            </div>`
         : '';
 
@@ -3708,7 +3619,7 @@ function renderStoreDetail() {
 
       const actionsHtml = !archived
         ? `<div class="task-actions">
-             <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">${t.kind === 'admin' ? '✓ Выполнено' : '✓ Заменено'}</button>
+             <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</button>
            </div>`
         : '';
 
@@ -3736,7 +3647,7 @@ function renderStoreDetail() {
 
   const archiveBox = document.getElementById('detailArchive');
   if (!storeArchive.length) {
-    archiveBox.innerHTML = renderEmpty('archive', 'История замен пуста', 'Выполненные замены по этому магазину появятся здесь');
+    archiveBox.innerHTML = renderEmpty('archive', 'История пуста', 'Решённые проблемы и выполненные задачи появятся здесь');
   } else {
     archiveBox.innerHTML = storeArchive.map(t => {
       const media = getTaskMedia(t);
@@ -3760,7 +3671,7 @@ function renderStoreDetail() {
         <div class="card archive-row">
           ${thumbHtml}
           <div class="store-info">
-            <span class="status-pill is-done">Заменено</span>
+            <span class="status-pill is-done">${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</span>
             <div class="task-card-title" style="font-size: 15px;">${esc(t.part)}</div>
             ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
             <div class="task-card-date">${esc(metaParts.filter(Boolean).join(' · '))}</div>
@@ -3771,17 +3682,7 @@ function renderStoreDetail() {
     }).join('');
   }
 
-  const footer = document.getElementById('detailFooterActions');
-  if (archived) {
-    footer.classList.remove('hidden');
-    footer.innerHTML = `
-      <button type="button" class="btn-sm btn-ghost" onclick="restoreStore('${store.id}')">Восстановить магазин</button>
-      <button type="button" class="btn-sm btn-danger" onclick="deleteStorePermanently('${store.id}')">Удалить навсегда</button>
-    `;
-  } else {
-    footer.classList.add('hidden');
-    footer.innerHTML = '';
-  }
+
 }
 
 // === МОДАЛКИ МАГАЗИНА ===
@@ -3922,7 +3823,7 @@ function saveStore() {
 function archiveCurrentStore() {
   const store = findAnyStore(state.selectedStoreId);
   if (!store) return;
-  const msg = `Перенести «${store.name}» в архив магазинов? Его история замен сохранится.`;
+  const msg = `Перенести «${store.name}» в архив? Его история сохранится.`;
 
   confirmDialog(msg, () => {
     haptic('medium');
@@ -3944,7 +3845,7 @@ function archiveCurrentStore() {
     closeStoreDetail();
     showToast('Магазин перенесён в архив');
     queueAction({ action: 'archiveStore', store_id: id }, `В архив: ${store.name}`);
-  });
+  }, { okText: 'В архив' });
 }
 
 function restoreStore(storeId, e) {
@@ -3964,7 +3865,7 @@ function restoreStore(storeId, e) {
 
 function deleteStorePermanently(storeId) {
   const store = findAnyStore(storeId);
-  const msg = 'Удалить этот магазин навсегда?';
+  const msg = `Удалить «${store ? store.name : 'магазин'}» навсегда?`;
   confirmDialog(msg, () => {
     haptic('heavy');
     closeStoreDetail();
@@ -3974,7 +3875,7 @@ function deleteStorePermanently(storeId) {
     renderAll();
     showToast('Магазин удалён');
     queueAction({ action: 'deleteStore', store_id: storeId }, `Удаление: ${store ? store.name : 'магазин'}`);
-  });
+  }, { okText: 'Удалить', danger: true });
 }
 
 // === МОДАЛКА ЗАЯВКИ (ДОБАВИТЬ / РЕДАКТИРОВАТЬ) ===
@@ -3986,7 +3887,7 @@ function renderModalMediaGrid() {
   if (!modalMediaItems.length) {
     grid.classList.add('hidden');
     grid.innerHTML = '';
-    pickerText.textContent = 'Прикрепить фото';
+    pickerText.textContent = 'Добавить фото';
     return;
   }
 
@@ -4015,8 +3916,9 @@ function openAddTaskModal() {
   editingTaskId = null;
   modalMediaItems = [];
 
-  document.getElementById('taskModalTitle').textContent = 'Добавить расходник';
-  document.getElementById('saveTaskBtn').textContent = 'Добавить в список замен';
+  document.getElementById('taskModalTitle').textContent = 'Новая проблема';
+  document.getElementById('saveTaskBtn').textContent = 'Создать проблему';
+  document.getElementById('partInput').placeholder = 'Что случилось или что нужно? *';
   document.getElementById('partInput').value = '';
   document.getElementById('noteInput').value = '';
   document.getElementById('urgentInput').checked = false;
@@ -4033,16 +3935,20 @@ function openEditTaskModal(taskId) {
   if (!task) return;
   haptic('light');
 
+  const isTask = task.kind === 'admin';
   taskModalMode = 'edit';
   editingTaskId = taskId;
   modalMediaItems = getTaskMedia(task).map(m => ({ ...m, isNew: false }));
 
-  document.getElementById('taskModalTitle').textContent = 'Редактировать заявку';
-  document.getElementById('saveTaskBtn').textContent = 'Сохранить изменения';
+  document.getElementById('taskModalTitle').textContent = isTask ? 'Изменить задачу' : 'Изменить проблему';
+  document.getElementById('saveTaskBtn').textContent = 'Сохранить';
+  document.getElementById('partInput').placeholder = isTask ? 'Что нужно сделать? *' : 'Что случилось или что нужно? *';
   document.getElementById('partInput').value = task.part || '';
   document.getElementById('noteInput').value = task.note || '';
   document.getElementById('urgentInput').checked = Boolean(task.urgent);
   document.getElementById('taskMediaInput').value = '';
+  const delBtn = document.getElementById('deleteTaskBtn');
+  if (delBtn) delBtn.textContent = isTask ? 'Удалить задачу' : 'Удалить проблему';
   document.getElementById('modalDeleteTaskWrap').classList.remove('hidden');
   renderModalMediaGrid();
 
@@ -4066,7 +3972,7 @@ async function handleTaskMediaChange(e) {
 
 function saveTask() {
   const part = document.getElementById('partInput').value.trim();
-  if (!part) { showToast('Напиши название расходника'); return; }
+  if (!part) { showToast('Опиши проблему'); return; }
 
   const note = document.getElementById('noteInput').value.trim();
   const urgent = document.getElementById('urgentInput').checked;
@@ -4110,7 +4016,7 @@ function saveTask() {
       user_name: me.name
     }, `Правка: ${part}`);
 
-    showToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Заявка обновлена');
+    showToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Изменения сохранены');
   } else {
     const storeId = state.selectedStoreId;
     targetTaskId = makeId('tk');
@@ -4152,9 +4058,9 @@ function saveTask() {
       urgent,
       user_id: me.id,
       user_name: me.name
-    }, `Замена: ${part}`);
+    }, `Проблема: ${part}`);
 
-    showToast(newMedia.length ? `Заявка создана, загружаю фото (${newMedia.length})...` : 'Добавлено в список');
+    showToast(newMedia.length ? `Создано, загружаю фото (${newMedia.length})...` : 'Проблема добавлена');
   }
 
   newMedia.forEach((m, idx) => {
@@ -4176,7 +4082,10 @@ function deleteCurrentTask() {
   if (!editingTaskId) return;
   const taskId = editingTaskId;
   const task = state.openTasks.find(t => t.id === taskId);
-  const msg = 'Удалить эту заявку? Она не попадёт в архив.';
+  const isTask = Boolean(task && task.kind === 'admin');
+  const msg = isTask
+    ? 'Удалить задачу без сохранения в историю?'
+    : 'Удалить проблему без сохранения в историю?';
 
   confirmDialog(msg, () => {
     haptic('heavy');
@@ -4186,9 +4095,9 @@ function deleteCurrentTask() {
     state.openTasks = state.openTasks.filter(t => t.id !== taskId);
     saveCache();
     renderAll();
-    showToast('Заявка удалена');
-    queueAction({ action: 'deleteTask', task_id: taskId }, `Удаление: ${task ? task.part : 'заявка'}`);
-  });
+    showToast(isTask ? 'Задача удалена' : 'Проблема удалена');
+    queueAction({ action: 'deleteTask', task_id: taskId }, `Удаление: ${task ? task.part : (isTask ? 'задача' : 'проблема')}`);
+  }, { okText: 'Удалить', danger: true });
 }
 
 function triggerExistingTaskMedia(taskId) {
@@ -4234,7 +4143,7 @@ async function handleExistingTaskMediaChange(e) {
       media_type: 'image',
       mime_type: m.mime_type,
       file_base64: m.file_base64
-    }, `Фото ${idx + 1}: ${task ? task.part : 'расходник'}`);
+    }, `Фото ${idx + 1}: ${task ? task.part : 'проблема'}`);
   });
 }
 
@@ -4265,7 +4174,7 @@ function undoCompleteTask(taskId) {
 
   saveCache();
   renderAll();
-  showToast('Замена отменена');
+  showToast('Отменено');
 }
 
 function completeTask(taskId, btnEl) {
@@ -4277,11 +4186,12 @@ function completeTask(taskId, btnEl) {
   });
 
   const me = getCurrentUser();
+  const isLeaderTask = state.openTasks[idx]?.kind === 'admin';
   haptic('medium');
 
   if (btnEl) {
     btnEl.classList.add('is-done');
-    btnEl.textContent = '✓ Заменено';
+    btnEl.textContent = isLeaderTask ? '✓ Выполнено' : '✓ Решено';
     btnEl.disabled = true;
   }
 
@@ -4349,7 +4259,7 @@ function completeTask(taskId, btnEl) {
       label
     };
 
-    showToast('Замена выполнена', {
+    showToast(originalTask.kind === 'admin' ? 'Задача выполнена' : 'Проблема решена', {
       duration: 4000,
       actionText: 'Отменить',
       onAction: () => undoCompleteTask(taskId)
