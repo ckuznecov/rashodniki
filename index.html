@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.3.2" />
+  <link rel="stylesheet" href="style.css?v=1.4.0" />
 </head>
 <body>
 
@@ -93,7 +93,15 @@
         <span class="archive-topbar-title">Архив магазинов</span>
         <span class="topbar-count hidden" id="archiveTopbarCount">0</span>
       </div>
-      <span class="detail-topbar-city hidden" id="archiveTopbarCity"></span>
+      <div class="archive-topbar-right">
+        <span class="detail-topbar-city hidden" id="archiveTopbarCity"></span>
+        <button type="button" class="stores-hdr-btn is-icon-only hidden" id="archiveSearchBtn" onclick="openArchiveSearch()" title="Поиск в архиве" aria-label="Поиск в архиве">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
+      </div>
     </div>
     <div class="city-filter-bar hidden" id="archiveCityFilterBar"></div>
   </div>
@@ -128,24 +136,52 @@
   <!-- Список магазинов -->
   <div class="container has-bottom-nav" id="viewStores">
     <div class="stores-header-bar hidden" id="storesHeaderBar">
-      <div class="stores-header-title">Магазины</div>
-      <div class="stores-header-actions">
-        <button type="button" class="stores-hdr-btn" id="storesArchiveBtn" onclick="openArchiveView()" title="Архив магазинов" aria-label="Архив магазинов">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="21 8 21 21 3 21 3 8"/>
-            <rect x="1" y="3" width="22" height="5" rx="1"/>
-            <line x1="10" y1="12" x2="14" y2="12"/>
+      <div class="stores-header-normal" id="storesHeaderNormal">
+        <div class="stores-header-title">Магазины</div>
+        <div class="stores-header-actions">
+          <button type="button" class="stores-hdr-btn is-icon-only hidden" id="storesSearchBtn" onclick="openStoresSearch()" title="Поиск" aria-label="Поиск магазинов">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+          <button type="button" class="stores-hdr-btn" id="storesArchiveBtn" onclick="openArchiveView()" title="Архив магазинов" aria-label="Архив магазинов">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="21 8 21 21 3 21 3 8"/>
+              <rect x="1" y="3" width="22" height="5" rx="1"/>
+              <line x1="10" y1="12" x2="14" y2="12"/>
+            </svg>
+            <span>Архив</span>
+            <span class="stores-hdr-badge hidden" id="storesArchiveBadge">0</span>
+          </button>
+          <button type="button" class="stores-hdr-btn is-primary" id="storesAddBtn" onclick="openStoreModal()" title="Добавить магазин" aria-label="Добавить магазин">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Добавить</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="inline-search-bar hidden" id="storesSearchBar">
+        <div class="inline-search-field">
+          <svg class="inline-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-          <span>Архив</span>
-          <span class="stores-hdr-badge hidden" id="storesArchiveBadge">0</span>
-        </button>
-        <button type="button" class="stores-hdr-btn is-primary" id="storesAddBtn" onclick="openStoreModal()" title="Добавить магазин" aria-label="Добавить магазин">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          <span>Добавить</span>
-        </button>
+          <input
+            class="inline-search-input"
+            id="storesSearchInput"
+            type="search"
+            autocomplete="off"
+            placeholder="Магазин, адрес или проблема..."
+            oninput="handleStoresSearchInput(this)"
+            onkeydown="if(event.key==='Escape') closeStoresSearch()"
+          />
+          <button type="button" class="inline-search-clear hidden" id="storesSearchClearBtn" onclick="clearStoresSearch(true)" aria-label="Очистить">×</button>
+        </div>
+        <button type="button" class="inline-search-cancel" onclick="closeStoresSearch()">Отмена</button>
       </div>
     </div>
     <div class="stores-filter-bar hidden" id="storesFilterBar"></div>
@@ -314,11 +350,30 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.3.2</div>
+    <div class="account-version">ReCon · v1.4.0</div>
   </div>
 
   <!-- Архив магазинов -->
   <div class="container hidden" id="viewArchive">
+    <div class="inline-search-bar archive-search-bar hidden" id="archiveSearchBar">
+      <div class="inline-search-field">
+        <svg class="inline-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input
+          class="inline-search-input"
+          id="archiveSearchInput"
+          type="search"
+          autocomplete="off"
+          placeholder="Поиск в архиве..."
+          oninput="handleArchiveSearchInput(this)"
+          onkeydown="if(event.key==='Escape') closeArchiveSearch()"
+        />
+        <button type="button" class="inline-search-clear hidden" id="archiveSearchClearBtn" onclick="clearArchiveSearch(true)" aria-label="Очистить">×</button>
+      </div>
+      <button type="button" class="inline-search-cancel" onclick="closeArchiveSearch()">Отмена</button>
+    </div>
     <div id="archivedStoresList"></div>
   </div>
 
@@ -636,8 +691,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.3.2"></script>
-  <script src="lightbox.js?v=1.3.2"></script>
-  <script src="app.js?v=1.3.2"></script>
+  <script src="sync.js?v=1.4.0"></script>
+  <script src="lightbox.js?v=1.4.0"></script>
+  <script src="app.js?v=1.4.0"></script>
 </body>
 </html>

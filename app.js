@@ -19,6 +19,7 @@ const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const RESTORE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
 const GRIP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const NAV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
+const MAP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>';
 
 
 const EMPTY_ICONS = {
@@ -27,7 +28,8 @@ const EMPTY_ICONS = {
   archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
   wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
-  route: ROUTE_ICON
+  route: ROUTE_ICON,
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
 };
 
 const PTR_ARROW_SVG = '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>';
@@ -45,6 +47,10 @@ let initialSmartStartDone = false;
 let promptCompleteVisitStoreId = null;
 let detailNoteExpandedStoreId = null;
 let colleaguesRouteExpanded = false;
+let storesSearchOpen = false;
+let storesSearchQuery = '';
+let archiveSearchOpen = false;
+let archiveSearchQuery = '';
 const expandedViewersTaskIds = new Set();
 
 function toggleColleaguesRoute() {
@@ -1166,6 +1172,10 @@ function openArchiveView() {
 function closeArchiveView(fromPopState = false) {
   if (state.tab !== 'archive') return;
   haptic('light');
+  archiveSearchOpen = false;
+  archiveSearchQuery = '';
+  const archInp = document.getElementById('archiveSearchInput');
+  if (archInp) archInp.value = '';
   let targetTab = state.lastMainTab || 'stores';
   if (targetTab === 'admin' && !isRealAdmin()) targetTab = 'stores';
   if (targetTab !== 'route' && targetTab !== 'admin' && targetTab !== 'profile') targetTab = 'stores';
@@ -1221,6 +1231,14 @@ function logoutAccount() {
     promptCompleteVisitStoreId = null;
     detailNoteExpandedStoreId = null;
     colleaguesRouteExpanded = false;
+    storesSearchOpen = false;
+    storesSearchQuery = '';
+    archiveSearchOpen = false;
+    archiveSearchQuery = '';
+    const stInp = document.getElementById('storesSearchInput');
+    if (stInp) stInp.value = '';
+    const arInp = document.getElementById('archiveSearchInput');
+    if (arInp) arInp.value = '';
     expandedViewersTaskIds.clear();
     state.selectedCity = 'all';
     state.adminViewMode = 'admin';
@@ -1282,6 +1300,14 @@ function handleSystemBack() {
   }
   if (state.selectedStoreId) {
     closeStoreDetail();
+    return;
+  }
+  if (state.tab === 'stores' && !state.selectedStoreId && storesSearchOpen) {
+    closeStoresSearch();
+    return;
+  }
+  if (state.tab === 'archive' && !state.selectedStoreId && archiveSearchOpen) {
+    closeArchiveSearch();
     return;
   }
   if (state.tab === 'archive' && !needsStandaloneLogin()) {
@@ -2875,6 +2901,14 @@ function renderRouteView() {
     ? `<div class="route-progress-track"><div class="route-progress-fill" style="width:${progressPct}%"></div></div>`
     : '';
 
+  const routableCount = activeStops.filter(s => Boolean(getStoreRouteMapWaypoint(s))).length;
+  const mapRouteBtnHtml = routableCount >= 2
+    ? `<button type="button" class="btn-route-map ${routeEditMode ? 'has-label' : ''}" onclick="openRouteYandexMap()" title="Весь маршрут на карте" aria-label="Весь маршрут на карте">
+         ${MAP_ICON}
+         ${routeEditMode ? '<span>Карта</span>' : ''}
+       </button>`
+    : '';
+
   const modeBtnLabel = routeEditMode ? 'Готово' : 'Порядок';
   const modeBtnHtml = activeStops.length > 1
     ? `<button type="button" class="btn-route-mode ${routeEditMode ? 'is-active' : ''}" onclick="toggleRouteEditMode()">
@@ -2929,6 +2963,7 @@ function renderRouteView() {
     <div class="route-header-bar">
       <div class="route-header-title">${esc(headerTitle)}</div>
       <div class="route-header-actions">
+        ${mapRouteBtnHtml}
         ${modeBtnHtml}
         ${pickBtnHtml}
       </div>
@@ -2942,6 +2977,39 @@ function renderRouteView() {
   if (routeEditMode) {
     bindRouteDragHandlers();
   }
+}
+
+function pluralStoresGenitive(n) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${n} магазина`;
+  return `${n} магазинов`;
+}
+
+function openRouteYandexMap() {
+  const activeStops = getFilteredStores(getMyRouteStoresRaw().filter(s => !s.route_done));
+  const waypoints = [];
+  let skipped = 0;
+
+  activeStops.forEach(s => {
+    const wp = getStoreRouteMapWaypoint(s);
+    if (wp) waypoints.push(wp);
+    else skipped++;
+  });
+
+  if (waypoints.length < 2) {
+    showToast('Нужно минимум 2 магазина с адресами');
+    return;
+  }
+
+  haptic('light');
+  const rtext = '~' + waypoints.map(p => encodeURIComponent(p)).join('~');
+  const url = `https://yandex.ru/maps/?rtext=${rtext}&rtt=auto`;
+
+  if (skipped > 0) {
+    showToast(`Маршрут на карте без ${pluralStoresGenitive(skipped)} (нет адреса)`);
+  }
+  openExternalUrl(url);
 }
 
 function openRoutePickerModal() {
@@ -3101,7 +3169,132 @@ function selectStoresFilter(filterKey) {
   renderStores();
 }
 
-function renderStoresHeaderBar(visible) {
+function openStoresSearch() {
+  haptic('light');
+  storesSearchOpen = true;
+  syncStoresSearchUI();
+  const input = document.getElementById('storesSearchInput');
+  if (input) {
+    setTimeout(() => input.focus(), 40);
+  }
+}
+
+function closeStoresSearch() {
+  haptic('light');
+  storesSearchOpen = false;
+  storesSearchQuery = '';
+  const input = document.getElementById('storesSearchInput');
+  if (input) {
+    input.value = '';
+    input.blur();
+  }
+  renderStores();
+}
+
+function clearStoresSearch(keepFocus = false) {
+  haptic('light');
+  storesSearchQuery = '';
+  const input = document.getElementById('storesSearchInput');
+  if (input) {
+    input.value = '';
+    if (keepFocus) input.focus();
+  }
+  renderStores();
+}
+
+function handleStoresSearchInput(el) {
+  storesSearchQuery = String(el?.value || '').trim();
+  renderStores();
+}
+
+function syncStoresSearchUI(cityStoreCount) {
+  const normalEl = document.getElementById('storesHeaderNormal');
+  const searchBarEl = document.getElementById('storesSearchBar');
+  const searchBtnEl = document.getElementById('storesSearchBtn');
+  const clearBtnEl = document.getElementById('storesSearchClearBtn');
+
+  const count = typeof cityStoreCount === 'number'
+    ? cityStoreCount
+    : getFilteredStores(state.stores).length;
+  const showBar = storesSearchOpen || Boolean(storesSearchQuery);
+
+  if (normalEl) normalEl.classList.toggle('hidden', showBar);
+  if (searchBarEl) searchBarEl.classList.toggle('hidden', !showBar);
+  if (searchBtnEl) searchBtnEl.classList.toggle('hidden', count < 6 && !showBar);
+  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !storesSearchQuery);
+}
+
+function openArchiveSearch() {
+  haptic('light');
+  archiveSearchOpen = true;
+  syncArchiveSearchUI();
+  const input = document.getElementById('archiveSearchInput');
+  if (input) {
+    setTimeout(() => input.focus(), 40);
+  }
+}
+
+function closeArchiveSearch() {
+  haptic('light');
+  archiveSearchOpen = false;
+  archiveSearchQuery = '';
+  const input = document.getElementById('archiveSearchInput');
+  if (input) {
+    input.value = '';
+    input.blur();
+  }
+  renderArchivedStores();
+}
+
+function clearArchiveSearch(keepFocus = false) {
+  haptic('light');
+  archiveSearchQuery = '';
+  const input = document.getElementById('archiveSearchInput');
+  if (input) {
+    input.value = '';
+    if (keepFocus) input.focus();
+  }
+  renderArchivedStores();
+}
+
+function handleArchiveSearchInput(el) {
+  archiveSearchQuery = String(el?.value || '').trim();
+  renderArchivedStores();
+}
+
+function syncArchiveSearchUI(archivedCount) {
+  const searchBarEl = document.getElementById('archiveSearchBar');
+  const searchBtnEl = document.getElementById('archiveSearchBtn');
+  const clearBtnEl = document.getElementById('archiveSearchClearBtn');
+
+  const count = typeof archivedCount === 'number'
+    ? archivedCount
+    : getFilteredStores(state.archivedStores).length;
+  const showBar = archiveSearchOpen || Boolean(archiveSearchQuery);
+
+  if (searchBarEl) searchBarEl.classList.toggle('hidden', !showBar);
+  if (searchBtnEl) {
+    searchBtnEl.classList.toggle('hidden', count < 6 && !showBar);
+    searchBtnEl.classList.toggle('is-active-search', showBar);
+  }
+  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !archiveSearchQuery);
+}
+
+function storeMatchesSearch(store, tasksList, queryLower) {
+  if (!queryLower) return true;
+  const baseHay = `${store.name || ''} ${store.address || ''} ${store.city || ''} ${store.note || ''}`.toLowerCase();
+  if (baseHay.indexOf(queryLower) !== -1) return true;
+  if (Array.isArray(tasksList) && tasksList.length) {
+    for (let i = 0; i < tasksList.length; i++) {
+      const t = tasksList[i];
+      const taskHay = `${t.part || ''} ${t.note || ''}`.toLowerCase();
+      if (taskHay.indexOf(queryLower) !== -1) return true;
+    }
+  }
+  return false;
+}
+
+function renderStoresHeaderBar(visible, cityStoreCount) {
   const bar = document.getElementById('storesHeaderBar');
   const badgeEl = document.getElementById('storesArchiveBadge');
   if (!bar) return;
@@ -3113,6 +3306,7 @@ function renderStoresHeaderBar(visible) {
   }
 
   bar.classList.remove('hidden');
+  syncStoresSearchUI(cityStoreCount);
   if (badgeEl) {
     const archCount = getFilteredStores(state.archivedStores).length;
     badgeEl.textContent = archCount;
@@ -3159,17 +3353,16 @@ function renderStores() {
     return;
   }
 
-  renderStoresHeaderBar(true);
-
   const tasksByStore = {};
   state.openTasks.forEach(t => {
     if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
     tasksByStore[t.store_id].push(t);
   });
 
-  const filteredStores = getFilteredStores(state.stores);
+  const cityStores = getFilteredStores(state.stores);
+  renderStoresHeaderBar(true, cityStores.length);
 
-  if (!filteredStores.length) {
+  if (!cityStores.length) {
     renderStoresFilterBar(0, 0, 0, 0);
     const activeCityLabel = isEmulatingTechnician() ? getEffectiveTechCity() : state.selectedCity;
     if (activeCityLabel === '__none__') {
@@ -3190,6 +3383,23 @@ function renderStores() {
         </div>
       `;
     }
+    return;
+  }
+
+  const queryLower = storesSearchQuery.toLowerCase();
+  const filteredStores = queryLower
+    ? cityStores.filter(s => storeMatchesSearch(s, tasksByStore[s.id], queryLower))
+    : cityStores;
+
+  if (queryLower && !filteredStores.length) {
+    renderStoresFilterBar(0, 0, 0, 0);
+    container.innerHTML = renderEmpty(
+      'search',
+      'Ничего не найдено',
+      `По запросу «${storesSearchQuery}» магазинов не нашлось`,
+      false,
+      { text: 'Сбросить поиск', onClick: 'clearStoresSearch(true)', subtle: true }
+    );
     return;
   }
 
@@ -3224,11 +3434,21 @@ function renderStores() {
 
   renderStoresFilterBar(filteredStores.length, urgentStores.length, withTasks.length, staleStores.length);
 
-  const showAllAction = { text: 'Показать все', onClick: "selectStoresFilter('all')", subtle: true };
+  const showAllAction = {
+    text: queryLower ? `Показать все (${filteredStores.length})` : 'Показать все',
+    onClick: "selectStoresFilter('all')",
+    subtle: true
+  };
 
   if (state.storesFilter === 'urgent') {
     if (!urgentStores.length) {
-      container.innerHTML = renderEmpty('check', 'Срочных проблем нет', 'Все срочные дела закрыты', true, showAllAction);
+      container.innerHTML = renderEmpty(
+        queryLower ? 'search' : 'check',
+        queryLower ? 'В срочных не найдено' : 'Срочных проблем нет',
+        queryLower ? `По запросу «${storesSearchQuery}» найдено в других разделах: ${filteredStores.length}` : 'Все срочные дела закрыты',
+        !queryLower,
+        showAllAction
+      );
       return;
     }
     container.innerHTML = urgentStores.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');
@@ -3237,7 +3457,13 @@ function renderStores() {
 
   if (state.storesFilter === 'need') {
     if (!withTasks.length) {
-      container.innerHTML = renderEmpty('check', 'Проблем нет', 'Во всех магазинах всё в порядке', true, showAllAction);
+      container.innerHTML = renderEmpty(
+        queryLower ? 'search' : 'check',
+        queryLower ? 'В проблемах не найдено' : 'Проблем нет',
+        queryLower ? `По запросу «${storesSearchQuery}» найдено в других разделах: ${filteredStores.length}` : 'Во всех магазинах всё в порядке',
+        !queryLower,
+        showAllAction
+      );
       return;
     }
     container.innerHTML = withTasks.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');
@@ -3246,7 +3472,13 @@ function renderStores() {
 
   if (state.storesFilter === 'stale') {
     if (!staleStores.length) {
-      container.innerHTML = renderEmpty('check', 'Застоявшихся магазинов нет', 'Все магазины посещали за последние 7 дней', true, showAllAction);
+      container.innerHTML = renderEmpty(
+        queryLower ? 'search' : 'check',
+        queryLower ? 'В 7+ дн. не найдено' : 'Застоявшихся магазинов нет',
+        queryLower ? `По запросу «${storesSearchQuery}» найдено в других разделах: ${filteredStores.length}` : 'Все магазины посещали за последние 7 дней',
+        !queryLower,
+        showAllAction
+      );
       return;
     }
     container.innerHTML = staleStores.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');
@@ -3288,19 +3520,45 @@ function renderArchivedStores() {
   const countEl = document.getElementById('archiveTopbarCount');
   if (renderAccessBlockedEmpty(box)) {
     if (countEl) countEl.classList.add('hidden');
+    syncArchiveSearchUI(0);
     return;
   }
 
-  const list = getFilteredStores(state.archivedStores);
+  const cityArchived = getFilteredStores(state.archivedStores);
+  syncArchiveSearchUI(cityArchived.length);
+
+  if (!cityArchived.length) {
+    if (countEl) countEl.classList.add('hidden');
+    box.innerHTML = renderEmpty(
+      'archive',
+      'Архив магазинов пуст',
+      'Скрытые магазины и их история появятся здесь'
+    );
+    return;
+  }
+
+  const archiveTasksByStore = {};
+  state.archive.forEach(t => {
+    if (!archiveTasksByStore[t.store_id]) archiveTasksByStore[t.store_id] = [];
+    archiveTasksByStore[t.store_id].push(t);
+  });
+
+  const queryLower = archiveSearchQuery.toLowerCase();
+  const list = queryLower
+    ? cityArchived.filter(s => storeMatchesSearch(s, archiveTasksByStore[s.id], queryLower))
+    : cityArchived;
+
   if (countEl) {
     countEl.textContent = list.length;
     countEl.classList.toggle('hidden', list.length === 0);
   }
   if (!list.length) {
     box.innerHTML = renderEmpty(
-      'archive',
-      'Архив магазинов пуст',
-      'Скрытые магазины и их история появятся здесь'
+      'search',
+      'Ничего не найдено',
+      `По запросу «${archiveSearchQuery}» в архиве ничего нет`,
+      false,
+      { text: 'Сбросить поиск', onClick: 'clearArchiveSearch(true)', subtle: true }
     );
     return;
   }

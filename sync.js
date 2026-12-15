@@ -796,6 +796,62 @@ function isStoreArchived(storeId) {
   return state.archivedStores.some(s => s.id === storeId);
 }
 
+function formatAddressWithCity(addr, city) {
+  const cleanAddr = String(addr || '').trim();
+  const cleanCity = String(city || '').trim();
+  if (!cleanAddr || !cleanCity) return cleanAddr;
+  const lowAddr = cleanAddr.toLowerCase();
+  const lowCity = cleanCity.toLowerCase();
+  if (lowAddr.includes(lowCity)) return cleanAddr;
+  if (lowCity === 'санкт-петербург' && (lowAddr.includes('спб') || lowAddr.includes('петербург'))) {
+    return cleanAddr;
+  }
+  return `${cleanCity}, ${cleanAddr}`;
+}
+
+function getStoreRouteMapWaypoint(store) {
+  const addr = String(store?.address || '').trim();
+  if (!addr) return null;
+
+  if (/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(addr)) {
+    return addr.replace(/\s+/g, '');
+  }
+
+  if (/^https?:\/\//i.test(addr)) {
+    try {
+      const parsed = new URL(addr);
+      const rtext = parsed.searchParams.get('rtext');
+      if (rtext) {
+        const parts = rtext.split('~').map(s => s.trim()).filter(Boolean);
+        const last = parts[parts.length - 1] || '';
+        if (/^-?\d+\.\d+,-?\d+\.\d+$/.test(last)) return last;
+      }
+      const ptRaw = parsed.searchParams.get('whatshere[point]') || parsed.searchParams.get('pt') || parsed.searchParams.get('ll');
+      if (ptRaw) {
+        const firstPt = ptRaw.split('~')[0].split(',')[0] ? ptRaw.split('~')[0] : '';
+        const m = firstPt.match(/^(-?\d+\.\d+),(-?\d+\.\d+)/);
+        if (m) return `${m[2]},${m[1]}`;
+      }
+      const txt = parsed.searchParams.get('text');
+      if (txt && txt.trim()) {
+        return formatAddressWithCity(txt.trim(), store?.city);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  return formatAddressWithCity(addr, store?.city);
+}
+
+function openExternalUrl(url) {
+  if (!url) return;
+  if (tg && typeof tg.openLink === 'function') {
+    tg.openLink(url);
+  } else {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
+
 function openYandexMaps(storeId, e) {
   if (e) e.stopPropagation();
   const store = findAnyStore(storeId);
@@ -810,14 +866,11 @@ function openYandexMaps(storeId, e) {
     const coords = addr.replace(/\s+/g, '');
     url = `https://yandex.ru/maps/?rtext=~${encodeURIComponent(coords)}&rtt=auto`;
   } else {
-    url = `https://yandex.ru/maps/?text=${encodeURIComponent(addr)}`;
+    const fullAddr = formatAddressWithCity(addr, store?.city);
+    url = `https://yandex.ru/maps/?text=${encodeURIComponent(fullAddr)}`;
   }
 
-  if (tg && typeof tg.openLink === 'function') {
-    tg.openLink(url);
-  } else {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
+  openExternalUrl(url);
 }
 
 // === ТИХИЕ ПРОСМОТРЫ ЗАЯВОК ===
@@ -1379,7 +1432,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.3.2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.4.0').catch(() => {});
   });
 }
 
