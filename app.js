@@ -304,7 +304,7 @@ function renderCitySwitchModal() {
     const isActive = activeCity === city;
 
     rows.push(`
-      <button type="button" class="admin-city-row ${isActive ? 'active' : ''}" onclick="pickTopbarCity('${esc(city)}')">
+      <button type="button" class="admin-city-row ${isActive ? 'active' : ''}" data-city="${esc(city)}" onclick="pickTopbarCity(this.dataset.city)">
         <span class="admin-city-left">
           ${dotHtml}
           <span class="admin-city-name">${esc(city)}</span>
@@ -1013,7 +1013,7 @@ function renderBulkTaskModalContent() {
     cities.forEach(c => {
       const cnt = state.stores.filter(s => s.city === c).length;
       const key = 'city:' + c;
-      pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === key ? 'active' : ''}" onclick="selectBulkScope('${esc(key)}')">${esc(shortCityLabel(c))} (${cnt})</button>`);
+      pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === key ? 'active' : ''}" data-scope="${esc(key)}" onclick="selectBulkScope(this.dataset.scope)">${esc(shortCityLabel(c))} (${cnt})</button>`);
     });
     pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === 'custom' ? 'active' : ''}" onclick="selectBulkScope('custom')">Выборочно${bulkTaskScope === 'custom' ? ' (' + bulkSelectedStoreIds.size + ')' : ''}</button>`);
     pillsEl.innerHTML = pills.join('');
@@ -1085,7 +1085,7 @@ function submitBulkTask() {
       status: 'open',
       created_at: ts,
       photo_url: photo || '',
-      media: uiMedia,
+      media: uiMedia.map(m => ({ ...m })),
       viewed_by: me.id ? [{ id: me.id, name: me.name || (isRealLeader() ? 'Руководитель' : 'Админ'), at: ts }] : [],
       assigned_id: '',
       assigned_name: '',
@@ -1720,7 +1720,7 @@ function buildCityFilterPillsHtml(sourceList, includeStatusDots, tasksByStore) {
       : (hasNeed ? '<span class="city-pill-dot"></span>' : '');
 
     pills.push(`
-      <button type="button" class="city-pill ${state.selectedCity === city ? 'active' : ''}" onclick="selectCityFilter('${esc(city)}')">
+      <button type="button" class="city-pill ${state.selectedCity === city ? 'active' : ''}" data-city="${esc(city)}" onclick="selectCityFilter(this.dataset.city)">
         ${dotHtml}${esc(shortCityLabel(city))} <span class="city-pill-count">${cityStores.length}</span>
       </button>
     `);
@@ -4365,7 +4365,7 @@ function renderModalCityPicker() {
   }
 
   box.innerHTML = cities.map(c => `
-    <button type="button" class="city-choice-btn ${modalSelectedCity === c ? 'active' : ''}" onclick="pickModalCity('${esc(c)}')">
+    <button type="button" class="city-choice-btn ${modalSelectedCity === c ? 'active' : ''}" data-city="${esc(c)}" onclick="pickModalCity(this.dataset.city)">
       ${esc(c)}
     </button>
   `).join('');

@@ -280,7 +280,9 @@ function esc(s) {
   return String(s || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function hideToast() {
@@ -1181,10 +1183,21 @@ async function flushOutbox(forceRetry = false) {
         await saveOutbox();
         if (state.selectedStoreId) renderStoreDetail();
       } else {
-        first.failed = true;
-        first.error = (data && data.error) ? data.error : 'Ошибка сервера';
+        const applied = Math.min(batchItems.length, Math.max(0, Number(data && data.appliedCount) || 0));
+        if (applied > 0) {
+          outbox.splice(0, applied);
+          sentAnything = true;
+          state.dataVer = '';
+          saveCache();
+        }
+        const failedTarget = outbox[0];
+        const errMsg = (data && data.error) ? data.error : 'Ошибка сервера';
+        if (failedTarget) {
+          failedTarget.failed = true;
+          failedTarget.error = errMsg;
+        }
         await saveOutbox();
-        showToast(first.error);
+        showToast(errMsg);
         break;
       }
     } catch (err) {
@@ -1439,7 +1452,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.5.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.5.1').catch(() => {});
   });
 }
 
