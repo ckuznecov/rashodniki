@@ -1188,9 +1188,20 @@ function openAccountModal() {
 }
 
 function logoutAccount() {
-  confirmDialog('Выйти из аккаунта на этом устройстве?', () => {
+  flushAllPendingCompletions();
+  const unsentCount = outbox.length;
+  const msg = unsentCount > 0
+    ? `Есть неотправленные изменения (${unsentCount}). Если выйти сейчас, они не сохранятся на сервере.`
+    : 'Выйти из аккаунта на этом устройстве?';
+  const okText = unsentCount > 0 ? 'Выйти и удалить' : 'Выйти';
+
+  confirmDialog(msg, async () => {
     const prevUid = getCurrentUser().id;
     stopAutoSync();
+    clearAllPendingTimers();
+    hideToast();
+    outbox = [];
+    await saveOutbox();
     state.dataVer = '';
     lastSyncCompletedAt = 0;
     clearPushTokenOnServer(prevUid);
@@ -1227,7 +1238,7 @@ function logoutAccount() {
     };
     hasRenderedData = false;
     showAuthScreen();
-  }, { okText: 'Выйти', danger: true });
+  }, { okText, danger: true });
 }
 
 // === СИСТЕМНАЯ КНОПКА «НАЗАД» (ANDROID / CAPACITOR / TELEGRAM) ===
@@ -1308,7 +1319,10 @@ if (!isTelegramEnv && !isCapacitorEnv) {
 
 // === РЕНДЕР ЭКРАНОВ ===
 
-function renderEmpty(iconKey, title, sub, isSuccess = false) {
+function renderEmpty(iconKey, title, sub, isSuccess = false, action = null) {
+  const actionHtml = (action && action.text && action.onClick)
+    ? `<button type="button" class="empty-action-btn ${action.subtle ? 'is-subtle' : ''}" onclick="${action.onClick}">${action.icon || ''}<span>${esc(action.text)}</span></button>`
+    : '';
   return `
     <div class="empty-state">
       <div class="empty-icon-circle ${isSuccess ? 'is-success' : ''}">
@@ -1316,6 +1330,7 @@ function renderEmpty(iconKey, title, sub, isSuccess = false) {
       </div>
       <div class="empty-title">${esc(title)}</div>
       ${sub ? `<div class="empty-sub">${esc(sub)}</div>` : ''}
+      ${actionHtml}
     </div>
   `;
 }
@@ -1545,7 +1560,9 @@ function renderAccessBlockedEmpty(container) {
     container.innerHTML = renderEmpty(
       'pin',
       'Город не назначен',
-      'Попроси руководителя назначить тебе город, затем обнови экран'
+      'Попроси руководителя назначить тебе город, затем нажми «Обновить»',
+      false,
+      { text: 'Обновить', onClick: 'loadData(true)', subtle: true }
     );
     return true;
   }
@@ -1839,6 +1856,11 @@ function applyLocalAddToRoute(store, deferSync = false) {
 
 function applyLocalRemoveFromRoute(store, deferSync = false) {
   const me = getCurrentUser();
+  if (pendingVisitCompletions[store.id]) {
+    clearTimeout(pendingVisitCompletions[store.id].timer);
+    delete pendingVisitCompletions[store.id];
+    hideToast();
+  }
   if (promptCompleteVisitStoreId === store.id) promptCompleteVisitStoreId = null;
   store.route_date = '';
   store.route_user_id = '';
@@ -1887,13 +1909,62 @@ function flushPendingRoutePicker() {
   }, `Маршрут (${pluralStops(totalChanged)})`);
 }
 
-function completeStoreVisit(storeId, e) {
-  if (e) e.stopPropagation();
+function undoCompleteStoreVisit(storeId) {
+  const entry = pendingVisitCompletions[storeId];
+  if (!entry) return;
+
+  clearTimeout(entry.timer);
+  delete pendingVisitCompletions[storeId];
+  haptic('light');
+
+  const store = state.stores.find(s => s.id === storeId);
+  if (store && entry.prevStoreState) {
+    store.last_visit_at = entry.prevStoreState.last_visit_at;
+    store.last_visit_by_id = entry.prevStoreState.last_visit_by_id;
+    store.last_visit_by_name = entry.prevStoreState.last_visit_by_name;
+    store.route_done = entry.prevStoreState.route_done;
+    store.route_done_at = entry.prevStoreState.route_done_at;
+  }
+
+  if (Array.isArray(entry.releasedTasks)) {
+    entry.releasedTasks.forEach(prev => {
+      const task = state.openTasks.find(t => t.id === prev.id);
+      if (task) {
+        task.assigned_id = prev.assigned_id;
+        task.assigned_name = prev.assigned_name;
+        task.assigned_at = prev.assigned_at;
+      }
+    });
+  }
+
+  if (entry.prevPromptStoreId === storeId) {
+    promptCompleteVisitStoreId = storeId;
+  }
+
+  saveCache();
+  renderAll();
+  showToast('Отменено');
+}
+
+function executeCompleteStoreVisit(storeId) {
   const store = state.stores.find(s => s.id === storeId);
   if (!store) return;
 
   const me = getCurrentUser();
   if (!me.id || me.accessStatus !== 'ok') return;
+
+  Object.keys(pendingVisitCompletions).forEach(otherId => {
+    if (otherId !== storeId) commitPendingVisitCompletion(otherId);
+  });
+
+  const prevStoreState = {
+    last_visit_at: store.last_visit_at || '',
+    last_visit_by_id: store.last_visit_by_id || '',
+    last_visit_by_name: store.last_visit_by_name || '',
+    route_done: Boolean(store.route_done),
+    route_done_at: store.route_done_at || ''
+  };
+  const prevPromptStoreId = promptCompleteVisitStoreId;
 
   const ts = nowLocalStr();
   haptic('medium');
@@ -1910,12 +1981,19 @@ function completeStoreVisit(storeId, e) {
     store.route_done_at = ts;
   }
 
-  // Открытые заявки НЕ закрываем и не переносим в архив — только снимаем «В работе»
+  // Открытые дела НЕ закрываем — только снимаем «В работе»
   let remainingOpen = 0;
+  const releasedTasks = [];
   state.openTasks.forEach(t => {
     if (t.store_id !== store.id || t.status !== 'open') return;
     remainingOpen++;
     if (String(t.assigned_id || '').trim() === String(me.id)) {
+      releasedTasks.push({
+        id: t.id,
+        assigned_id: t.assigned_id || '',
+        assigned_name: t.assigned_name || '',
+        assigned_at: t.assigned_at || ''
+      });
       t.assigned_id = '';
       t.assigned_name = '';
       t.assigned_at = '';
@@ -1924,21 +2002,72 @@ function completeStoreVisit(storeId, e) {
 
   saveCache();
   renderAll();
-  showToast(remainingOpen > 0
-    ? 'Визит завершён · открытые дела сохранены'
-    : 'Визит завершён');
 
-  queueAction({
+  const payload = {
     action: 'completeVisit',
     store_id: store.id,
     user_id: me.id,
     user_name: me.name,
     release_open_tasks: true
-  }, `Визит: ${store.name}`);
+  };
+  const label = `Визит: ${store.name}`;
+
+  const timer = setTimeout(() => {
+    commitPendingVisitCompletion(store.id);
+  }, 4000);
+
+  pendingVisitCompletions[store.id] = {
+    timer,
+    storeId: store.id,
+    prevStoreState,
+    prevPromptStoreId,
+    releasedTasks,
+    payload,
+    label
+  };
+
+  showToast(remainingOpen > 0
+    ? 'Визит завершён · открытые дела сохранены'
+    : 'Визит завершён', {
+    duration: 4000,
+    actionText: 'Отменить',
+    onAction: () => undoCompleteStoreVisit(store.id)
+  });
+}
+
+function completeStoreVisit(storeId, e) {
+  if (e) e.stopPropagation();
+  const store = state.stores.find(s => s.id === storeId);
+  if (!store) return;
+
+  const me = getCurrentUser();
+  if (!me.id || me.accessStatus !== 'ok') return;
+
+  const urgentOpenCount = state.openTasks.filter(t =>
+    t.store_id === store.id && t.status === 'open' && t.urgent
+  ).length;
+
+  if (urgentOpenCount > 0) {
+    haptic('light');
+    confirmDialog(
+      `В магазине «${store.name}» остались срочные проблемы (${urgentOpenCount}). Всё равно завершить визит?`,
+      () => executeCompleteStoreVisit(store.id),
+      { okText: 'Завершить' }
+    );
+    return;
+  }
+
+  executeCompleteStoreVisit(store.id);
 }
 
 function reopenStoreVisit(storeId, e) {
   if (e) e.stopPropagation();
+  if (pendingVisitCompletions[storeId]) {
+    hideToast();
+    undoCompleteStoreVisit(storeId);
+    return;
+  }
+
   const store = state.stores.find(s => s.id === storeId);
   if (!store) return;
 
@@ -3095,9 +3224,11 @@ function renderStores() {
 
   renderStoresFilterBar(filteredStores.length, urgentStores.length, withTasks.length, staleStores.length);
 
+  const showAllAction = { text: 'Показать все', onClick: "selectStoresFilter('all')", subtle: true };
+
   if (state.storesFilter === 'urgent') {
     if (!urgentStores.length) {
-      container.innerHTML = renderEmpty('check', 'Срочных проблем нет', 'Все срочные дела закрыты', true);
+      container.innerHTML = renderEmpty('check', 'Срочных проблем нет', 'Все срочные дела закрыты', true, showAllAction);
       return;
     }
     container.innerHTML = urgentStores.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');
@@ -3106,7 +3237,7 @@ function renderStores() {
 
   if (state.storesFilter === 'need') {
     if (!withTasks.length) {
-      container.innerHTML = renderEmpty('check', 'Проблем нет', 'Во всех магазинах всё в порядке', true);
+      container.innerHTML = renderEmpty('check', 'Проблем нет', 'Во всех магазинах всё в порядке', true, showAllAction);
       return;
     }
     container.innerHTML = withTasks.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');
@@ -3115,7 +3246,7 @@ function renderStores() {
 
   if (state.storesFilter === 'stale') {
     if (!staleStores.length) {
-      container.innerHTML = renderEmpty('check', 'Застоявшихся точек нет', 'Все магазины посещали за последние 7 дней', true);
+      container.innerHTML = renderEmpty('check', 'Застоявшихся магазинов нет', 'Все магазины посещали за последние 7 дней', true, showAllAction);
       return;
     }
     container.innerHTML = staleStores.map(s => renderStoreCardHtml(s, tasksByStore[s.id])).join('');

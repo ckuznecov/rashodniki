@@ -1,11 +1,11 @@
-const CACHE_NAME = 'recon-shell-v1.3.1';
+const CACHE_NAME = 'recon-shell-v1.3.2';
 const SHELL_URLS = [
   './',
   './index.html',
-  './style.css?v=1.3.1',
-  './sync.js?v=1.3.1',
-  './lightbox.js?v=1.3.1',
-  './app.js?v=1.3.1'
+  './style.css?v=1.3.2',
+  './sync.js?v=1.3.2',
+  './lightbox.js?v=1.3.2',
+  './app.js?v=1.3.2'
 ];
 
 self.addEventListener('install', event => {

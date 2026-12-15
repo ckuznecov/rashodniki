@@ -5816,3 +5816,14 @@ body.is-route-dragging {
 #taskModal .photo-picker-btn {
   margin-bottom: 12px;
 }
+/* === ЗАЩИТА ОТ ОШИБОК И ЗАГЛУШКИ (v1.3.2) === */
+.empty-action-btn.is-subtle {
+  background: var(--surface);
+  color: var(--accent-tint);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+
+.empty-action-btn.is-subtle:active {
+  background: var(--surface-press);
+}

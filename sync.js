@@ -116,6 +116,7 @@ let pendingConfirmCallback = null;
 const localThumbUrls = {};
 const sentViewTaskIds = new Set();
 const pendingCompletions = {};
+const pendingVisitCompletions = {};
 
 // === ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ И РЕЖИМ АДМИНА ===
 
@@ -559,7 +560,7 @@ function getTaskMedia(task) {
 }
 
 function hasPendingCompletions() {
-  return Object.keys(pendingCompletions).length > 0;
+  return Object.keys(pendingCompletions).length > 0 || Object.keys(pendingVisitCompletions).length > 0;
 }
 
 function commitPendingCompletion(taskId) {
@@ -570,12 +571,32 @@ function commitPendingCompletion(taskId) {
   queueAction(entry.payload, entry.label);
 }
 
+function commitPendingVisitCompletion(storeId) {
+  const entry = pendingVisitCompletions[storeId];
+  if (!entry) return;
+  clearTimeout(entry.timer);
+  delete pendingVisitCompletions[storeId];
+  queueAction(entry.payload, entry.label);
+}
+
+function clearAllPendingTimers() {
+  Object.keys(pendingCompletions).forEach(id => {
+    clearTimeout(pendingCompletions[id].timer);
+    delete pendingCompletions[id];
+  });
+  Object.keys(pendingVisitCompletions).forEach(id => {
+    clearTimeout(pendingVisitCompletions[id].timer);
+    delete pendingVisitCompletions[id];
+  });
+}
+
 function hasPendingLocalEdits() {
   return hasPendingCompletions() || (typeof isRoutePickerOpen === 'function' && isRoutePickerOpen());
 }
 
 function flushAllPendingCompletions() {
   Object.keys(pendingCompletions).forEach(id => commitPendingCompletion(id));
+  Object.keys(pendingVisitCompletions).forEach(id => commitPendingVisitCompletion(id));
   if (typeof flushPendingRoutePicker === 'function') {
     flushPendingRoutePicker();
   }
@@ -1143,14 +1164,31 @@ function retryOutbox() {
 }
 
 function discardOutbox() {
-  const msg = 'Удалить неотправленные изменения? Они не сохранятся на сервере.';
+  if (!outbox.length) return;
+  const failedIdx = outbox.findIndex(i => i.failed);
+  const targetIdx = failedIdx !== -1 ? failedIdx : 0;
+  const target = outbox[targetIdx];
+  const targetLabel = (target && target.label) ? `«${target.label}»` : 'это изменение';
+  const restCount = outbox.length - 1;
+
+  const msg = restCount > 0
+    ? `Пропустить ${targetLabel}? Оно не сохранится, а остальные действия (${restCount}) будут отправлены.`
+    : `Удалить неотправленное изменение ${targetLabel}? Оно не сохранится на сервере.`;
+
   confirmDialog(msg, async () => {
     haptic('medium');
-    outbox = [];
+    const idxNow = target ? outbox.findIndex(i => i.qid === target.qid) : targetIdx;
+    if (idxNow !== -1) {
+      outbox.splice(idxNow, 1);
+    }
     await saveOutbox();
     renderOutboxBanner();
-    loadData(true);
-  }, { okText: 'Удалить', danger: true });
+    if (outbox.length > 0) {
+      flushOutbox(true);
+    } else {
+      loadData(true);
+    }
+  }, { okText: restCount > 0 ? 'Пропустить' : 'Удалить', danger: true });
 }
 
 window.addEventListener('online', () => {
@@ -1247,8 +1285,10 @@ async function loadData(forceFresh = false, options = {}) {
     if (!hasRenderedData) {
       document.getElementById('storesList').innerHTML = renderEmpty(
         'wifi',
-        'Нет связи с сервером',
-        'Потяни экран вниз, чтобы попробовать снова'
+        'Не удалось загрузить данные',
+        'Проверь интернет и попробуй снова',
+        false,
+        { text: 'Повторить', onClick: 'loadData(true)' }
       );
     } else if (!silent) {
       showToast('Слабый сигнал — показаны сохранённые данные');
@@ -1298,9 +1338,13 @@ function compressImage(file, maxSize = 1400, quality = 0.82) {
 async function preparePhotoFiles(fileList) {
   const files = Array.from(fileList || []);
   const prepared = [];
+  let failedCount = 0;
 
   for (const file of files) {
-    if (file.type && !file.type.startsWith('image/')) continue;
+    if (file.type && !file.type.startsWith('image/')) {
+      failedCount++;
+      continue;
+    }
     try {
       const id = makeId('img');
       const base64 = await compressImage(file);
@@ -1314,7 +1358,19 @@ async function preparePhotoFiles(fileList) {
         file_base64: base64,
         mime_type: 'image/jpeg'
       });
-    } catch (_) {}
+    } catch (_) {
+      failedCount++;
+    }
+  }
+
+  if (failedCount > 0) {
+    if (prepared.length === 0) {
+      showToast('Не удалось обработать фото — проверь формат файла');
+    } else {
+      showToast(`Часть фото не удалось обработать (${failedCount})`);
+    }
+  } else if (prepared.length > 0) {
+    hideToast();
   }
 
   return prepared;
@@ -1323,7 +1379,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.3.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.3.2').catch(() => {});
   });
 }
 
