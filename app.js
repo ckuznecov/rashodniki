@@ -17,6 +17,8 @@ const EXT_ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 const ARCHIVE_BOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>';
 const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
 const RESTORE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
+const GRIP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+const NAV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
 
 
 const EMPTY_ICONS = {
@@ -1332,7 +1334,8 @@ function handleSystemBack() {
     return;
   }
   if (document.getElementById('citySwitchModal')?.classList.contains('open')) {
-      return;
+    closeModal('citySwitchModal');
+    return;
   }
   if (document.getElementById('routePickerModal')?.classList.contains('open')) {
     closeModal('routePickerModal');
@@ -2086,8 +2089,43 @@ let pendingReorderIds = null;
 let routePickerQuery = '';
 let routeEditMode = false;
 
+const routeDrag = {
+  active: false,
+  pointerType: '',
+  storeId: '',
+  listEl: null,
+  sourceEl: null,
+  ghostEl: null,
+  startY: 0,
+  lastClientY: 0,
+  baseTop: 0,
+  autoScrollRaf: 0
+};
+
+function cancelRouteDrag() {
+  if (!routeDrag.active) return;
+  if (routeDrag.autoScrollRaf) {
+    cancelAnimationFrame(routeDrag.autoScrollRaf);
+    routeDrag.autoScrollRaf = 0;
+  }
+  if (routeDrag.ghostEl && routeDrag.ghostEl.parentNode) {
+    routeDrag.ghostEl.parentNode.removeChild(routeDrag.ghostEl);
+  }
+  if (routeDrag.sourceEl) {
+    routeDrag.sourceEl.classList.remove('is-drag-placeholder');
+  }
+  document.body.classList.remove('is-route-dragging');
+  routeDrag.active = false;
+  routeDrag.pointerType = '';
+  routeDrag.storeId = '';
+  routeDrag.listEl = null;
+  routeDrag.sourceEl = null;
+  routeDrag.ghostEl = null;
+}
+
 function toggleRouteEditMode() {
   haptic('light');
+  cancelRouteDrag();
   routeEditMode = !routeEditMode;
   if (!routeEditMode) {
     flushPendingRouteReorder();
@@ -2167,43 +2205,280 @@ function scheduleRouteReorderSync(orderedIds) {
   }, 550);
 }
 
+function applyReorderedFilteredActiveIds(newFilteredActiveIds) {
+  const allMine = getMyRouteStoresRaw();
+  const allActive = allMine.filter(s => !s.route_done);
+  const allDone = allMine.filter(s => s.route_done);
+  const filteredSet = new Set(newFilteredActiveIds.map(String));
+
+  let cursor = 0;
+  const mergedActiveIds = allActive.map(s => {
+    if (filteredSet.has(String(s.id))) {
+      const nextId = newFilteredActiveIds[cursor++];
+      return nextId || s.id;
+    }
+    return s.id;
+  });
+
+  const fullIds = [...mergedActiveIds, ...allDone.map(s => s.id)];
+  fullIds.forEach((sid, i) => {
+    const st = state.stores.find(x => x.id === sid);
+    if (st) st.route_order = i + 1;
+  });
+
+  saveCache();
+  scheduleRouteReorderSync(fullIds);
+}
+
 function moveRouteStore(storeId, delta, e) {
   if (e) e.stopPropagation();
   const allMine = getMyRouteStoresRaw();
   const allActive = allMine.filter(s => !s.route_done);
-  const allDone = allMine.filter(s => s.route_done);
   const filteredActive = getFilteredStores(allActive);
 
   const idx = filteredActive.findIndex(s => s.id === storeId);
   const swapIdx = idx + delta;
   if (idx === -1 || swapIdx < 0 || swapIdx >= filteredActive.length) return;
 
-  const storeA = filteredActive[idx];
-  const storeB = filteredActive[swapIdx];
-
-  const activeIds = allActive.map(s => s.id);
-  const fullIdxA = activeIds.indexOf(storeA.id);
-  const fullIdxB = activeIds.indexOf(storeB.id);
-  if (fullIdxA === -1 || fullIdxB === -1) return;
-
-  activeIds[fullIdxA] = storeB.id;
-  activeIds[fullIdxB] = storeA.id;
-
-  const fullIds = [...activeIds, ...allDone.map(s => s.id)];
-  fullIds.forEach((sid, i) => {
-    const st = state.stores.find(x => x.id === sid);
-    if (st) st.route_order = i + 1;
-  });
+  const ids = filteredActive.map(s => s.id);
+  const tmp = ids[idx];
+  ids[idx] = ids[swapIdx];
+  ids[swapIdx] = tmp;
 
   haptic('light');
-  saveCache();
+  applyReorderedFilteredActiveIds(ids);
   renderRouteView();
-  scheduleRouteReorderSync(fullIds);
+}
+
+function updateDragStepNumbers() {
+  if (!routeDrag.listEl) return;
+  const cards = routeDrag.listEl.querySelectorAll('.route-edit-card');
+  cards.forEach((el, idx) => {
+    const numEl = el.querySelector('.route-order-num');
+    if (numEl) numEl.textContent = String(idx + 1);
+  });
+}
+
+function updateRouteDragPosition(clientY) {
+  if (!routeDrag.active || !routeDrag.ghostEl || !routeDrag.listEl || !routeDrag.sourceEl) return;
+  routeDrag.lastClientY = clientY;
+  const dy = clientY - routeDrag.startY;
+  routeDrag.ghostEl.style.transform = `translate3d(0, ${dy}px, 0) scale(1.02)`;
+
+  const siblings = Array.from(routeDrag.listEl.querySelectorAll('.route-edit-card'));
+  for (let i = 0; i < siblings.length; i++) {
+    const sib = siblings[i];
+    if (sib === routeDrag.sourceEl) continue;
+    const rect = sib.getBoundingClientRect();
+    const midY = rect.top + rect.height / 2;
+    const srcIdx = siblings.indexOf(routeDrag.sourceEl);
+    if (srcIdx < i && clientY > midY) {
+      routeDrag.listEl.insertBefore(routeDrag.sourceEl, sib.nextSibling);
+      haptic('light');
+      updateDragStepNumbers();
+      break;
+    } else if (srcIdx > i && clientY < midY) {
+      routeDrag.listEl.insertBefore(routeDrag.sourceEl, sib);
+      haptic('light');
+      updateDragStepNumbers();
+      break;
+    }
+  }
+}
+
+function runRouteDragAutoScroll() {
+  if (!routeDrag.active) return;
+  const edge = 78;
+  const vh = window.innerHeight || 640;
+  let delta = 0;
+  if (routeDrag.lastClientY < edge) {
+    delta = -Math.ceil(((edge - routeDrag.lastClientY) / edge) * 9);
+  } else if (routeDrag.lastClientY > vh - edge) {
+    delta = Math.ceil(((routeDrag.lastClientY - (vh - edge)) / edge) * 9);
+  }
+  if (delta !== 0) {
+    window.scrollBy(0, delta);
+    updateRouteDragPosition(routeDrag.lastClientY);
+  }
+  routeDrag.autoScrollRaf = requestAnimationFrame(runRouteDragAutoScroll);
+}
+
+function finishRouteDrag() {
+  if (!routeDrag.active) return;
+  const listEl = routeDrag.listEl;
+  const beforeIds = getFilteredStores(getMyRouteStoresRaw().filter(s => !s.route_done)).map(s => String(s.id));
+  const afterIds = listEl
+    ? Array.from(listEl.querySelectorAll('.route-edit-card')).map(el => String(el.getAttribute('data-store-id') || '')).filter(Boolean)
+    : [];
+
+  cancelRouteDrag();
+
+  const changed = afterIds.length === beforeIds.length && afterIds.some((id, idx) => id !== beforeIds[idx]);
+  if (changed) {
+    haptic('medium');
+    applyReorderedFilteredActiveIds(afterIds);
+  }
+  renderRouteView();
+}
+
+function startRouteDrag(handleEl, clientY, pointerType) {
+  if (!routeEditMode || routeDrag.active) return;
+  const cardEl = handleEl && handleEl.closest('.route-edit-card');
+  const listEl = document.getElementById('routeDragList');
+  if (!cardEl || !listEl) return;
+
+  const rect = cardEl.getBoundingClientRect();
+  const ghost = cardEl.cloneNode(true);
+  ghost.classList.add('route-drag-ghost');
+  ghost.style.width = `${rect.width}px`;
+  ghost.style.left = `${rect.left}px`;
+  ghost.style.top = `${rect.top}px`;
+  document.body.appendChild(ghost);
+
+  cardEl.classList.add('is-drag-placeholder');
+  document.body.classList.add('is-route-dragging');
+
+  routeDrag.active = true;
+  routeDrag.pointerType = pointerType;
+  routeDrag.storeId = String(cardEl.getAttribute('data-store-id') || '');
+  routeDrag.listEl = listEl;
+  routeDrag.sourceEl = cardEl;
+  routeDrag.ghostEl = ghost;
+  routeDrag.startY = clientY;
+  routeDrag.lastClientY = clientY;
+  routeDrag.baseTop = rect.top;
+
+  haptic('medium');
+  routeDrag.autoScrollRaf = requestAnimationFrame(runRouteDragAutoScroll);
+}
+
+function bindRouteDragHandlers() {
+  const listEl = document.getElementById('routeDragList');
+  if (!listEl || listEl.dataset.dragBound === '1') return;
+  listEl.dataset.dragBound = '1';
+
+  listEl.addEventListener('touchstart', e => {
+    if (!routeEditMode || e.touches.length !== 1) return;
+    const handle = e.target && e.target.closest('.route-drag-handle');
+    if (!handle) return;
+    e.preventDefault();
+    startRouteDrag(handle, e.touches[0].clientY, 'touch');
+  }, { passive: false });
+
+  listEl.addEventListener('mousedown', e => {
+    if (!routeEditMode || e.button !== 0) return;
+    const handle = e.target && e.target.closest('.route-drag-handle');
+    if (!handle) return;
+    e.preventDefault();
+    startRouteDrag(handle, e.clientY, 'mouse');
+  });
+}
+
+document.addEventListener('touchmove', e => {
+  if (!routeDrag.active || routeDrag.pointerType !== 'touch') return;
+  if (!e.touches.length) return;
+  e.preventDefault();
+  updateRouteDragPosition(e.touches[0].clientY);
+}, { passive: false });
+
+document.addEventListener('touchend', () => {
+  if (routeDrag.active && routeDrag.pointerType === 'touch') {
+    finishRouteDrag();
+  }
+});
+
+document.addEventListener('touchcancel', () => {
+  if (routeDrag.active && routeDrag.pointerType === 'touch') {
+    finishRouteDrag();
+  }
+});
+
+document.addEventListener('mousemove', e => {
+  if (!routeDrag.active || routeDrag.pointerType !== 'mouse') return;
+  e.preventDefault();
+  updateRouteDragPosition(e.clientY);
+});
+
+document.addEventListener('mouseup', () => {
+  if (routeDrag.active && routeDrag.pointerType === 'mouse') {
+    finishRouteDrag();
+  }
+});
+
+function buildRoutePreviewTagsHtml(sortedTasks) {
+  if (!sortedTasks.length) return '';
+  const MAX_ROUTE_TAGS = 3;
+  const previewTags = [];
+  sortedTasks.slice(0, MAX_ROUTE_TAGS).forEach(t => {
+    const imgCount = getTaskMedia(t).length;
+    const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
+    const isAdminTask = t.kind === 'admin';
+    const tagClass = t.urgent ? 'part-tag-urgent' : (isAdminTask ? 'part-tag-admin' : '');
+    const prefix = isAdminTask ? 'Задача · ' : '';
+    previewTags.push(`<span class="part-tag ${tagClass}">${prefix}${esc(t.part)}${mediaIcon}</span>`);
+  });
+  if (sortedTasks.length > MAX_ROUTE_TAGS) {
+    previewTags.push(`<span class="part-tag part-tag-more">+${sortedTasks.length - MAX_ROUTE_TAGS}</span>`);
+  }
+  return `<div class="store-preview">${previewTags.join('')}</div>`;
+}
+
+function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
+  const sortedTasks = [...(tasks || [])].sort((a, b) => Number(b.urgent) - Number(a.urgent));
+  const hasUrgent = sortedTasks.some(t => t.urgent);
+  const hasAddress = Boolean((s.address || '').trim());
+  const storeNote = String(s.note || '').trim();
+  const isMissingCity = canSwitchCities() && !s.city;
+  const showCityChip = canSwitchCities() && ((state.selectedCity === 'all' && Boolean(s.city)) || isMissingCity);
+
+  const cityChipHtml = isMissingCity
+    ? '<span class="store-city-chip is-missing">Без города</span>'
+    : (showCityChip ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '');
+
+  const noteSnippetHtml = storeNote
+    ? `<div class="route-focus-note">${NOTE_ICON}<span>${esc(storeNote)}</span></div>`
+    : '';
+
+  const previewHtml = buildRoutePreviewTagsHtml(sortedTasks);
+
+  const navBtnHtml = hasAddress
+    ? `<button type="button" class="route-focus-nav-btn" onclick="openYandexMaps('${s.id}', event)">
+         ${NAV_ICON}
+         <span>Навигатор</span>
+       </button>`
+    : `<button type="button" class="route-focus-nav-btn is-open-only" onclick="openStoreDetail('${s.id}')">
+         <span>Открыть</span>
+       </button>`;
+
+  const urgentPillHtml = hasUrgent
+    ? '<span class="route-focus-urgent-pill">Срочно</span>'
+    : '';
+
+  return `
+    <div class="card route-focus-card ${hasUrgent ? 'card-urgent' : ''}">
+      <div class="route-focus-head" onclick="openStoreDetail('${s.id}')">
+        <div class="route-focus-eyebrow">
+          <span class="route-focus-badge">Следующая · ${stepNumber} из ${totalStops}</span>
+          ${urgentPillHtml}
+        </div>
+        <div class="route-focus-title">${esc(s.name)}</div>
+        ${(cityChipHtml || hasAddress) ? `<div class="route-focus-addr">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
+        ${noteSnippetHtml}
+        ${previewHtml}
+      </div>
+      <div class="route-focus-actions">
+        ${navBtnHtml}
+        <button type="button" class="route-focus-done-btn" onclick="completeStoreVisit('${s.id}', event)">
+          ${CHECK_ICON}
+          <span>Визит завершён</span>
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 function renderRouteCardHtml(s, index, activeTotal, tasks) {
   const sortedTasks = [...(tasks || [])].sort((a, b) => Number(b.urgent) - Number(a.urgent));
-  const hasTasks = sortedTasks.length > 0;
   const hasUrgent = sortedTasks.some(t => t.urgent);
   const hasAddress = Boolean((s.address || '').trim());
   const hasNote = Boolean((s.note || '').trim());
@@ -2219,23 +2494,7 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
     ? `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`
     : '';
 
-  const previewTags = [];
-  if (hasTasks) {
-    const MAX_ROUTE_TAGS = 3;
-    sortedTasks.slice(0, MAX_ROUTE_TAGS).forEach(t => {
-      const imgCount = getTaskMedia(t).length;
-      const mediaIcon = imgCount ? `<span class="part-tag-media">${CAM_ICON}${imgCount > 1 ? imgCount : ''}</span>` : '';
-      const isAdminTask = t.kind === 'admin';
-      const tagClass = t.urgent ? 'part-tag-urgent' : (isAdminTask ? 'part-tag-admin' : '');
-      const prefix = isAdminTask ? 'Задача · ' : '';
-      previewTags.push(`<span class="part-tag ${tagClass}">${prefix}${esc(t.part)}${mediaIcon}</span>`);
-    });
-    if (sortedTasks.length > MAX_ROUTE_TAGS) {
-      previewTags.push(`<span class="part-tag part-tag-more">+${sortedTasks.length - MAX_ROUTE_TAGS}</span>`);
-    }
-  }
-
-  const previewHtml = previewTags.length ? `<div class="store-preview">${previewTags.join('')}</div>` : '';
+  const previewHtml = buildRoutePreviewTagsHtml(sortedTasks);
   const mapBtnHtml = hasAddress
     ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
     : '';
@@ -2259,34 +2518,32 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
     `;
   }
 
-  let controlsHtml = '';
   if (routeEditMode) {
     const moveBtnsHtml = activeTotal > 1
-      ? `<div class="route-move-group">
-           <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', -1, event)" ${index === 0 ? 'disabled' : ''} title="Поднять выше" aria-label="Поднять выше">${UP_ICON}</button>
-           <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', 1, event)" ${index === activeTotal - 1 ? 'disabled' : ''} title="Опустить ниже" aria-label="Опустить ниже">${DOWN_ICON}</button>
-         </div>`
-      : '<div></div>';
-    controlsHtml = `
-      <div class="route-card-controls">
-        ${moveBtnsHtml}
-        <button type="button" class="route-ctrl-btn is-remove" onclick="toggleStoreRoute('${s.id}', event)">Убрать</button>
-      </div>
-    `;
-  } else {
-    controlsHtml = `
-      <div class="route-card-controls">
-        <button type="button" class="btn-visit-done is-full" onclick="completeStoreVisit('${s.id}', event)">
-          ${CHECK_ICON}
-          <span>Визит завершён</span>
-        </button>
+      ? `<button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', -1, event)" ${index === 0 ? 'disabled' : ''} title="Поднять выше" aria-label="Поднять выше">${UP_ICON}</button>
+         <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', 1, event)" ${index === activeTotal - 1 ? 'disabled' : ''} title="Опустить ниже" aria-label="Опустить ниже">${DOWN_ICON}</button>`
+      : '';
+    return `
+      <div class="card route-card route-edit-card ${hasUrgent ? 'card-urgent' : ''}" data-store-id="${esc(s.id)}">
+        <div class="route-edit-row">
+          ${activeTotal > 1 ? `<div class="route-drag-handle" title="Перетащить" aria-label="Перетащить">${GRIP_ICON}</div>` : ''}
+          <div class="route-order-num">${index + 1}</div>
+          <div class="store-info" onclick="openStoreDetail('${s.id}')">
+            <div class="store-title">${esc(s.name)}</div>
+            ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
+          </div>
+          <div class="route-edit-actions">
+            ${moveBtnsHtml}
+            <button type="button" class="route-ctrl-btn is-icon-remove" onclick="toggleStoreRoute('${s.id}', event)" title="Убрать из маршрута" aria-label="Убрать из маршрута">×</button>
+          </div>
+        </div>
       </div>
     `;
   }
 
   return `
-    <div class="card route-card ${hasUrgent ? 'card-urgent' : ''}">
-      <div class="route-card-main" onclick="openStoreDetail('${s.id}')">
+    <div class="card route-card route-upcoming-card ${hasUrgent ? 'card-urgent' : ''}" onclick="openStoreDetail('${s.id}')">
+      <div class="route-card-main">
         <div class="route-order-num">${index + 1}</div>
         <div class="store-info">
           <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
@@ -2295,7 +2552,71 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
         </div>
         ${mapBtnHtml}
       </div>
-      ${controlsHtml}
+    </div>
+  `;
+}
+
+function getTodayDatePrefixRu() {
+  const iso = getActiveTodayIso();
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+
+function renderShiftSummaryHtml(doneStops) {
+  const me = getCurrentUser();
+  const todayRu = getTodayDatePrefixRu();
+  const doneStoreIds = new Set(doneStops.map(s => String(s.id)));
+
+  const replacedTodayCount = state.archive.filter(t => {
+    const repAt = String(t.replaced_at || '').trim();
+    if (!todayRu || !repAt.startsWith(todayRu)) return false;
+    const byId = String(t.replaced_by_id || '').trim();
+    if (byId && me.id) return byId === String(me.id);
+    return doneStoreIds.has(String(t.store_id || ''));
+  }).length;
+
+  let latestTime = '';
+  let latestMs = 0;
+  doneStops.forEach(s => {
+    const parsed = parseStoreDateParts(s.route_done_at);
+    if (parsed && parsed.tsMs >= latestMs) {
+      latestMs = parsed.tsMs;
+      latestTime = parsed.timeStr || '';
+    }
+  });
+
+  const subText = latestTime
+    ? `Последний визит закрыт в ${latestTime}`
+    : 'Все запланированные точки на сегодня закрыты';
+
+  return `
+    <div class="shift-summary-card">
+      <div class="shift-summary-top">
+        <div class="shift-summary-icon" aria-hidden="true">${CHECK_ICON}</div>
+        <div class="shift-summary-head">
+          <div class="shift-summary-title">Смена завершена</div>
+          <div class="shift-summary-sub">${esc(subText)}</div>
+        </div>
+      </div>
+
+      <div class="shift-summary-stats">
+        <div class="shift-stat-box">
+          <span class="shift-stat-val">${doneStops.length}</span>
+          <span class="shift-stat-label">Точек пройдено</span>
+        </div>
+        <div class="shift-stat-box">
+          <span class="shift-stat-val">${replacedTodayCount}</span>
+          <span class="shift-stat-label">Замен сегодня</span>
+        </div>
+      </div>
+
+      <button type="button" class="shift-summary-cta" onclick="openRoutePickerModal()">
+        ${PLUS_ICON}
+        <span>Добавить ещё точку</span>
+      </button>
     </div>
   `;
 }
@@ -2426,6 +2747,8 @@ function renderRouteView() {
   const countEl = document.getElementById('countRoute');
   if (!container) return;
 
+  if (routeDrag.active) cancelRouteDrag();
+
   if (renderAccessBlockedEmpty(container)) {
     if (countEl) countEl.classList.add('hidden');
     return;
@@ -2501,7 +2824,7 @@ function renderRouteView() {
 
   const headerTitle = doneStops.length > 0
     ? (activeStops.length === 0
-      ? `Все ${pluralStops(list.length)} пройдены`
+      ? `Смена · ${pluralStops(list.length)}`
       : `Пройдено ${doneStops.length} из ${list.length}`)
     : `Сегодня · ${pluralStops(list.length)}`;
 
@@ -2520,16 +2843,39 @@ function renderRouteView() {
        </button>`
     : '';
 
-  const pickBtnHtml = !routeEditMode
+  const pickBtnHtml = !routeEditMode && activeStops.length > 0
     ? `<button type="button" class="btn-route-pick-inline" onclick="openRoutePickerModal()">
          ${PLUS_ICON}
          <span>Выбрать</span>
        </button>`
     : '';
 
-  const activeHtml = activeStops.map((s, idx) =>
-    renderRouteCardHtml(s, idx, activeStops.length, tasksByStore[s.id])
-  ).join('');
+  let activeSectionHtml = '';
+  if (activeStops.length === 0) {
+    activeSectionHtml = renderShiftSummaryHtml(doneStops);
+  } else if (routeEditMode) {
+    const editHint = activeStops.length > 1
+      ? '<div class="route-edit-hint">Тяни за ⋮⋮ слева или нажимай стрелки, чтобы поменять порядок</div>'
+      : '';
+    activeSectionHtml = `
+      ${editHint}
+      <div class="route-drag-list" id="routeDragList">
+        ${activeStops.map((s, idx) => renderRouteCardHtml(s, idx, activeStops.length, tasksByStore[s.id])).join('')}
+      </div>
+    `;
+  } else {
+    const focusStop = activeStops[0];
+    const focusHtml = renderRouteFocusCardHtml(focusStop, doneStops.length + 1, list.length, tasksByStore[focusStop.id]);
+    const restStops = activeStops.slice(1);
+    const restHtml = restStops.length
+      ? `<div class="section-label">
+           <span>Далее по маршруту</span>
+           <span class="section-label-count">${restStops.length}</span>
+         </div>
+         ${restStops.map((s, idx) => renderRouteCardHtml(s, idx + 1, activeStops.length, tasksByStore[s.id])).join('')}`
+      : '';
+    activeSectionHtml = `${focusHtml}${restHtml}`;
+  }
 
   const doneHtml = doneStops.length
     ? `<div class="section-label">
@@ -2548,10 +2894,14 @@ function renderRouteView() {
       </div>
     </div>
     ${progressBarHtml}
-    ${activeHtml}
+    ${activeSectionHtml}
     ${doneHtml}
     ${colleaguesHtml}
   `;
+
+  if (routeEditMode) {
+    bindRouteDragHandlers();
+  }
 }
 
 function openRoutePickerModal() {
@@ -4070,7 +4420,7 @@ function isAnyOverlayOpen() {
 }
 
 document.addEventListener('touchstart', e => {
-  if (ptr.refreshing || isAnyOverlayOpen() || e.touches.length !== 1) return;
+  if (ptr.refreshing || routeDrag.active || isAnyOverlayOpen() || e.touches.length !== 1) return;
   if (window.scrollY <= 1) {
     ptr.startY = e.touches[0].clientY;
     ptr.pulling = true;
