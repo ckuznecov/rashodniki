@@ -204,7 +204,7 @@ function applySmartStartTab(source) {
 
 // === ВХОД ПО КОДУ И АККАУНТ (APK / БРАУЗЕР) ===
 
-function showAuthScreen() {
+function showAuthScreen(noticeMsg = '') {
   document.getElementById('viewAuth').classList.remove('hidden');
   document.getElementById('mainTopbar').classList.add('hidden');
   document.getElementById('archiveTopbar').classList.add('hidden');
@@ -221,6 +221,7 @@ function showAuthScreen() {
 
   const input = document.getElementById('authCodeInput');
   const errEl = document.getElementById('authError');
+  const noticeEl = document.getElementById('authNotice');
   if (input) {
     input.value = '';
     setTimeout(() => input.focus(), 160);
@@ -228,6 +229,11 @@ function showAuthScreen() {
   if (errEl) {
     errEl.textContent = '';
     errEl.classList.add('hidden');
+  }
+  if (noticeEl) {
+    const msg = String(noticeMsg || '').trim();
+    noticeEl.textContent = msg;
+    noticeEl.classList.toggle('hidden', !msg);
   }
 }
 
@@ -269,8 +275,10 @@ async function submitLoginCode() {
 
     if (data && data.ok && data.user_id) {
       setSavedAuthUserId(data.user_id);
+      if (data.session_token) setSavedAuthToken(data.session_token);
       hideAuthScreen();
       applyServerData(data);
+      if (outbox.length > 0) flushOutbox(true);
       startAutoSync();
       initPushNotifications(false);
       showToast('Вход выполнен');
@@ -1346,10 +1354,17 @@ async function toggleTgNotify(checkboxEl) {
       body: JSON.stringify({
         action: 'setTgNotify',
         user_id: me.id,
+        ...getAuthPayloadFields(),
         enabled
       })
     }, 12000);
     const data = await res.json();
+    if (data && data.auth_required) {
+      state.currentUser.tgNotify = prev;
+      saveCache();
+      handleServerAuthRequired(data.error);
+      return;
+    }
     if (data && data.ok) {
       state.currentUser.tgNotify = Boolean(data.tgNotify !== undefined ? data.tgNotify : enabled);
       saveCache();
@@ -1556,6 +1571,7 @@ function logoutAccount() {
 
   confirmDialog(msg, async () => {
     const prevUid = getCurrentUser().id;
+    const prevTok = getSavedAuthToken();
     stopAutoSync();
     clearAllPendingTimers();
     hideToast();
@@ -1563,8 +1579,9 @@ function logoutAccount() {
     await saveOutbox();
     state.dataVer = '';
     lastSyncCompletedAt = 0;
-    clearPushTokenOnServer(prevUid);
+    clearPushTokenOnServer(prevUid, prevTok);
     clearAdminPrefs();
+    setSavedAuthToken('');
     setSavedAuthUserId('');
     try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
     state.stores = [];
@@ -5542,13 +5559,20 @@ function initViewportKeyboardSync() {
 (async function initApp() {
   initViewportKeyboardSync();
   initModalSwipeToClose();
+  await loadOutbox();
   if (needsStandaloneLogin()) {
-    showAuthScreen();
+    if (hasLegacyStandaloneSession()) {
+      if (outbox.length > 0) {
+        await flushOutbox(true, { allowLegacyMigration: true });
+      }
+      showAuthScreen('Обновление безопасности ReCon — запроси новый код командой /code в боте');
+    } else {
+      showAuthScreen();
+    }
     return;
   }
 
   hideAuthScreen();
-  await loadOutbox();
   loadCache();
   renderOutboxBanner();
   if (outbox.length > 0) {

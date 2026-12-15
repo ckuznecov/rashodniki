@@ -3,6 +3,7 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwcM6TiSpOH-j3DXV2Cjflq44gAIiuyAYc16I2WjhEYb_Dc/exec';
 const CACHE_KEY = 'recon_cache_v1';
 const AUTH_USER_KEY = 'recon_auth_user_id_v1';
+const AUTH_TOKEN_KEY = 'recon_auth_token_v1';
 const ADMIN_PREFS_KEY = 'recon_admin_prefs_v1';
 const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
@@ -28,8 +29,46 @@ function setSavedAuthUserId(uid) {
   } catch (_) {}
 }
 
+function getSavedAuthToken() {
+  try { return String(localStorage.getItem(AUTH_TOKEN_KEY) || '').trim(); } catch (_) { return ''; }
+}
+
+function setSavedAuthToken(tok) {
+  try {
+    if (tok) localStorage.setItem(AUTH_TOKEN_KEY, String(tok).trim());
+    else localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch (_) {}
+}
+
+function hasLegacyStandaloneSession() {
+  return !isTelegramEnv && Boolean(getSavedAuthUserId()) && !getSavedAuthToken();
+}
+
 function needsStandaloneLogin() {
-  return !isTelegramEnv && !getSavedAuthUserId();
+  return !isTelegramEnv && (!getSavedAuthUserId() || !getSavedAuthToken());
+}
+
+function getAuthPayloadFields() {
+  const fields = {};
+  if (isTelegramEnv && tg && tg.initData) {
+    fields.init_data = String(tg.initData);
+  } else {
+    const tok = getSavedAuthToken();
+    if (tok) fields.session_token = tok;
+  }
+  return fields;
+}
+
+function handleServerAuthRequired(errMsg) {
+  if (isTelegramEnv) {
+    showToast(errMsg || 'Сессия Telegram устарела — закрой и открой приложение заново', { duration: 4500 });
+    return;
+  }
+  stopAutoSync();
+  setSavedAuthToken('');
+  if (typeof showAuthScreen === 'function') {
+    showAuthScreen(errMsg || 'Сессия истекла — запроси новый код командой /code в боте');
+  }
 }
 
 function applyTheme() {
@@ -207,7 +246,7 @@ function getCurrentUser() {
   const fallbackName = u
     ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : ''))
     : '';
-  const realIsLeader = Boolean(state.currentUser?.isLeader) || id === '401326524';
+  const realIsLeader = Boolean(state.currentUser?.isLeader);
   const realIsAdmin = Boolean(state.currentUser?.isAdmin) || realIsLeader;
   const realRoleLabel = state.currentUser?.roleLabel || (realIsLeader ? 'Руководитель' : (realIsAdmin ? 'Админ' : 'СПВ'));
   const accessStatus = state.currentUser?.accessStatus || 'loading';
@@ -959,6 +998,7 @@ function markStoreTasksViewed(storeId) {
       task_ids: taskIds,
       user_id: me.id,
       user_name: me.name,
+      ...getAuthPayloadFields(),
       lite: true
     })
   }, 12000)
@@ -1131,8 +1171,10 @@ function isOutboxPhotoItem(item) {
   return Boolean(item && item.payload && (item.payload.file_base64 || item.payload.photo_base64));
 }
 
-async function flushOutbox(forceRetry = false) {
-  if (isFlushing || !outbox.length || needsStandaloneLogin()) {
+async function flushOutbox(forceRetry = false, options = {}) {
+  const allowLegacyMigration = Boolean(options && options.allowLegacyMigration);
+  const authBlocked = needsStandaloneLogin() && !(allowLegacyMigration && hasLegacyStandaloneSession());
+  if (isFlushing || !outbox.length || authBlocked) {
     renderOutboxBanner();
     return;
   }
@@ -1177,11 +1219,13 @@ async function flushOutbox(forceRetry = false) {
     const timeoutMs = firstHasPhoto ? 35000 : 15000;
     let reqPayload;
 
+    const authFields = getAuthPayloadFields();
     if (batchItems.length > 1) {
       reqPayload = {
         action: 'batch',
         user_id: me.id,
         user_name: me.name,
+        ...authFields,
         fast: true,
         client_ver: state.dataVer || '',
         ...(hasMoreAfter ? { no_data: true } : {}),
@@ -1190,12 +1234,17 @@ async function flushOutbox(forceRetry = false) {
     } else if (!firstHasPhoto) {
       reqPayload = {
         ...first.payload,
+        ...authFields,
         fast: true,
         client_ver: state.dataVer || '',
         ...(hasMoreAfter ? { no_data: true } : {})
       };
     } else {
-      reqPayload = hasMoreAfter ? { ...first.payload, no_data: true } : first.payload;
+      reqPayload = {
+        ...first.payload,
+        ...authFields,
+        ...(hasMoreAfter ? { no_data: true } : {})
+      };
     }
 
     try {
@@ -1218,6 +1267,11 @@ async function flushOutbox(forceRetry = false) {
         }
         await saveOutbox();
         if (state.selectedStoreId) renderStoreDetail();
+      } else if (data && data.auth_required) {
+        isFlushing = false;
+        setSyncing(false);
+        handleServerAuthRequired(data.error);
+        return;
       } else {
         const applied = Math.min(batchItems.length, Math.max(0, Number(data && data.appliedCount) || 0));
         if (applied > 0) {
@@ -1371,7 +1425,13 @@ async function loadData(forceFresh = false, options = {}) {
   try {
     const me = getCurrentUser();
     const params = [];
-    if (me.id) params.push(`user_id=${encodeURIComponent(me.id)}`);
+    if (isTelegramEnv && tg && tg.initData) {
+      params.push(`init_data=${encodeURIComponent(String(tg.initData))}`);
+    } else {
+      const tok = getSavedAuthToken();
+      if (tok) params.push(`session_token=${encodeURIComponent(tok)}`);
+      else if (me.id) params.push(`user_id=${encodeURIComponent(me.id)}`);
+    }
     if (forceFresh) {
       params.push('fresh=1');
     } else if (hasRenderedData && state.dataVer) {
@@ -1381,6 +1441,10 @@ async function loadData(forceFresh = false, options = {}) {
 
     const res = await fetchWithTimeout(url, {}, silent ? 12000 : 15000);
     const data = await res.json();
+    if (data && data.auth_required) {
+      handleServerAuthRequired(data.error);
+      return;
+    }
     if (data && data.ok && outbox.length === 0 && !hasPendingLocalEdits()) {
       if (data.unchanged) {
         if (data.ver) state.dataVer = String(data.ver).trim();
@@ -1488,7 +1552,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.5.2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.6.0').catch(() => {});
   });
 }
 
@@ -1519,6 +1583,7 @@ async function sendPushTokenToServer(token) {
       body: JSON.stringify({
         action: 'savePushToken',
         user_id: me.id,
+        ...getAuthPayloadFields(),
         token: cleanToken
       })
     }, 12000);
@@ -1530,16 +1595,19 @@ async function sendPushTokenToServer(token) {
   } catch (_) {}
 }
 
-function clearPushTokenOnServer(userId) {
+function clearPushTokenOnServer(userId, sessionToken) {
   const uid = String(userId || '').trim();
-  if (!uid || !isCapacitorEnv) return;
+  const tok = String(sessionToken || '').trim();
+  if (isTelegramEnv || (!uid && !tok)) return;
   lastSyncedPushKey = '';
   lastMarkedApkUserId = '';
   fetchWithTimeout(API_URL, {
     method: 'POST',
     body: JSON.stringify({
       action: 'clearPushToken',
-      user_id: uid
+      user_id: uid,
+      session_token: tok,
+      clear_push: isCapacitorEnv
     })
   }, 8000).catch(() => {});
 }
@@ -1650,7 +1718,8 @@ function syncApkPresence() {
     method: 'POST',
     body: JSON.stringify({
       action: 'markApk',
-      user_id: me.id
+      user_id: me.id,
+      ...getAuthPayloadFields()
     })
   }, 10000)
     .then(res => res.json())

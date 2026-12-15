@@ -6276,3 +6276,14 @@ body.modal-open .detail-bottom-bar {
 .lightbox-controls {
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
+/* === УВЕДОМЛЕНИЕ ОБНОВЛЕНИЯ СЕССИИ НА ЭКРАНЕ ВХОДА (v1.6.0) === */
+.auth-notice {
+  margin: -8px 0 14px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-tint);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.38;
+}
