@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.6.0" />
+  <link rel="stylesheet" href="style.css?v=1.7.0" />
 </head>
 <body>
 
@@ -362,7 +362,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.6.0</div>
+    <div class="account-version">ReCon · v1.7.0</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -660,6 +660,21 @@
     </div>
   </div>
 
+  <!-- Шторка админа: детализация и правка массовой задачи -->
+  <div class="modal-bg" id="bulkDetailModal" onclick="closeModal('bulkDetailModal', event)">
+    <div class="modal modal-picker" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="picker-header">
+        <h3 id="bulkDetailTitle">Задача по магазинам</h3>
+        <span class="picker-selected-pill" id="bulkDetailProgressPill">0 / 0</span>
+      </div>
+      <div class="bulk-scroll-body" id="bulkDetailBody"></div>
+      <div class="picker-footer" id="bulkDetailFooter">
+        <button type="button" class="btn" onclick="closeModal('bulkDetailModal')">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Шторка действий с магазином (меню «⋯») -->
   <div class="modal-bg" id="storeActionsModal" onclick="closeModal('storeActionsModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
@@ -717,6 +732,14 @@
       <div class="lb-counter hidden" id="lbCounter">1 / 1</div>
       <div class="lb-role-badge hidden" id="lbRoleBadge"></div>
     </div>
+    <button type="button" class="lightbox-delete hidden" id="lbDeleteBtn" onclick="deleteCurrentLightboxMedia()" title="Удалить фото" aria-label="Удалить фото">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+        <path d="M10 11v6"/>
+        <path d="M14 11v6"/>
+      </svg>
+    </button>
     <button type="button" class="lightbox-close" onclick="closeLightbox()" aria-label="Закрыть">×</button>
 
     <button type="button" class="lb-nav-btn prev hidden" id="lbPrevBtn" onclick="stepLightboxSlide(-1)" aria-label="Назад">‹</button>
@@ -735,8 +758,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.6.0"></script>
-  <script src="lightbox.js?v=1.6.0"></script>
-  <script src="app.js?v=1.6.0"></script>
+  <script src="sync.js?v=1.7.0"></script>
+  <script src="lightbox.js?v=1.7.0"></script>
+  <script src="app.js?v=1.7.0"></script>
 </body>
 </html>

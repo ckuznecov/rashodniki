@@ -1,6 +1,7 @@
 // === ГАЛЕРЕЯ LIGHTBOX (ФОТО С ЗУМОМ, БЕЙДЖАМИ «ДО/ПОСЛЕ» И СВАЙПОМ ЗАКРЫТИЯ) ===
 
 const lb = {
+  taskId: '',
   items: [],
   index: 0,
   scale: 1,
@@ -40,6 +41,7 @@ const lbCounter = document.getElementById('lbCounter');
 const lbRoleBadge = document.getElementById('lbRoleBadge');
 const lbPrevBtn = document.getElementById('lbPrevBtn');
 const lbNextBtn = document.getElementById('lbNextBtn');
+const lbDeleteBtn = document.getElementById('lbDeleteBtn');
 
 function getHighResPhotoUrl(url) {
   if (!url) return '';
@@ -77,7 +79,35 @@ function renderLightboxSlide() {
     }
   }
 
+  if (lbDeleteBtn) {
+    const canDel = typeof canDeleteTaskMediaItem === 'function'
+      ? canDeleteTaskMediaItem(lb.taskId, item)
+      : false;
+    lbDeleteBtn.classList.toggle('hidden', !canDel);
+  }
+
   lbImg.src = getHighResPhotoUrl(localThumbUrls[item.id] || item.url);
+}
+
+function deleteCurrentLightboxMedia() {
+  const item = lb.items[lb.index];
+  if (!item || !lb.taskId) return;
+  if (typeof canDeleteTaskMediaItem === 'function' && !canDeleteTaskMediaItem(lb.taskId, item)) return;
+  haptic('light');
+  const taskId = lb.taskId;
+  const mediaId = item.id;
+  confirmDialog('Удалить это фото? Остальные фото и текст сохранятся.', () => {
+    if (typeof deleteTaskSingleMedia === 'function') {
+      deleteTaskSingleMedia(taskId, mediaId);
+    }
+    lb.items = lb.items.filter(m => String(m.id) !== String(mediaId));
+    if (!lb.items.length) {
+      closeLightbox();
+      return;
+    }
+    if (lb.index >= lb.items.length) lb.index = lb.items.length - 1;
+    renderLightboxSlide();
+  }, { okText: 'Удалить', danger: true });
 }
 
 function stepLightboxSlide(delta) {
@@ -333,7 +363,8 @@ function openMediaLightbox(taskId, startIndex = 0) {
   const media = getTaskMedia(task);
   if (!media.length) return;
 
-  lb.items = media;
+  lb.taskId = String(taskId || '');
+  lb.items = [...media];
   lb.index = Math.max(0, Math.min(startIndex, media.length - 1));
   lbOverlay.classList.add('open');
   if (typeof syncBodyModalLock === 'function') syncBodyModalLock();
@@ -344,6 +375,8 @@ function closeLightbox() {
   lbOverlay.classList.remove('open');
   lbOverlay.style.background = '';
   resetLightboxZoom(false);
+  lb.taskId = '';
   lb.items = [];
+  if (lbDeleteBtn) lbDeleteBtn.classList.add('hidden');
   if (typeof syncBodyModalLock === 'function') syncBodyModalLock();
 }

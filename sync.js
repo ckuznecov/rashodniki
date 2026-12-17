@@ -117,6 +117,7 @@ let state = {
   archivedStores: [],
   openTasks: [],
   archive: [],
+  archiveTotals: {},
   technicians: {},
   team: [],
   cities: [...DEFAULT_CITIES],
@@ -154,6 +155,7 @@ let pendingConfirmCallback = null;
 
 const localThumbUrls = {};
 const sentViewTaskIds = new Set();
+const loadedFullArchiveStoreIds = new Set();
 const pendingCompletions = {};
 const pendingVisitCompletions = {};
 
@@ -568,28 +570,26 @@ function normalizeTask(t) {
       })
     : [];
 
-  const assigned_id = String(t.assigned_id || '').trim();
-  const assigned_name = (assigned_id && techMap[assigned_id])
-    ? techMap[assigned_id]
-    : String(t.assigned_name || '').trim();
-
   const replaced_by_id = String(t.replaced_by_id || '').trim();
   const replaced_by_name = (replaced_by_id && techMap[replaced_by_id])
     ? techMap[replaced_by_id]
     : String(t.replaced_by_name || '').trim();
 
   return {
-    ...t,
+    id: String(t.id || ''),
+    store_id: String(t.store_id || ''),
+    store_name: String(t.store_name || ''),
+    part: String(t.part || ''),
+    note: String(t.note || ''),
+    status: String(t.status || 'open'),
+    urgent: Boolean(t.urgent),
+    photo_url: media.length ? media[0].url : String(t.photo_url || ''),
     media,
     viewed_by,
-    assigned_id,
-    assigned_name,
     created_at: formatDateDisplay(t.created_at),
     replaced_at: formatDateDisplay(t.replaced_at),
-    assigned_at: formatDateDisplay(t.assigned_at),
     replaced_by_id,
-    replaced_by_name
-  ,
+    replaced_by_name,
     kind: String(t.kind || '').trim() || 'part',
     batch_id: String(t.batch_id || '').trim(),
     resolution_note: String(t.resolution_note || '').trim()
@@ -726,6 +726,7 @@ function saveCache() {
       archivedStores: state.archivedStores,
       openTasks: stripHeavyForCache(state.openTasks),
       archive: stripHeavyForCache(state.archive),
+      archiveTotals: state.archiveTotals || {},
       technicians: state.technicians || {},
       team: Array.isArray(state.team) ? state.team : [],
       cities: state.cities || DEFAULT_CITIES,
@@ -758,6 +759,7 @@ function loadCache() {
     state.archivedStores = (parsed.archivedStores || []).map(normalizeStore);
     state.openTasks = (parsed.openTasks || []).map(normalizeTask);
     state.archive = (parsed.archive || []).map(normalizeTask);
+    state.archiveTotals = (parsed.archiveTotals && typeof parsed.archiveTotals === 'object') ? parsed.archiveTotals : {};
     applyAdminPrefsIfNeeded();
     sanitizeSelectedCity();
     hasRenderedData = true;
@@ -839,6 +841,10 @@ function applyServerData(data) {
   }
   if (Array.isArray(data.archive)) {
     state.archive = data.archive.map(normalizeTask);
+    loadedFullArchiveStoreIds.clear();
+  }
+  if (data.archiveTotals && typeof data.archiveTotals === 'object') {
+    state.archiveTotals = data.archiveTotals;
   }
 
   applyAdminPrefsIfNeeded();
@@ -851,6 +857,8 @@ function applyServerData(data) {
     state.archivedStores = [];
     state.openTasks = [];
     state.archive = [];
+    state.archiveTotals = {};
+    loadedFullArchiveStoreIds.clear();
     state.team = [];
     state.selectedStoreId = null;
     state.dataVer = '';
@@ -1552,7 +1560,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.6.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.7.0').catch(() => {});
   });
 }
 

@@ -95,6 +95,12 @@ function captureModalSnapshot(modalId) {
       note: String(document.getElementById('completeNoteInput')?.value || ''),
       mediaIds: completeReportMediaItems.map(m => m.id)
     });
+  } else if (modalId === 'bulkDetailModal') {
+    modalInitialSnapshots[modalId] = JSON.stringify({
+      part: String(document.getElementById('bulkEditPartInput')?.value || ''),
+      note: String(document.getElementById('bulkEditNoteInput')?.value || ''),
+      urgent: Boolean(document.getElementById('bulkEditUrgentInput')?.checked)
+    });
   }
 }
 
@@ -128,6 +134,13 @@ function isModalDirty(modalId) {
     cur = JSON.stringify({
       note: String(document.getElementById('completeNoteInput')?.value || ''),
       mediaIds: completeReportMediaItems.map(m => m.id)
+    });
+  } else if (modalId === 'bulkDetailModal') {
+    if (!bulkDetailEditing) return false;
+    cur = JSON.stringify({
+      part: String(document.getElementById('bulkEditPartInput')?.value || ''),
+      note: String(document.getElementById('bulkEditNoteInput')?.value || ''),
+      urgent: Boolean(document.getElementById('bulkEditUrgentInput')?.checked)
     });
   } else {
     return false;
@@ -563,14 +576,16 @@ function renderAdminView() {
         const total = b.openCount + b.doneCount;
         const pct = total > 0 ? Math.round((b.doneCount / total) * 100) : 0;
         return `
-          <div class="admin-bulk-card">
+          <div class="admin-bulk-card is-clickable" onclick="openBulkDetailModal('${esc(b.batch_id)}')">
             <div class="bulk-batch-top">
               <div class="store-info">
                 ${b.urgent ? '<span class="status-pill is-urgent" style="margin-bottom:4px;">Срочно</span>' : ''}
                 <div class="bulk-batch-title">${esc(b.part)}</div>
                 ${b.note ? `<div class="bulk-batch-note">${esc(b.note)}</div>` : ''}
               </div>
-              <button type="button" class="btn-sm btn-danger" onclick="deleteBulkTaskBatch('${esc(b.batch_id)}')">Удалить</button>
+              <svg class="settings-chevron bulk-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
             </div>
             <div class="admin-bulk-progress-track">
               <div class="admin-bulk-progress-fill" style="width:${pct}%"></div>
@@ -649,7 +664,7 @@ function buildAdminTodayEvents(scopedActiveStores) {
     if (!taskClosedAtByStore[sid]) taskClosedAtByStore[sid] = new Set();
     taskClosedAtByStore[sid].add(repAt);
 
-    const actor = shortActorName(t.replaced_by_name || t.assigned_name);
+    const actor = shortActorName(t.replaced_by_name || '');
     const isTask = t.kind === 'admin';
     const title = isTask
       ? (actor ? `Выполнил «${t.part}»` : `Выполнено «${t.part}»`)
@@ -1189,9 +1204,6 @@ function submitBulkTask() {
       photo_url: photo || '',
       media: uiMedia.map(m => ({ ...m })),
       viewed_by: me.id ? [{ id: me.id, name: me.name || (isRealLeader() ? 'Руководитель' : 'Админ'), at: ts }] : [],
-      assigned_id: '',
-      assigned_name: '',
-      assigned_at: '',
       replaced_by_id: '',
       replaced_by_name: '',
       kind: 'admin',
@@ -1216,11 +1228,214 @@ function submitBulkTask() {
   }, `Задача (${targets.length}): ${part}`);
 }
 
+let activeBulkDetailId = '';
+let bulkDetailEditing = false;
+
+function openBulkDetailModal(batchId) {
+  if (!isRealAdmin() || !batchId) return;
+  haptic('light');
+  activeBulkDetailId = String(batchId);
+  bulkDetailEditing = false;
+  delete modalInitialSnapshots['bulkDetailModal'];
+  renderBulkDetailModalContent();
+  openSheetModal('bulkDetailModal');
+}
+
+function startBulkDetailEdit() {
+  if (!isRealAdmin() || !activeBulkDetailId) return;
+  haptic('light');
+  bulkDetailEditing = true;
+  renderBulkDetailModalContent();
+  captureModalSnapshot('bulkDetailModal');
+  setTimeout(() => {
+    document.getElementById('bulkEditPartInput')?.focus();
+  }, 120);
+}
+
+function cancelBulkDetailEdit() {
+  haptic('light');
+  bulkDetailEditing = false;
+  delete modalInitialSnapshots['bulkDetailModal'];
+  renderBulkDetailModalContent();
+}
+
+function saveBulkDetailEdit() {
+  if (!isRealAdmin() || !activeBulkDetailId) return;
+  if (isActionDebounced('edit_bulk_' + activeBulkDetailId, 500)) return;
+  const part = String(document.getElementById('bulkEditPartInput')?.value || '').trim();
+  const note = String(document.getElementById('bulkEditNoteInput')?.value || '').trim();
+  const urgent = Boolean(document.getElementById('bulkEditUrgentInput')?.checked);
+  if (!part) { showToast('Напиши текст задачи'); return; }
+
+  const batchId = activeBulkDetailId;
+  haptic('medium');
+  bulkDetailEditing = false;
+  delete modalInitialSnapshots['bulkDetailModal'];
+
+  state.openTasks.forEach(t => {
+    if (String(t.batch_id || '') === batchId) {
+      t.part = part;
+      t.note = note;
+      t.urgent = urgent;
+    }
+  });
+
+  saveCache();
+  renderAll();
+  showToast('Задача обновлена');
+
+  queueAction({
+    action: 'editBulkTask',
+    batch_id: batchId,
+    part,
+    note,
+    urgent
+  }, `Правка задачи: ${part}`);
+}
+
+function openBulkDetailStore(storeId, targetTab) {
+  if (!storeId) return;
+  bulkDetailEditing = false;
+  delete modalInitialSnapshots['bulkDetailModal'];
+  closeModal('bulkDetailModal');
+  openStoreDetail(storeId, targetTab || 'open');
+}
+
+function renderBulkDetailModalContent() {
+  const bodyEl = document.getElementById('bulkDetailBody');
+  const pillEl = document.getElementById('bulkDetailProgressPill');
+  const footerEl = document.getElementById('bulkDetailFooter');
+  if (!bodyEl || !activeBulkDetailId) return;
+
+  const batchId = activeBulkDetailId;
+  const openList = state.openTasks.filter(t => String(t.batch_id || '') === batchId);
+  const doneList = state.archive.filter(t => String(t.batch_id || '') === batchId);
+  const sample = openList[0] || doneList[0];
+
+  if (!sample) {
+    closeModal('bulkDetailModal');
+    return;
+  }
+
+  const total = openList.length + doneList.length;
+  const pct = total > 0 ? Math.round((doneList.length / total) * 100) : 0;
+  if (pillEl) {
+    pillEl.textContent = `${doneList.length} / ${total}`;
+  }
+
+  let topBlockHtml = '';
+  if (bulkDetailEditing) {
+    topBlockHtml = `
+      <div class="bulk-detail-edit-box">
+        <input class="input" id="bulkEditPartInput" type="text" maxlength="140" value="${esc(sample.part)}" placeholder="Что нужно сделать? *" />
+        <input class="input" id="bulkEditNoteInput" type="text" maxlength="300" value="${esc(sample.note || '')}" placeholder="Комментарий (необязательно)" />
+        <label class="urgent-toggle">
+          <span class="urgent-toggle-label">
+            <span class="urgent-dot"></span>
+            Срочно (придёт уведомление)
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="bulkEditUrgentInput" ${sample.urgent ? 'checked' : ''} onchange="haptic('light')" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+        <div class="bulk-detail-edit-btns">
+          <button type="button" class="btn-modal-secondary" onclick="cancelBulkDetailEdit()">Отмена</button>
+          <button type="button" class="btn" onclick="saveBulkDetailEdit()">Сохранить</button>
+        </div>
+      </div>
+    `;
+  } else {
+    const actionsHtml = openList.length > 0
+      ? `<div class="bulk-detail-actions">
+           <button type="button" class="btn-sm btn-ghost bulk-detail-act-btn" onclick="startBulkDetailEdit()">${EDIT_ICON}<span>Изменить</span></button>
+           <button type="button" class="btn-sm btn-danger bulk-detail-act-btn" onclick="deleteBulkTaskBatch('${esc(batchId)}')">${TRASH_ICON}<span>Удалить оставшиеся</span></button>
+         </div>`
+      : '';
+    topBlockHtml = `
+      <div class="bulk-detail-summary">
+        ${sample.urgent ? '<span class="status-pill is-urgent" style="margin-bottom:5px;">Срочно</span>' : ''}
+        <div class="bulk-batch-title">${esc(sample.part)}</div>
+        ${sample.note ? `<div class="bulk-batch-note">${esc(sample.note)}</div>` : ''}
+        <div class="admin-bulk-progress-track">
+          <div class="admin-bulk-progress-fill" style="width:${pct}%"></div>
+        </div>
+        <div class="bulk-batch-meta">
+          <span>${esc(sample.created_at)}</span>
+          <span class="bulk-batch-progress ${openList.length === 0 ? 'is-done' : ''}">Выполнено ${doneList.length} из ${total}</span>
+        </div>
+        ${actionsHtml}
+      </div>
+    `;
+  }
+
+  const sortByStore = (a, b) => {
+    const sa = findAnyStore(a.store_id);
+    const sb = findAnyStore(b.store_id);
+    const ca = sa ? (sa.city || '') : '';
+    const cb = sb ? (sb.city || '') : '';
+    if (ca !== cb) return ca.localeCompare(cb, 'ru');
+    return String(a.store_name || '').localeCompare(String(b.store_name || ''), 'ru');
+  };
+
+  const renderStoreRow = (t, isDone) => {
+    const st = findAnyStore(t.store_id);
+    const city = st ? st.city : '';
+    const cityChip = city ? `<span class="store-city-chip">${esc(shortCityLabel(city))}</span>` : '';
+    const addr = st && st.address ? st.address : '';
+    let subHtml = '';
+    if (isDone) {
+      const doneParts = [];
+      if (t.replaced_by_name) doneParts.push(t.replaced_by_name);
+      if (t.replaced_at) doneParts.push(t.replaced_at);
+      subHtml = `<div class="bulk-store-sub">${cityChip}${esc(doneParts.join(' · ') || 'Выполнено')}</div>`;
+      if (t.resolution_note) {
+        subHtml += `<div class="bulk-store-res">Итог: ${esc(t.resolution_note)}</div>`;
+      }
+    } else if (cityChip || addr) {
+      subHtml = `<div class="bulk-store-sub">${cityChip}${esc(addr)}</div>`;
+    }
+
+    return `
+      <button type="button" class="bulk-detail-store-row ${isDone ? 'is-done' : ''}" onclick="openBulkDetailStore('${esc(t.store_id)}', '${isDone ? 'archive' : 'open'}')">
+        <span class="bulk-detail-dot ${isDone ? 'is-done' : (t.urgent ? 'is-urgent' : '')}" aria-hidden="true">${isDone ? CHECK_ICON : ''}</span>
+        <span class="bulk-detail-store-info">
+          <div class="bulk-detail-store-name">${esc((st && st.name) || t.store_name || 'Магазин')}</div>
+          ${subHtml}
+        </span>
+        <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+    `;
+  };
+
+  let listsHtml = '';
+  if (openList.length) {
+    listsHtml += `<div class="picker-section-label">Осталось выполнить (${openList.length})</div>`;
+    listsHtml += [...openList].sort(sortByStore).map(t => renderStoreRow(t, false)).join('');
+  }
+  if (doneList.length) {
+    listsHtml += `<div class="picker-section-label">Выполнено (${doneList.length})</div>`;
+    listsHtml += [...doneList].sort(sortByStore).map(t => renderStoreRow(t, true)).join('');
+  }
+
+  bodyEl.innerHTML = topBlockHtml + listsHtml;
+  if (footerEl) {
+    footerEl.classList.toggle('hidden', bulkDetailEditing);
+  }
+}
+
 function deleteBulkTaskBatch(batchId) {
   if (!isRealAdmin() || !batchId) return;
   confirmDialog('Удалить эту задачу со всех оставшихся магазинов?', () => {
     haptic('heavy');
     state.openTasks = state.openTasks.filter(t => String(t.batch_id || '') !== String(batchId));
+    if (activeBulkDetailId === String(batchId)) {
+      bulkDetailEditing = false;
+      delete modalInitialSnapshots['bulkDetailModal'];
+      closeModal('bulkDetailModal');
+    }
     saveCache();
     renderAll();
     showToast('Задача удалена');
@@ -1588,6 +1803,8 @@ function logoutAccount() {
     state.archivedStores = [];
     state.openTasks = [];
     state.archive = [];
+    state.archiveTotals = {};
+    loadedFullArchiveStoreIds.clear();
     state.selectedStoreId = null;
     state.tab = 'stores';
     state.lastMainTab = 'stores';
@@ -1633,6 +1850,10 @@ function logoutAccount() {
 function handleSystemBack() {
   if (document.getElementById('confirmModal')?.classList.contains('open')) {
     closeConfirmModal();
+    return;
+  }
+  if (document.getElementById('bulkDetailModal')?.classList.contains('open')) {
+    requestCloseModal('bulkDetailModal');
     return;
   }
   if (document.getElementById('bulkTaskModal')?.classList.contains('open')) {
@@ -1908,6 +2129,9 @@ function renderAll() {
   }
   if (document.getElementById('bulkTaskModal')?.classList.contains('open')) {
     renderBulkTaskModalContent();
+  }
+  if (document.getElementById('bulkDetailModal')?.classList.contains('open') && !bulkDetailEditing) {
+    renderBulkDetailModalContent();
   }
   renderOutboxBanner();
 }
@@ -2327,17 +2551,6 @@ function undoCompleteStoreVisit(storeId) {
     store.route_done_at = entry.prevStoreState.route_done_at;
   }
 
-  if (Array.isArray(entry.releasedTasks)) {
-    entry.releasedTasks.forEach(prev => {
-      const task = state.openTasks.find(t => t.id === prev.id);
-      if (task) {
-        task.assigned_id = prev.assigned_id;
-        task.assigned_name = prev.assigned_name;
-        task.assigned_at = prev.assigned_at;
-      }
-    });
-  }
-
   if (entry.prevPromptStoreId === storeId) {
     promptCompleteVisitStoreId = storeId;
   }
@@ -2382,24 +2595,8 @@ function executeCompleteStoreVisit(storeId) {
     store.route_done_at = ts;
   }
 
-  // Открытые дела НЕ закрываем — только снимаем «В работе»
-  let remainingOpen = 0;
-  const releasedTasks = [];
-  state.openTasks.forEach(t => {
-    if (t.store_id !== store.id || t.status !== 'open') return;
-    remainingOpen++;
-    if (String(t.assigned_id || '').trim() === String(me.id)) {
-      releasedTasks.push({
-        id: t.id,
-        assigned_id: t.assigned_id || '',
-        assigned_name: t.assigned_name || '',
-        assigned_at: t.assigned_at || ''
-      });
-      t.assigned_id = '';
-      t.assigned_name = '';
-      t.assigned_at = '';
-    }
-  });
+  // Открытые дела НЕ закрываем при завершении визита
+  const remainingOpen = state.openTasks.filter(t => t.store_id === store.id && t.status === 'open').length;
 
   saveCache();
   renderAll();
@@ -2409,7 +2606,6 @@ function executeCompleteStoreVisit(storeId) {
     store_id: store.id,
     user_id: me.id,
     user_name: me.name,
-    release_open_tasks: true
   };
   const label = `Визит: ${store.name}`;
 
@@ -2422,7 +2618,6 @@ function executeCompleteStoreVisit(storeId) {
     storeId: store.id,
     prevStoreState,
     prevPromptStoreId,
-    releasedTasks,
     payload,
     label
   };
@@ -3942,7 +4137,7 @@ function renderArchivedStores() {
   const showCityChip = canSwitchCities() && state.selectedCity === 'all';
 
   box.innerHTML = list.map(s => {
-    const replacedCount = state.archive.filter(t => t.store_id === s.id).length;
+    const replacedCount = Math.max(state.archive.filter(t => t.store_id === s.id).length, Number((state.archiveTotals || {})[s.id]) || 0);
     const metaParts = [];
     if (s.archived_at) metaParts.push(`С ${s.archived_at}`);
     if (replacedCount) metaParts.push(`В истории: ${replacedCount}`);
@@ -4050,16 +4245,18 @@ function openStoreActionsModal() {
           </div>
         </button>
       `);
-      rows.push(`<div class="settings-divider"></div>`);
-      rows.push(`
-        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionDelete()">
-          <div class="settings-row-icon is-danger" aria-hidden="true">${TRASH_ICON}</div>
-          <div class="settings-row-info">
-            <div class="settings-row-title is-danger">Удалить магазин</div>
-            <div class="settings-row-sub">Удалить вместе с открытыми делами</div>
-          </div>
-        </button>
-      `);
+      if (getCurrentUser().isAdmin) {
+        rows.push(`<div class="settings-divider"></div>`);
+        rows.push(`
+          <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionDelete()">
+            <div class="settings-row-icon is-danger" aria-hidden="true">${TRASH_ICON}</div>
+            <div class="settings-row-info">
+              <div class="settings-row-title is-danger">Удалить магазин</div>
+              <div class="settings-row-sub">Удалить вместе с открытыми делами</div>
+            </div>
+          </button>
+        `);
+      }
     } else {
       rows.push(`<div class="settings-divider"></div>`);
       rows.push(`
@@ -4304,7 +4501,8 @@ function renderStoreDetail() {
   }
 
   document.getElementById('storeTabOpen').textContent = `Активные (${openTasks.length})`;
-  document.getElementById('storeTabArchive').textContent = `История (${storeArchive.length})`;
+  const totalStoreArchive = Math.max(storeArchive.length, Number((state.archiveTotals || {})[store.id]) || 0);
+  document.getElementById('storeTabArchive').textContent = `История (${totalStoreArchive})`;
   document.getElementById('storeTabOpen').classList.toggle('active', state.storeTab === 'open');
   document.getElementById('storeTabArchive').classList.toggle('active', state.storeTab === 'archive');
   document.getElementById('storeOpenView').classList.toggle('hidden', state.storeTab !== 'open');
@@ -4355,10 +4553,11 @@ function renderStoreDetail() {
 
       const mediaGridHtml = renderMediaGridHtml(t);
 
+      const canEditTask = t.kind !== 'admin' || getCurrentUser().isAdmin;
       const headerActionsHtml = !archived
         ? `<div class="task-header-actions">
              <button type="button" class="icon-btn" onclick="triggerExistingTaskMedia('${t.id}')" title="Добавить фото" aria-label="Добавить фото">${CAM_ICON}</button>
-             <button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}" aria-label="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}">${EDIT_ICON}</button>
+             ${canEditTask ? `<button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}" aria-label="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}">${EDIT_ICON}</button>` : ''}
            </div>`
         : '';
 
@@ -4436,7 +4635,7 @@ function renderStoreDetail() {
         `;
       }
 
-      const doneBy = t.replaced_by_name || t.assigned_name || '';
+      const doneBy = t.replaced_by_name || '' || '';
       const metaParts = [t.replaced_at];
       if (doneBy) metaParts.push(doneBy);
       const resNoteHtml = t.resolution_note
@@ -4457,9 +4656,119 @@ function renderStoreDetail() {
         </div>
       `;
     }).join('');
+
+    const missingCount = totalStoreArchive - storeArchive.length;
+    if (missingCount > 0 && !loadedFullArchiveStoreIds.has(store.id)) {
+      const isLoadingThis = loadingStoreArchiveId === store.id;
+      archiveBox.innerHTML += `
+        <button type="button" class="btn-load-more-archive" onclick="loadFullStoreArchive('${esc(store.id)}')" ${isLoadingThis ? 'disabled' : ''}>
+          ${isLoadingThis ? 'Загружаю историю...' : `Показать всю историю (ещё ${missingCount})`}
+        </button>
+      `;
+    }
   }
 
 
+}
+
+let loadingStoreArchiveId = null;
+
+async function loadFullStoreArchive(storeId) {
+  if (!storeId || loadingStoreArchiveId) return;
+  haptic('light');
+  loadingStoreArchiveId = storeId;
+  renderStoreDetail();
+
+  try {
+    const me = getCurrentUser();
+    const params = ['action=storeArchive', `store_id=${encodeURIComponent(storeId)}`];
+    if (isTelegramEnv && tg && tg.initData) {
+      params.push(`init_data=${encodeURIComponent(String(tg.initData))}`);
+    } else {
+      const tok = getSavedAuthToken();
+      if (tok) params.push(`session_token=${encodeURIComponent(tok)}`);
+      else if (me.id) params.push(`user_id=${encodeURIComponent(me.id)}`);
+    }
+    const res = await fetchWithTimeout(`${API_URL}?${params.join('&')}`, {}, 18000);
+    const data = await res.json();
+    if (data && data.auth_required) {
+      handleServerAuthRequired(data.error);
+      return;
+    }
+    if (data && data.ok && Array.isArray(data.archive)) {
+      const incoming = data.archive.map(normalizeTask);
+      const otherStores = state.archive.filter(t => String(t.store_id) !== String(storeId));
+      state.archive = [...incoming, ...otherStores];
+      if (!state.archiveTotals) state.archiveTotals = {};
+      state.archiveTotals[storeId] = incoming.length;
+      loadedFullArchiveStoreIds.add(storeId);
+      saveCache();
+    } else {
+      showToast((data && data.error) ? data.error : 'Не удалось загрузить историю');
+    }
+  } catch (_) {
+    showToast('Нет связи — не удалось загрузить историю');
+  } finally {
+    loadingStoreArchiveId = null;
+    if (state.selectedStoreId === storeId) renderStoreDetail();
+  }
+}
+
+function canDeleteTaskMediaItem(taskId, mediaItem) {
+  if (!taskId || !mediaItem || !mediaItem.id) return false;
+  const task = state.openTasks.find(t => t.id === taskId) || state.archive.find(t => t.id === taskId);
+  if (!task) return false;
+  if (isStoreArchived(task.store_id)) return false;
+  if (task.kind === 'admin' && mediaItem.role !== 'result' && !getCurrentUser().isAdmin) return false;
+  return true;
+}
+
+function deleteTaskSingleMedia(taskId, mediaId) {
+  const task = state.openTasks.find(t => t.id === taskId) || state.archive.find(t => t.id === taskId);
+  if (!task || !mediaId) return;
+  const curMedia = getTaskMedia(task);
+  const targetItem = curMedia.find(m => String(m.id) === String(mediaId));
+  if (!targetItem || !canDeleteTaskMediaItem(taskId, targetItem)) return;
+
+  haptic('medium');
+  const nextMedia = curMedia.filter(m => String(m.id) !== String(mediaId));
+  task.media = nextMedia;
+  task.photo_url = nextMedia.length ? nextMedia[0].url : '';
+  delete localThumbUrls[mediaId];
+
+  // Если фото ещё ждёт отправки в outbox — убираем прямо из очереди
+  const outIdx = outbox.findIndex(item => item.payload && item.payload.action === 'addTaskMedia' && String(item.payload.media_id) === String(mediaId));
+  if (outIdx !== -1) {
+    outbox.splice(outIdx, 1);
+    saveOutbox();
+    saveCache();
+    renderAll();
+    showToast('Фото удалено');
+    return;
+  }
+
+  // Если фото было в отложенном Undo-закрытии — убираем из extraActions
+  if (pendingCompletions[taskId] && Array.isArray(pendingCompletions[taskId].extraActions)) {
+    const beforeLen = pendingCompletions[taskId].extraActions.length;
+    pendingCompletions[taskId].extraActions = pendingCompletions[taskId].extraActions.filter(
+      ex => !(ex && ex.payload && String(ex.payload.media_id) === String(mediaId))
+    );
+    if (pendingCompletions[taskId].extraActions.length !== beforeLen) {
+      saveCache();
+      renderAll();
+      showToast('Фото удалено');
+      return;
+    }
+  }
+
+  saveCache();
+  renderAll();
+  showToast('Фото удалено');
+  queueAction({
+    action: 'removeTaskMedia',
+    task_id: taskId,
+    media_id: mediaId
+  }, `Удаление фото: ${task.part}`);
 }
 
 // === МОДАЛКИ МАГАЗИНА ===
@@ -4675,6 +4984,10 @@ function restoreStore(storeId, e) {
 }
 
 function deleteStorePermanently(storeId) {
+  if (!getCurrentUser().isAdmin) {
+    showToast('Только администратор может удалять магазины');
+    return;
+  }
   const store = findAnyStore(storeId);
   const msg = `Удалить «${store ? store.name : 'магазин'}» навсегда?`;
   confirmDialog(msg, () => {
@@ -4749,9 +5062,12 @@ function openAddTaskModal() {
 function openEditTaskModal(taskId) {
   const task = state.openTasks.find(t => t.id === taskId);
   if (!task) return;
-  haptic('light');
-
   const isTask = task.kind === 'admin';
+  if (isTask && !getCurrentUser().isAdmin) {
+    showToast('Только администратор может изменять задачи руководителя');
+    return;
+  }
+  haptic('light');
   taskModalMode = 'edit';
   editingTaskId = taskId;
   modalMediaItems = getTaskMedia(task).map(m => ({ ...m, isNew: false }));
@@ -4852,9 +5168,6 @@ function saveTask() {
       photo_url: uiMediaList.length ? uiMediaList[0].url : '',
       media: uiMediaList,
       viewed_by: me.id ? [{ id: me.id, name: me.name || 'СПВ', at: ts }] : [],
-      assigned_id: '',
-      assigned_name: '',
-      assigned_at: '',
       replaced_by_id: '',
       replaced_by_name: ''
     });
@@ -4900,6 +5213,10 @@ function deleteCurrentTask() {
   const taskId = editingTaskId;
   const task = state.openTasks.find(t => t.id === taskId);
   const isTask = Boolean(task && task.kind === 'admin');
+  if (isTask && !getCurrentUser().isAdmin) {
+    showToast('Только администратор может удалять задачи руководителя');
+    return;
+  }
   const msg = isTask
     ? 'Удалить задачу без сохранения в историю?'
     : 'Удалить проблему без сохранения в историю?';
@@ -4972,7 +5289,11 @@ function undoCompleteTask(taskId) {
   delete pendingCompletions[taskId];
   haptic('light');
 
+  const hadInArchive = state.archive.some(t => t.id === taskId);
   state.archive = state.archive.filter(t => t.id !== taskId);
+  if (hadInArchive && state.archiveTotals && state.archiveTotals[entry.originalTask.store_id] > 0) {
+    state.archiveTotals[entry.originalTask.store_id]--;
+  }
   if (!state.openTasks.some(t => t.id === taskId)) {
     const insertIdx = Math.min(entry.originalIndex, state.openTasks.length);
     state.openTasks.splice(insertIdx, 0, entry.originalTask);
@@ -5139,12 +5460,14 @@ function completeTask(taskId, btnEl, reportOptions = null) {
       }))
     ];
 
+    if (!state.archiveTotals) state.archiveTotals = {};
+    state.archiveTotals[originalTask.store_id] = (Number(state.archiveTotals[originalTask.store_id]) || 0) + 1;
     state.archive.unshift({
       ...originalTask,
       status: 'replaced',
       replaced_at: doneAt,
       replaced_by_id: me.id,
-      replaced_by_name: me.name || originalTask.assigned_name || '',
+      replaced_by_name: me.name || '',
       resolution_note: resolutionNote,
       media: combinedMedia,
       photo_url: combinedMedia.length ? combinedMedia[0].url : ''
@@ -5160,7 +5483,7 @@ function completeTask(taskId, btnEl, reportOptions = null) {
       };
       parentStore.last_visit_at = doneAt;
       parentStore.last_visit_by_id = me.id;
-      parentStore.last_visit_by_name = me.name || originalTask.assigned_name || '';
+      parentStore.last_visit_by_name = me.name || '';
 
       const remainingOpenForStore = state.openTasks.filter(t => t.store_id === parentStore.id).length;
       const parentRoute = getStoreRouteMeta(parentStore);
@@ -5237,14 +5560,14 @@ function restoreTask(taskId) {
     promptCompleteVisitStoreId = null;
   }
   state.archive.splice(idx, 1);
+  if (state.archiveTotals && state.archiveTotals[task.store_id] > 0) {
+    state.archiveTotals[task.store_id]--;
+  }
   const cleanedMedia = getTaskMedia(task).filter(m => m.role !== 'result');
   state.openTasks.push({
     ...task,
     status: 'open',
     replaced_at: '',
-    assigned_id: '',
-    assigned_name: '',
-    assigned_at: '',
     replaced_by_id: '',
     replaced_by_name: '',
     resolution_note: '',
@@ -5282,6 +5605,7 @@ function isAnyOverlayOpen() {
     document.getElementById('taskModal').classList.contains('open') ||
     document.getElementById('citySwitchModal').classList.contains('open') ||
     document.getElementById('teamModal').classList.contains('open') ||
+    document.getElementById('bulkDetailModal').classList.contains('open') ||
     document.getElementById('bulkTaskModal').classList.contains('open') ||
     document.getElementById('routePickerModal').classList.contains('open') ||
     document.getElementById('confirmModal').classList.contains('open')

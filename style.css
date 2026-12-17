@@ -6287,3 +6287,216 @@ body.modal-open .detail-bottom-bar {
   font-weight: 600;
   line-height: 1.38;
 }
+/* === ДЕТАЛИЗАЦИЯ МАССОВЫХ ЗАДАЧ, УДАЛЕНИЕ ФОТО В LIGHTBOX И ДОГРУЗКА ИСТОРИИ (v1.7.0) === */
+#confirmModal {
+  z-index: 150;
+}
+
+.lightbox-delete {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: 66px;
+  z-index: 130;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(239, 68, 68, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fca5a5;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.lightbox-delete svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.lightbox-delete:active {
+  transform: scale(0.92);
+  background: rgba(239, 68, 68, 0.44);
+}
+
+.admin-bulk-card.is-clickable {
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.admin-bulk-card.is-clickable:active {
+  transform: scale(0.99);
+  background: var(--surface-press);
+}
+
+.bulk-card-chevron {
+  margin-top: 2px;
+  margin-left: 0;
+}
+
+.bulk-detail-summary {
+  background: var(--surface-elevated);
+  border-radius: 14px;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+}
+
+.bulk-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+
+.bulk-detail-act-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+.bulk-detail-act-btn svg {
+  width: 14.5px;
+  height: 14.5px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.bulk-detail-edit-box {
+  background: var(--surface-elevated);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.bulk-detail-edit-box .input,
+.bulk-detail-edit-box .urgent-toggle {
+  background: var(--surface);
+}
+
+.bulk-detail-edit-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.bulk-detail-store-row {
+  width: 100%;
+  border: none;
+  background: var(--surface-elevated);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.bulk-detail-store-row:active {
+  transform: scale(0.99);
+  background: var(--surface-press);
+}
+
+.bulk-detail-store-row.is-done {
+  opacity: 0.82;
+}
+
+.bulk-detail-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: var(--need-soft);
+  border: 2px solid var(--need);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bulk-detail-dot.is-urgent {
+  background: var(--danger-soft);
+  border-color: var(--danger-solid);
+}
+
+.bulk-detail-dot.is-done {
+  background: var(--success-soft);
+  border-color: transparent;
+  color: var(--success);
+}
+
+.bulk-detail-dot svg {
+  width: 12.5px;
+  height: 12.5px;
+  display: block;
+}
+
+.bulk-detail-store-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.bulk-detail-store-name {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.bulk-store-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--hint);
+  line-height: 1.32;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bulk-store-res {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--success);
+  line-height: 1.32;
+  word-break: break-word;
+}
+
+.btn-load-more-archive {
+  width: 100%;
+  margin-top: 4px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  color: var(--accent-tint);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.12s ease, background 0.14s ease, opacity 0.14s ease;
+}
+
+.btn-load-more-archive:active {
+  transform: scale(0.985);
+  background: var(--surface-press);
+}
+
+.btn-load-more-archive:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
