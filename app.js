@@ -4553,9 +4553,9 @@ function copyShiftSummary() {
   groupedOrder.forEach(key => {
     const grp = groupedByStore[key];
     if (grp.items.length) {
-      lines.push(`• ${grp.name}: Отчёт - ${joinItems(grp.items)}`);
+      lines.push(`• ${grp.name}: ${joinItems(grp.items)}`);
     } else if (grp.hasPhotoReport) {
-      lines.push(`• ${grp.name}: Отчёт - Фотоотчёт`);
+      lines.push(`• ${grp.name}: Фотоотчёт`);
     } else {
       lines.push(`• ${grp.name}`);
     }
