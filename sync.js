@@ -5,6 +5,7 @@ const CACHE_KEY = 'recon_cache_v1';
 const AUTH_USER_KEY = 'recon_auth_user_id_v1';
 const AUTH_TOKEN_KEY = 'recon_auth_token_v1';
 const ADMIN_PREFS_KEY = 'recon_admin_prefs_v1';
+const THEME_PREF_KEY = 'recon_theme_pref_v1';
 const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
@@ -71,10 +72,28 @@ function handleServerAuthRequired(errMsg) {
   }
 }
 
+function getThemePref() {
+  try {
+    const val = String(localStorage.getItem(THEME_PREF_KEY) || 'auto').trim();
+    return (val === 'light' || val === 'dark') ? val : 'auto';
+  } catch (_) {
+    return 'auto';
+  }
+}
+
+function setThemePref(pref) {
+  const clean = (pref === 'light' || pref === 'dark') ? pref : 'auto';
+  try { localStorage.setItem(THEME_PREF_KEY, clean); } catch (_) {}
+  applyTheme();
+  if (typeof renderThemeSwitcher === 'function') renderThemeSwitcher();
+}
+
 function applyTheme() {
-  const isDark = tg
+  const pref = getThemePref();
+  const sysDark = tg
     ? tg.colorScheme === 'dark'
-    : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const isDark = pref === 'dark' ? true : (pref === 'light' ? false : sysDark);
   document.documentElement.classList.toggle('dark', isDark);
 
   const bgHex = isDark ? '#0b0e14' : '#f3f5f9';
@@ -314,7 +333,26 @@ function nowLocalStr() {
 }
 
 function haptic(type = 'light') {
-  try { tg?.HapticFeedback?.impactOccurred(type); } catch (_) {}
+  if (tg && tg.HapticFeedback && typeof tg.HapticFeedback.impactOccurred === 'function') {
+    try {
+      tg.HapticFeedback.impactOccurred(type);
+      return;
+    } catch (_) {}
+  }
+  const capHaptics = isCapacitorEnv ? window.Capacitor?.Plugins?.Haptics : null;
+  if (capHaptics && typeof capHaptics.impact === 'function') {
+    try {
+      const style = type === 'heavy' ? 'HEAVY' : (type === 'medium' ? 'MEDIUM' : 'LIGHT');
+      capHaptics.impact({ style });
+      return;
+    } catch (_) {}
+  }
+  if (navigator && typeof navigator.vibrate === 'function') {
+    try {
+      const ms = type === 'heavy' ? 28 : (type === 'medium' ? 16 : 9);
+      navigator.vibrate(ms);
+    } catch (_) {}
+  }
 }
 
 function esc(s) {
@@ -944,7 +982,7 @@ function openExternalUrl(url) {
   }
 }
 
-function openYandexMaps(storeId, e) {
+function openYandexMaps(storeId, e, mode = 'map') {
   if (e) e.stopPropagation();
   const store = findAnyStore(storeId);
   const addr = (store?.address || '').trim();
@@ -959,7 +997,9 @@ function openYandexMaps(storeId, e) {
     url = `https://yandex.ru/maps/?rtext=~${encodeURIComponent(coords)}&rtt=auto`;
   } else {
     const fullAddr = formatAddressWithCity(addr, store?.city);
-    url = `https://yandex.ru/maps/?text=${encodeURIComponent(fullAddr)}`;
+    url = mode === 'nav'
+      ? `https://yandex.ru/maps/?rtext=~${encodeURIComponent(fullAddr)}&rtt=auto`
+      : `https://yandex.ru/maps/?text=${encodeURIComponent(fullAddr)}`;
   }
 
   openExternalUrl(url);
@@ -1560,7 +1600,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.7.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.7.1').catch(() => {});
   });
 }
 

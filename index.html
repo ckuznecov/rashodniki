@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.7.0" />
+  <link rel="stylesheet" href="style.css?v=1.7.1" />
 </head>
 <body>
 
@@ -51,25 +51,33 @@
     </div>
   </div>
 
-  <!-- Компактная однострочная шапка: [Логотип] [ReCon по центру] [Чип города] -->
+  <!-- Компактная шапка раздела: [Заголовок раздела + статус] [Поиск / Архив / Город] -->
   <div class="topbar" id="mainTopbar">
-    <div class="topbar-row topbar-row-centered">
-      <div class="brand-logo is-static" id="brandLogoBtn" aria-label="ReCon">
-        <svg viewBox="0 0 24 24" fill="none">
-          <rect x="4" y="6.5" width="16" height="11" rx="4.5" stroke="#ffffff" stroke-width="2.1"/>
-          <circle cx="9.2" cy="12" r="1.5" fill="#ffffff"/>
-          <circle cx="14.8" cy="12" r="1.5" fill="#ffffff"/>
-          <line x1="12" y1="3.5" x2="12" y2="6.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
-        </svg>
-        <span class="brand-sync-dot" id="syncDot"></span>
-      </div>
-
-      <div class="topbar-brand-stack">
-        <div class="topbar-brand-title" id="topbarBrandTitle">ReCon</div>
+    <div class="topbar-row topbar-row-compact">
+      <div class="topbar-section-left">
+        <div class="topbar-title-line">
+          <span class="topbar-section-title" id="topbarBrandTitle">Магазины</span>
+          <span class="topbar-sync-dot" id="syncDot" aria-hidden="true"></span>
+          <span class="admin-role-badge hidden" id="adminPageRoleBadge">Админ</span>
+        </div>
         <div class="topbar-brand-sub hidden" id="topbarBrandSub"></div>
       </div>
 
-      <div class="topbar-right-slot" id="topbarRightSlot">
+      <div class="topbar-right-actions" id="topbarRightSlot">
+        <button type="button" class="topbar-action-btn is-icon-only hidden" id="storesSearchBtn" onclick="openStoresSearch()" title="Поиск" aria-label="Поиск магазинов">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
+        <button type="button" class="topbar-action-btn hidden" id="storesArchiveBtn" onclick="openArchiveView()" title="Архив магазинов" aria-label="Архив магазинов">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="21 8 21 21 3 21 3 8"/>
+            <rect x="1" y="3" width="22" height="5" rx="1"/>
+            <line x1="10" y1="12" x2="14" y2="12"/>
+          </svg>
+          <span class="stores-hdr-badge hidden" id="storesArchiveBadge">0</span>
+        </button>
         <button type="button" class="topbar-city-btn hidden" id="topbarCityBtn" onclick="openCitySwitchModal()" aria-label="Выбрать город">
           <span class="topbar-city-label" id="topbarCityLabel">Все</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -136,36 +144,8 @@
   <div id="outboxBanner" class="outbox-bar hidden"></div>
 
   <!-- Список магазинов -->
-  <div class="container has-bottom-nav" id="viewStores">
+  <div class="container has-bottom-nav has-fab" id="viewStores">
     <div class="stores-header-bar hidden" id="storesHeaderBar">
-      <div class="stores-header-normal" id="storesHeaderNormal">
-        <div class="stores-header-title">Магазины</div>
-        <div class="stores-header-actions">
-          <button type="button" class="stores-hdr-btn is-icon-only hidden" id="storesSearchBtn" onclick="openStoresSearch()" title="Поиск" aria-label="Поиск магазинов">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"/>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-          </button>
-          <button type="button" class="stores-hdr-btn" id="storesArchiveBtn" onclick="openArchiveView()" title="Архив магазинов" aria-label="Архив магазинов">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="21 8 21 21 3 21 3 8"/>
-              <rect x="1" y="3" width="22" height="5" rx="1"/>
-              <line x1="10" y1="12" x2="14" y2="12"/>
-            </svg>
-            <span>Архив</span>
-            <span class="stores-hdr-badge hidden" id="storesArchiveBadge">0</span>
-          </button>
-          <button type="button" class="stores-hdr-btn is-primary" id="storesAddBtn" onclick="openStoreModal()" title="Добавить магазин" aria-label="Добавить магазин">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-            <span>Добавить</span>
-          </button>
-        </div>
-      </div>
-
       <div class="inline-search-bar hidden" id="storesSearchBar">
         <div class="inline-search-field">
           <svg class="inline-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -191,6 +171,14 @@
     <div id="storesList"></div>
   </div>
 
+  <!-- Кнопка «Добавить магазин» под большой палец -->
+  <button type="button" class="fab-add-store hidden" id="storesFabBtn" onclick="openStoreModal()" title="Добавить магазин" aria-label="Добавить магазин">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+
   <!-- Маршрут на сегодня -->
   <div class="container has-bottom-nav hidden" id="viewRoute">
     <div id="routeList"></div>
@@ -198,11 +186,6 @@
 
   <!-- Экран «Управление» (только для Админа и Руководителя) -->
   <div class="container has-bottom-nav hidden" id="viewAdmin">
-    <div class="admin-page-header">
-      <span class="admin-page-title">Управление</span>
-      <span class="admin-role-badge" id="adminPageRoleBadge">Админ</span>
-    </div>
-
     <!-- Сводка по выбранному городу -->
     <div class="admin-kpi-grid" id="adminKpiGrid">
       <button type="button" class="admin-kpi-card" onclick="openAdminKpiTarget('urgent')">
@@ -283,8 +266,6 @@
 
   <!-- Экран «Профиль» -->
   <div class="container has-bottom-nav hidden" id="viewProfile">
-    <div class="profile-page-header">Профиль</div>
-
     <div class="account-card profile-card">
       <div class="account-avatar" id="accountAvatar" aria-hidden="true">R</div>
       <div class="account-meta">
@@ -296,6 +277,18 @@
           </svg>
           <span id="accountScope">—</span>
         </div>
+      </div>
+    </div>
+
+    <div class="sheet-section" id="profileThemeSection">
+      <div class="sheet-section-label">Оформление</div>
+      <div class="admin-context-card">
+        <div class="theme-segmented" id="themeSegmented">
+          <button type="button" class="theme-seg-btn active" id="themeBtnAuto" onclick="pickThemePref('auto')">Авто</button>
+          <button type="button" class="theme-seg-btn" id="themeBtnLight" onclick="pickThemePref('light')">Светлая</button>
+          <button type="button" class="theme-seg-btn" id="themeBtnDark" onclick="pickThemePref('dark')">Тёмная</button>
+        </div>
+        <div class="admin-role-hint" id="themeHint">Подстраивается под тему телефона</div>
       </div>
     </div>
 
@@ -362,7 +355,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.7.0</div>
+    <div class="account-version">ReCon · v1.7.1</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -519,12 +512,12 @@
     <div class="modal" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
       <h3 id="storeModalTitle">Новый магазин</h3>
-      <input class="input" id="storeNameInput" type="text" maxlength="80" placeholder="Название магазина *" />
+      <input class="input" id="storeNameInput" type="text" maxlength="80" enterkeyhint="next" placeholder="Название магазина *" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('storeAddrInput')?.focus();}" />
       <div class="city-picker-wrap hidden" id="storeCityWrap">
         <div class="city-picker-label">Город</div>
         <div class="city-picker-pills" id="storeCityPills"></div>
       </div>
-      <input class="input" id="storeAddrInput" type="text" maxlength="160" placeholder="Адрес (необязательно)" />
+      <input class="input" id="storeAddrInput" type="text" maxlength="160" enterkeyhint="next" placeholder="Адрес (необязательно)" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('storeNoteInput')?.focus();}" />
       <textarea class="input textarea" id="storeNoteInput" rows="3" maxlength="600" placeholder="Постоянная заметка (вход, где база, код двери, контакты...)"></textarea>
       <button class="btn" id="saveStoreBtn" onclick="saveStore()">Сохранить</button>
 
@@ -539,8 +532,8 @@
     <div class="modal" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
       <h3 id="taskModalTitle">Новая проблема</h3>
-      <input class="input" id="partInput" type="text" maxlength="140" placeholder="Что случилось или что нужно? *" />
-      <input class="input" id="noteInput" type="text" maxlength="300" placeholder="Комментарий (необязательно)" />
+      <input class="input" id="partInput" type="text" maxlength="140" enterkeyhint="next" placeholder="Что случилось или что нужно? *" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('noteInput')?.focus();}" />
+      <input class="input" id="noteInput" type="text" maxlength="300" enterkeyhint="done" placeholder="Комментарий (необязательно)" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTask();}" />
 
       <label class="urgent-toggle">
         <span class="urgent-toggle-label">
@@ -623,8 +616,8 @@
       <h3>Новая задача</h3>
 
       <div id="bulkCreateView" class="bulk-scroll-body">
-        <input class="input" id="bulkPartInput" type="text" maxlength="140" placeholder="Что нужно сделать? *" />
-        <input class="input" id="bulkNoteInput" type="text" maxlength="300" placeholder="Комментарий (необязательно)" />
+        <input class="input" id="bulkPartInput" type="text" maxlength="140" enterkeyhint="next" placeholder="Что нужно сделать? *" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('bulkNoteInput')?.focus();}" />
+        <input class="input" id="bulkNoteInput" type="text" maxlength="300" enterkeyhint="done" placeholder="Комментарий (необязательно)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" />
 
         <label class="urgent-toggle">
           <span class="urgent-toggle-label">
@@ -758,8 +751,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.7.0"></script>
-  <script src="lightbox.js?v=1.7.0"></script>
-  <script src="app.js?v=1.7.0"></script>
+  <script src="sync.js?v=1.7.1"></script>
+  <script src="lightbox.js?v=1.7.1"></script>
+  <script src="app.js?v=1.7.1"></script>
 </body>
 </html>

@@ -20,6 +20,8 @@ const RESTORE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const GRIP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const NAV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
 const MAP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>';
+const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const REPORT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
 
 
 const EMPTY_ICONS = {
@@ -46,7 +48,7 @@ let completeReportMediaItems = [];
 let lastExitBackTs = 0;
 let userTouchedTab = false;
 let initialSmartStartDone = false;
-let promptCompleteVisitStoreId = null;
+const promptCompleteVisitStoreIds = new Set();
 let detailNoteExpandedStoreId = null;
 let colleaguesRouteExpanded = false;
 let storesSearchOpen = false;
@@ -187,10 +189,12 @@ function toggleDetailStoreNote() {
   }
 }
 
-function dismissVisitFinishPrompt() {
+function dismissVisitFinishPrompt(storeId) {
   haptic('light');
-  promptCompleteVisitStoreId = null;
+  const sid = storeId || state.selectedStoreId;
+  if (sid) promptCompleteVisitStoreIds.delete(String(sid));
   if (state.selectedStoreId) renderStoreDetail();
+  if (state.tab === 'route') renderRouteView();
 }
 
 function applySmartStartTab(source) {
@@ -231,6 +235,7 @@ function showAuthScreen(noticeMsg = '') {
   document.getElementById('mainBottomNav').classList.add('hidden');
   document.getElementById('detailBottomBar').classList.add('hidden');
   document.getElementById('outboxBanner').classList.add('hidden');
+  document.getElementById('storesFabBtn')?.classList.add('hidden');
 
   const input = document.getElementById('authCodeInput');
   const errEl = document.getElementById('authError');
@@ -255,13 +260,20 @@ function hideAuthScreen() {
   applyTabUI();
 }
 
+let authSubmitting = false;
+
 function handleAuthCodeInput(el) {
   el.value = el.value.replace(/\D/g, '').slice(0, 6);
   const errEl = document.getElementById('authError');
   if (errEl) errEl.classList.add('hidden');
+  if (el.value.length === 6 && !authSubmitting) {
+    el.blur();
+    submitLoginCode();
+  }
 }
 
 async function submitLoginCode() {
+  if (authSubmitting) return;
   const input = document.getElementById('authCodeInput');
   const btn = document.getElementById('authSubmitBtn');
   const errEl = document.getElementById('authError');
@@ -276,6 +288,7 @@ async function submitLoginCode() {
   }
 
   if (errEl) errEl.classList.add('hidden');
+  authSubmitting = true;
   btn.disabled = true;
   btn.textContent = 'Проверяю...';
 
@@ -307,13 +320,16 @@ async function submitLoginCode() {
       errEl.classList.remove('hidden');
     }
   } finally {
+    authSubmitting = false;
     btn.disabled = false;
     btn.textContent = 'Войти';
   }
 }
 
 function updateTopbarBrandUI() {
+  const titleEl = document.getElementById('topbarBrandTitle');
   const subEl = document.getElementById('topbarBrandSub');
+  const roleBadgeEl = document.getElementById('adminPageRoleBadge');
   const cityBtn = document.getElementById('topbarCityBtn');
   const cityLabel = document.getElementById('topbarCityLabel');
   const archiveCityEl = document.getElementById('archiveTopbarCity');
@@ -321,7 +337,23 @@ function updateTopbarBrandUI() {
   const emulTech = isEmulatingTechnician();
   const canPickCity = realAdmin || canSwitchCities();
 
-  // Под заголовком ReCon показываем только явный маркер эмуляции СПВ
+  const tabTitles = {
+    stores: 'Магазины',
+    route: 'Маршрут',
+    admin: 'Управление',
+    profile: 'Профиль',
+    archive: 'Архив'
+  };
+  if (titleEl) {
+    titleEl.textContent = tabTitles[state.tab] || 'Магазины';
+  }
+
+  if (roleBadgeEl) {
+    const showBadge = realAdmin && state.tab === 'admin';
+    roleBadgeEl.classList.toggle('hidden', !showBadge);
+  }
+
+  // Под заголовком показываем только явный маркер эмуляции СПВ
   if (subEl) {
     subEl.textContent = emulTech ? 'Режим СПВ' : '';
     subEl.classList.toggle('hidden', !emulTech);
@@ -1711,15 +1743,36 @@ function renderProfileView() {
   const logoutWrap = document.getElementById('accountLogoutWrap');
   if (logoutWrap) logoutWrap.classList.toggle('hidden', isTelegramEnv);
 
+  renderThemeSwitcher();
   renderProfileSyncStatus();
   renderPushStatusInModal();
   renderTgNotifyInModal();
 }
 
+function pickThemePref(pref) {
+  haptic('light');
+  setThemePref(pref);
+}
+
+function renderThemeSwitcher() {
+  const pref = getThemePref();
+  const btnAuto = document.getElementById('themeBtnAuto');
+  const btnLight = document.getElementById('themeBtnLight');
+  const btnDark = document.getElementById('themeBtnDark');
+  const hint = document.getElementById('themeHint');
+  if (btnAuto) btnAuto.classList.toggle('active', pref === 'auto');
+  if (btnLight) btnLight.classList.toggle('active', pref === 'light');
+  if (btnDark) btnDark.classList.toggle('active', pref === 'dark');
+  if (hint) {
+    hint.textContent = pref === 'light'
+      ? 'Всегда светлая — удобно днём на улице и на солнце'
+      : (pref === 'dark' ? 'Всегда тёмная' : 'Подстраивается под тему телефона');
+  }
+}
+
 function openArchiveView() {
   if (needsStandaloneLogin()) return;
   userTouchedTab = true;
-  promptCompleteVisitStoreId = null;
   if (routeEditMode) {
     routeEditMode = false;
     flushPendingRouteReorder();
@@ -1811,7 +1864,7 @@ function logoutAccount() {
     routeEditMode = false;
     userTouchedTab = false;
     initialSmartStartDone = false;
-    promptCompleteVisitStoreId = null;
+    promptCompleteVisitStoreIds.clear();
     detailNoteExpandedStoreId = null;
     colleaguesRouteExpanded = false;
     storesSearchOpen = false;
@@ -1999,10 +2052,14 @@ function applyTabUI() {
     archiveBackBtn.classList.toggle('hidden', isTelegramEnv);
   }
 
+  const fabBtn = document.getElementById('storesFabBtn');
+  const meAccessOk = getCurrentUser().accessStatus === 'ok';
+
   if (state.selectedStoreId) {
     if (mainTopbar) mainTopbar.classList.add('hidden');
     if (mainBottomNav) mainBottomNav.classList.add('hidden');
     if (archiveTopbar) archiveTopbar.classList.add('hidden');
+    if (fabBtn) fabBtn.classList.add('hidden');
     document.getElementById('viewStores').classList.add('hidden');
     document.getElementById('viewRoute').classList.add('hidden');
     document.getElementById('viewAdmin').classList.add('hidden');
@@ -2020,6 +2077,11 @@ function applyTabUI() {
   document.getElementById('viewAdmin').classList.toggle('hidden', !isAdmin);
   document.getElementById('viewProfile').classList.toggle('hidden', !isProfile);
   document.getElementById('viewArchive').classList.toggle('hidden', !isArchive);
+  if (fabBtn) fabBtn.classList.toggle('hidden', !(isStores && meAccessOk));
+  if (!isStores) {
+    document.getElementById('storesSearchBtn')?.classList.add('hidden');
+    document.getElementById('storesArchiveBtn')?.classList.add('hidden');
+  }
 
   if (isArchive) {
     tg?.BackButton?.show();
@@ -2382,7 +2444,7 @@ function renderStoreCardHtml(s, tasks) {
   }
 
   if (hasTasks) {
-    const MAX_VISIBLE_TAGS = 3;
+    const MAX_VISIBLE_TAGS = 2;
     const visibleTasks = sortedTasks.slice(0, MAX_VISIBLE_TAGS);
     visibleTasks.forEach(t => {
       const imgCount = getTaskMedia(t).length;
@@ -2394,11 +2456,6 @@ function renderStoreCardHtml(s, tasks) {
     });
     if (sortedTasks.length > MAX_VISIBLE_TAGS) {
       previewTags.push(`<span class="part-tag part-tag-more">+${sortedTasks.length - MAX_VISIBLE_TAGS}</span>`);
-    }
-
-    const hasUnseenUrgent = sortedTasks.some(t => t.urgent && (!Array.isArray(t.viewed_by) || t.viewed_by.length === 0));
-    if (hasUnseenUrgent) {
-      viewersHtml = `<span class="store-viewers is-urgent-unseen">${EYE_ICON}<span>Не просмотрено</span></span>`;
     }
   }
 
@@ -2486,7 +2543,7 @@ function applyLocalRemoveFromRoute(store, deferSync = false) {
     delete pendingVisitCompletions[store.id];
     hideToast();
   }
-  if (promptCompleteVisitStoreId === store.id) promptCompleteVisitStoreId = null;
+  promptCompleteVisitStoreIds.delete(String(store.id));
   store.route_date = '';
   store.route_user_id = '';
   store.route_user_name = '';
@@ -2551,8 +2608,8 @@ function undoCompleteStoreVisit(storeId) {
     store.route_done_at = entry.prevStoreState.route_done_at;
   }
 
-  if (entry.prevPromptStoreId === storeId) {
-    promptCompleteVisitStoreId = storeId;
+  if (entry.hadPromptForStore) {
+    promptCompleteVisitStoreIds.add(String(storeId));
   }
 
   saveCache();
@@ -2578,7 +2635,7 @@ function executeCompleteStoreVisit(storeId) {
     route_done: Boolean(store.route_done),
     route_done_at: store.route_done_at || ''
   };
-  const prevPromptStoreId = promptCompleteVisitStoreId;
+  const hadPromptForStore = promptCompleteVisitStoreIds.has(String(store.id));
 
   const ts = nowLocalStr();
   haptic('medium');
@@ -2587,9 +2644,7 @@ function executeCompleteStoreVisit(storeId) {
   store.last_visit_by_id = String(me.id);
   store.last_visit_by_name = me.name || 'СПВ';
 
-  if (promptCompleteVisitStoreId === store.id) {
-    promptCompleteVisitStoreId = null;
-  }
+  promptCompleteVisitStoreIds.delete(String(store.id));
   if (isStoreInRouteToday(store) && String(store.route_user_id) === String(me.id)) {
     store.route_done = true;
     store.route_done_at = ts;
@@ -2617,7 +2672,7 @@ function executeCompleteStoreVisit(storeId) {
     timer,
     storeId: store.id,
     prevStoreState,
-    prevPromptStoreId,
+    hadPromptForStore,
     payload,
     label
   };
@@ -3081,7 +3136,7 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
   const previewHtml = buildRoutePreviewTagsHtml(sortedTasks);
 
   const navBtnHtml = hasAddress
-    ? `<button type="button" class="route-focus-nav-btn" onclick="openYandexMaps('${s.id}', event)">
+    ? `<button type="button" class="route-focus-nav-btn" onclick="openYandexMaps('${s.id}', event, 'nav')">
          ${NAV_ICON}
          <span>Навигатор</span>
        </button>`
@@ -3091,6 +3146,10 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
 
   const urgentPillHtml = hasUrgent
     ? '<span class="route-focus-urgent-pill">Срочно</span>'
+    : '';
+
+  const readyToFinishHtml = (sortedTasks.length === 0 && promptCompleteVisitStoreIds.has(String(s.id)))
+    ? `<div class="route-focus-ready-hint">${CHECK_ICON}<span>Все дела закрыты — можно завершить визит</span></div>`
     : '';
 
   return `
@@ -3104,6 +3163,7 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
         ${(cityChipHtml || hasAddress) ? `<div class="route-focus-addr">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
         ${noteSnippetHtml}
         ${previewHtml}
+        ${readyToFinishHtml}
       </div>
       <div class="route-focus-actions">
         ${navBtnHtml}
@@ -3779,19 +3839,23 @@ function handleStoresSearchInput(el) {
 }
 
 function syncStoresSearchUI(cityStoreCount) {
-  const normalEl = document.getElementById('storesHeaderNormal');
+  const barEl = document.getElementById('storesHeaderBar');
   const searchBarEl = document.getElementById('storesSearchBar');
   const searchBtnEl = document.getElementById('storesSearchBtn');
   const clearBtnEl = document.getElementById('storesSearchClearBtn');
 
+  const onStoresTab = state.tab === 'stores' && !state.selectedStoreId && getCurrentUser().accessStatus === 'ok';
   const count = typeof cityStoreCount === 'number'
     ? cityStoreCount
     : getFilteredStores(state.stores).length;
-  const showBar = storesSearchOpen || Boolean(storesSearchQuery);
+  const showBar = onStoresTab && (storesSearchOpen || Boolean(storesSearchQuery));
 
-  if (normalEl) normalEl.classList.toggle('hidden', showBar);
+  if (barEl) barEl.classList.toggle('hidden', !showBar);
   if (searchBarEl) searchBarEl.classList.toggle('hidden', !showBar);
-  if (searchBtnEl) searchBtnEl.classList.toggle('hidden', count < 6 && !showBar);
+  if (searchBtnEl) {
+    searchBtnEl.classList.toggle('hidden', !onStoresTab || (count < 6 && !showBar));
+    searchBtnEl.classList.toggle('is-active-search', showBar);
+  }
   if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !storesSearchQuery);
 }
 
@@ -3867,16 +3931,22 @@ function storeMatchesSearch(store, tasksList, queryLower) {
 
 function renderStoresHeaderBar(visible, cityStoreCount) {
   const bar = document.getElementById('storesHeaderBar');
+  const archBtn = document.getElementById('storesArchiveBtn');
   const badgeEl = document.getElementById('storesArchiveBadge');
-  if (!bar) return;
+  const fabBtn = document.getElementById('storesFabBtn');
 
   const me = getCurrentUser();
-  if (!visible || me.accessStatus !== 'ok') {
-    bar.classList.add('hidden');
+  const isStoresActive = Boolean(visible && me.accessStatus === 'ok' && state.tab === 'stores' && !state.selectedStoreId);
+
+  if (fabBtn) fabBtn.classList.toggle('hidden', !isStoresActive);
+  if (archBtn) archBtn.classList.toggle('hidden', !isStoresActive);
+
+  if (!isStoresActive) {
+    if (bar) bar.classList.add('hidden');
+    document.getElementById('storesSearchBtn')?.classList.add('hidden');
     return;
   }
 
-  bar.classList.remove('hidden');
   syncStoresSearchUI(cityStoreCount);
   if (badgeEl) {
     const archCount = getFilteredStores(state.archivedStores).length;
@@ -4299,7 +4369,6 @@ function storeActionDelete() {
 function closeStoreDetail(fromPopState = false) {
   if (!state.selectedStoreId) return;
   state.selectedStoreId = null;
-  promptCompleteVisitStoreId = null;
   detailNoteExpandedStoreId = null;
   expandedViewersTaskIds.clear();
 
@@ -4340,6 +4409,43 @@ function renderMediaGridHtml(task) {
   }).join('');
 
   return `<div class="media-grid ${gridClass}">${tiles}</div>`;
+}
+
+function copyStoreAddress(storeId, e) {
+  if (e) e.stopPropagation();
+  const store = findAnyStore(storeId);
+  const addr = String(store?.address || '').trim();
+  if (!addr) return;
+
+  const textToCopy = (/^https?:\/\//i.test(addr) || /^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(addr))
+    ? addr
+    : formatAddressWithCity(addr, store?.city);
+
+  haptic('light');
+  const fallbackCopy = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = textToCopy;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Адрес скопирован');
+    } catch (_) {
+      showToast('Не удалось скопировать адрес');
+    }
+  };
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(textToCopy)
+      .then(() => showToast('Адрес скопирован'))
+      .catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
 }
 
 function handleDetailVisitAction() {
@@ -4390,23 +4496,34 @@ function renderStoreDetail() {
   if (detailSubEl) {
     if (hasAddress) {
       detailSubEl.innerHTML = `
-        <button type="button" class="detail-address-pill" onclick="openYandexMaps('${store.id}', event)" title="Открыть в Яндекс Картах">
-          <span class="detail-address-pin" aria-hidden="true">${YMAP_PIN_ICON}</span>
-          <span class="detail-address-text">${esc(subParts.join(' · '))}</span>
-          <span class="detail-address-ext" aria-hidden="true">${EXT_ARROW_ICON}</span>
-        </button>
+        <div class="detail-address-row">
+          <button type="button" class="detail-address-pill" onclick="openYandexMaps('${store.id}', event, 'nav')" title="Открыть маршрут в Яндекс Картах">
+            <span class="detail-address-pin" aria-hidden="true">${YMAP_PIN_ICON}</span>
+            <span class="detail-address-text">${esc(subParts.join(' · '))}</span>
+            <span class="detail-address-ext" aria-hidden="true">${EXT_ARROW_ICON}</span>
+          </button>
+          <button type="button" class="detail-address-copy-btn" onclick="copyStoreAddress('${store.id}', event)" title="Скопировать адрес" aria-label="Скопировать адрес">${COPY_ICON}</button>
+        </div>
       `;
     } else {
       detailSubEl.innerHTML = `<span class="detail-address-empty">Адрес не указан</span>`;
     }
   }
 
-  // Спокойная строка последнего визита под названием
+  // Строка последнего визита под названием (разделяем закрытие дела и завершённый визит по маршруту)
   const visitLineEl = document.getElementById('detailVisitLine');
   if (visitLineEl) {
     if (archived) {
       visitLineEl.classList.add('hidden');
       visitLineEl.innerHTML = '';
+    } else if (route.inRoute && route.isMine && !route.isDone && visit.hasVisit && visit.daysAgo === 0) {
+      const timeOnly = extractTimeShort(store.last_visit_at);
+      const pendingText = timeOnly
+        ? `Активность сегодня в ${timeOnly} · визит по маршруту не завершён`
+        : 'Активность сегодня · визит по маршруту не завершён';
+      visitLineEl.className = 'detail-visit-line is-route-pending';
+      visitLineEl.innerHTML = `${CLOCK_ICON}<span>${esc(pendingText)}</span>`;
+      visitLineEl.classList.remove('hidden');
     } else {
       const visitText = visit.byName ? `${visit.detailMain} · ${visit.byName}` : visit.detailMain;
       visitLineEl.className = `detail-visit-line ${visit.tone}`;
@@ -4513,7 +4630,7 @@ function renderStoreDetail() {
   if (!openTasks.length) {
     const showFinishPrompt = Boolean(
       !archived &&
-      promptCompleteVisitStoreId === store.id &&
+      promptCompleteVisitStoreIds.has(String(store.id)) &&
       route.inRoute &&
       route.isMine &&
       !route.isDone
@@ -4585,7 +4702,7 @@ function renderStoreDetail() {
       const actionsHtml = !archived
         ? `<div class="task-actions">
              <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</button>
-             <button type="button" class="btn-complete-report" onclick="openCompleteReportModal('${t.id}')" title="Закрыть с фото или комментарием" aria-label="Закрыть с фото или комментарием">${CAM_ICON}</button>
+             <button type="button" class="btn-complete-report" onclick="openCompleteReportModal('${t.id}')" title="Закрыть с фото и комментарием">${REPORT_ICON}<span>Отчёт</span></button>
            </div>`
         : '';
 
@@ -5171,9 +5288,7 @@ function saveTask() {
       replaced_by_id: '',
       replaced_by_name: ''
     });
-    if (promptCompleteVisitStoreId === storeId) {
-      promptCompleteVisitStoreId = null;
-    }
+    promptCompleteVisitStoreIds.delete(String(storeId));
     state.storeTab = 'open';
     saveCache();
     renderAll();
@@ -5298,9 +5413,7 @@ function undoCompleteTask(taskId) {
     const insertIdx = Math.min(entry.originalIndex, state.openTasks.length);
     state.openTasks.splice(insertIdx, 0, entry.originalTask);
   }
-  if (promptCompleteVisitStoreId === entry.originalTask.store_id) {
-    promptCompleteVisitStoreId = null;
-  }
+  promptCompleteVisitStoreIds.delete(String(entry.originalTask.store_id));
   if (entry.prevVisit) {
     const parentStore = state.stores.find(s => s.id === entry.originalTask.store_id);
     if (parentStore) {
@@ -5488,7 +5601,7 @@ function completeTask(taskId, btnEl, reportOptions = null) {
       const remainingOpenForStore = state.openTasks.filter(t => t.store_id === parentStore.id).length;
       const parentRoute = getStoreRouteMeta(parentStore);
       if (remainingOpenForStore === 0 && parentRoute.inRoute && parentRoute.isMine && !parentRoute.isDone) {
-        promptCompleteVisitStoreId = parentStore.id;
+        promptCompleteVisitStoreIds.add(String(parentStore.id));
       }
     }
 
@@ -5556,9 +5669,7 @@ function restoreTask(taskId) {
 
   const task = state.archive[idx];
   haptic('light');
-  if (promptCompleteVisitStoreId === task.store_id) {
-    promptCompleteVisitStoreId = null;
-  }
+  promptCompleteVisitStoreIds.delete(String(task.store_id));
   state.archive.splice(idx, 1);
   if (state.archiveTotals && state.archiveTotals[task.store_id] > 0) {
     state.archiveTotals[task.store_id]--;
