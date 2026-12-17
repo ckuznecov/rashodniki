@@ -4504,24 +4504,60 @@ function copyShiftSummary() {
     return;
   }
 
-  const lines = ['Обслужены сегодня:'];
-  const storesWithEntries = new Set();
+  const cleanText = str => String(str || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+  const groupedOrder = [];
+  const groupedByStore = {};
+
+  const ensureGroup = (storeId, storeName) => {
+    const key = String(storeId || '').trim() || storeName;
+    if (!groupedByStore[key]) {
+      groupedByStore[key] = { name: storeName || 'Магазин', items: [], hasPhotoReport: false };
+      groupedOrder.push(key);
+    }
+    return groupedByStore[key];
+  };
 
   [...info.tasks].reverse().forEach(t => {
     const st = findAnyStore(t.store_id);
-    const stName = (st && st.name) || t.store_name || 'Магазин';
-    storesWithEntries.add(String(t.store_id || ''));
+    const stName = cleanText((st && st.name) || t.store_name) || 'Магазин';
+    const grp = ensureGroup(t.store_id, stName);
+
     if (isVisitReportTask(t)) {
-      lines.push(t.resolution_note ? `• ${stName}: Отчёт — ${t.resolution_note}` : `• ${stName}: Отчёт о посещении`);
+      const note = cleanText(t.resolution_note);
+      if (note) {
+        if (!grp.items.includes(note)) grp.items.push(note);
+      } else {
+        grp.hasPhotoReport = true;
+      }
     } else {
-      const notePart = t.resolution_note ? ` — Итог: ${t.resolution_note}` : '';
-      lines.push(`• ${stName}: ${t.part}${notePart}`);
+      const part = cleanText(t.part);
+      const note = cleanText(t.resolution_note);
+      const piece = (part && note) ? `${part} (${note})` : (part || note);
+      if (piece && !grp.items.includes(piece)) {
+        grp.items.push(piece);
+      }
     }
   });
 
   info.stores.forEach(s => {
-    if (!storesWithEntries.has(String(s.id))) {
-      lines.push(`• ${s.name}`);
+    const stName = cleanText(s.name) || 'Магазин';
+    ensureGroup(s.id, stName);
+  });
+
+  const joinItems = items => items.map((item, idx) => {
+    if (idx === items.length - 1) return item;
+    return /[.!?]$/.test(item) ? item : `${item}.`;
+  }).join(' ');
+
+  const lines = ['Обслужены сегодня:'];
+  groupedOrder.forEach(key => {
+    const grp = groupedByStore[key];
+    if (grp.items.length) {
+      lines.push(`• ${grp.name}: Отчёт - ${joinItems(grp.items)}`);
+    } else if (grp.hasPhotoReport) {
+      lines.push(`• ${grp.name}: Отчёт - Фотоотчёт`);
+    } else {
+      lines.push(`• ${grp.name}`);
     }
   });
 
