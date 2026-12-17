@@ -4504,38 +4504,28 @@ function copyShiftSummary() {
     return;
   }
 
-  const lines = [];
-  const header = info.actor
-    ? `Итог смены · ${info.dateRu} (${info.actor})`
-    : `Итог смены · ${info.dateRu}`;
-  lines.push(header);
-  lines.push(`Пройдено магазинов: ${info.stores.length}`);
-  lines.push(`Закрыто дел: ${info.tasks.length}`);
+  const lines = ['Обслужены сегодня:'];
+  const storesWithEntries = new Set();
 
-  if (info.stores.length) {
-    lines.push('');
-    lines.push('Магазины:');
-    info.stores.forEach(s => {
-      lines.push(s.time ? `• ${s.name} (${s.time})` : `• ${s.name}`);
-    });
-  }
+  [...info.tasks].reverse().forEach(t => {
+    const st = findAnyStore(t.store_id);
+    const stName = (st && st.name) || t.store_name || 'Магазин';
+    storesWithEntries.add(String(t.store_id || ''));
+    if (isVisitReportTask(t)) {
+      lines.push(t.resolution_note ? `• ${stName}: Отчёт — ${t.resolution_note}` : `• ${stName}: Отчёт о посещении`);
+    } else {
+      const notePart = t.resolution_note ? ` — Итог: ${t.resolution_note}` : '';
+      lines.push(`• ${stName}: ${t.part}${notePart}`);
+    }
+  });
 
-  if (info.tasks.length) {
-    lines.push('');
-    lines.push('Выполнено:');
-    info.tasks.forEach(t => {
-      const st = findAnyStore(t.store_id);
-      const stName = (st && st.name) || t.store_name || 'Магазин';
-      if (isVisitReportTask(t)) {
-        lines.push(t.resolution_note ? `• ${stName}: Отчёт — ${t.resolution_note}` : `• ${stName}: Отчёт о посещении`);
-      } else {
-        const notePart = t.resolution_note ? ` — Итог: ${t.resolution_note}` : '';
-        lines.push(`• ${stName}: ${t.part}${notePart}`);
-      }
-    });
-  }
+  info.stores.forEach(s => {
+    if (!storesWithEntries.has(String(s.id))) {
+      lines.push(`• ${s.name}`);
+    }
+  });
 
-  copyTextToClipboard(lines.join('\n'), 'Итог смены скопирован');
+  copyTextToClipboard(lines.join('\n'), 'Итог дня скопирован');
 }
 
 function renderProfileStats() {
