@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.8.2" />
+  <link rel="stylesheet" href="style.css?v=1.8.3" />
 </head>
 <body>
 
@@ -402,7 +402,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.8.2</div>
+    <div class="account-version">ReCon · v1.8.3</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -468,7 +468,7 @@
         </span>
       </div>
 
-      <!-- Единая панель смены: Визит + Маршрут -->
+      <!-- Единая панель смены: Посещение + Маршрут -->
       <div class="detail-shift-bar hidden" id="detailShiftBar"></div>
     </div>
 
@@ -540,15 +540,22 @@
     </button>
   </nav>
 
-  <!-- Закреплённая нижняя панель внутри магазина: [Сообщить о проблеме] [Фото-старт] -->
+  <!-- Закреплённая нижняя панель внутри магазина: [Проблема] [Отчёт] [Фото-старт] -->
   <div class="detail-bottom-bar hidden" id="detailBottomBar">
     <div class="detail-bottom-row">
       <button type="button" class="btn-add-task-fixed" onclick="openAddTaskModal()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="12" y1="5" x2="12" y2="19"/>
           <line x1="5" y1="12" x2="19" y2="12"/>
         </svg>
-        Сообщить о проблеме
+        <span>Проблема</span>
+      </button>
+      <button type="button" class="btn-visit-report-fixed" onclick="openVisitReportModal()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <span>Отчёт</span>
       </button>
       <button type="button" class="btn-photo-start-fixed" onclick="triggerPhotoStart()" title="Фото-старт проблемы" aria-label="Создать проблему с фото">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -783,6 +790,45 @@
     </div>
   </div>
 
+  <!-- Шторка: отчёт о проделанной работе / посещении магазина -->
+  <div class="modal-bg" id="visitReportModal" onclick="requestCloseModal('visitReportModal', event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h3>Отчёт о посещении</h3>
+      <div class="complete-report-task-name" id="visitReportStoreName"></div>
+      <textarea
+        class="input textarea"
+        id="visitReportNoteInput"
+        rows="3"
+        maxlength="600"
+        placeholder="Что сделали в магазине? (например: плановое ТО, чистка датчиков, проверка базы...)"
+      ></textarea>
+
+      <div class="modal-media-grid hidden" id="visitReportMediaGrid"></div>
+
+      <div class="photo-picker-split">
+        <button type="button" class="photo-picker-btn is-camera" onclick="pickMedia('visitReport', 'camera')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Сделать фото</span>
+        </button>
+        <button type="button" class="photo-picker-btn" onclick="pickMedia('visitReport', 'gallery')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Из галереи</span>
+        </button>
+      </div>
+
+      <label class="urgent-toggle visit-report-route-toggle hidden" id="visitReportCompleteRouteWrap">
+        <span class="urgent-toggle-label">Завершить посещение по маршруту</span>
+        <span class="switch switch-accent">
+          <input type="checkbox" id="visitReportCompleteRouteInput" checked onchange="haptic('light')" />
+          <span class="switch-slider"></span>
+        </span>
+      </label>
+
+      <button type="button" class="btn" id="visitReportSubmitBtn" onclick="submitVisitReport()">Сохранить отчёт</button>
+    </div>
+  </div>
+
   <!-- Шторка: закрыть проблему/задачу с фото и комментарием -->
   <div class="modal-bg" id="completeReportModal" onclick="closeModal('completeReportModal', event)">
     <div class="modal" onclick="event.stopPropagation()">
@@ -876,8 +922,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.8.2"></script>
-  <script src="lightbox.js?v=1.8.2"></script>
-  <script src="app.js?v=1.8.2"></script>
+  <script src="sync.js?v=1.8.3"></script>
+  <script src="lightbox.js?v=1.8.3"></script>
+  <script src="app.js?v=1.8.3"></script>
 </body>
 </html>

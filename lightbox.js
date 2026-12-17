@@ -65,9 +65,13 @@ function renderLightboxSlide() {
   lbNextBtn.classList.toggle('hidden', !multi || lb.index === lb.items.length - 1);
 
   if (lbRoleBadge) {
+    const isVisitRep = String(lb.taskId || '').startsWith('vr_');
     const hasResult = lb.items.some(m => m && m.role === 'result');
     const hasBefore = lb.items.some(m => m && m.role !== 'result');
-    if (item.role === 'result') {
+    if (isVisitRep) {
+      lbRoleBadge.textContent = 'Отчёт';
+      lbRoleBadge.className = 'lb-role-badge is-report';
+    } else if (item.role === 'result') {
       lbRoleBadge.textContent = 'После';
       lbRoleBadge.className = 'lb-role-badge is-result';
     } else if (hasResult && hasBefore) {

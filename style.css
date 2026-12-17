@@ -5924,3 +5924,63 @@ body.modal-open .topbar, body.modal-open .detail-topbar, body.modal-open .main-b
   overflow: hidden;
   word-break: break-word;
 }
+/* === ОТЧЁТ О ПОСЕЩЕНИИ И КОМПАКТНЫЕ КНОПКИ «ПОСЕЩЕНИЕ» (v1.8.3) === */
+.shift-main-btn, .shift-main-status {
+  padding: 0 10px;
+  font-size: 13px;
+  gap: 5px;
+}
+
+.detail-bottom-row {
+  gap: 7px;
+}
+
+.detail-bottom-row .btn-add-task-fixed {
+  padding: 12px 10px;
+  font-size: 14px;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.btn-visit-report-fixed {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(22, 163, 74, 0.28);
+  background: var(--success-soft);
+  color: var(--success);
+  padding: 12px 10px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: transform 0.12s ease, opacity 0.12s ease, background 0.14s ease;
+}
+
+.btn-visit-report-fixed:active {
+  transform: scale(0.985);
+  opacity: 0.88;
+}
+
+.detail-bottom-row .btn-photo-start-fixed {
+  width: 48px;
+  border-radius: 14px;
+}
+
+.status-pill.is-report {
+  background: var(--accent-soft);
+  color: var(--accent-tint);
+}
+
+.lb-role-badge.is-report {
+  background: rgba(37, 99, 235, 0.88);
+}
+
+.visit-report-route-toggle {
+  margin-bottom: 10px;
+}

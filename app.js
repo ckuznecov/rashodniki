@@ -46,6 +46,12 @@ let activeMediaPickTarget = null;
 let photoSourcePendingTarget = null;
 let completeReportTaskId = null;
 let completeReportMediaItems = [];
+let visitReportStoreId = null;
+let visitReportMediaItems = [];
+
+function isVisitReportTask(t) {
+  return Boolean(t && (String(t.id || '').startsWith('vr_') || t.kind === 'report'));
+}
 let lastExitBackTs = 0;
 let userTouchedTab = false;
 let initialSmartStartDone = false;
@@ -98,6 +104,11 @@ function captureModalSnapshot(modalId) {
       note: String(document.getElementById('completeNoteInput')?.value || ''),
       mediaIds: completeReportMediaItems.map(m => m.id)
     });
+  } else if (modalId === 'visitReportModal') {
+    modalInitialSnapshots[modalId] = JSON.stringify({
+      note: String(document.getElementById('visitReportNoteInput')?.value || ''),
+      mediaIds: visitReportMediaItems.map(m => m.id)
+    });
   } else if (modalId === 'bulkDetailModal') {
     modalInitialSnapshots[modalId] = JSON.stringify({
       part: String(document.getElementById('bulkEditPartInput')?.value || ''),
@@ -137,6 +148,11 @@ function isModalDirty(modalId) {
     cur = JSON.stringify({
       note: String(document.getElementById('completeNoteInput')?.value || ''),
       mediaIds: completeReportMediaItems.map(m => m.id)
+    });
+  } else if (modalId === 'visitReportModal') {
+    cur = JSON.stringify({
+      note: String(document.getElementById('visitReportNoteInput')?.value || ''),
+      mediaIds: visitReportMediaItems.map(m => m.id)
     });
   } else if (modalId === 'bulkDetailModal') {
     if (!bulkDetailEditing) return false;
@@ -698,17 +714,25 @@ function buildAdminTodayEvents(scopedActiveStores) {
     taskClosedAtByStore[sid].add(repAt);
 
     const actor = shortActorName(t.replaced_by_name || '');
+    const isRep = isVisitReportTask(t);
     const isTask = t.kind === 'admin';
-    const title = isTask
-      ? (actor ? `Выполнил «${t.part}»` : `Выполнено «${t.part}»`)
-      : (actor ? `Решил «${t.part}»` : `Решено «${t.part}»`);
+    let title;
+    if (isRep) {
+      const snippet = String(t.resolution_note || '').trim();
+      const shortSnippet = snippet.length > 48 ? snippet.slice(0, 48) + '…' : snippet;
+      title = shortSnippet ? `Отчёт: ${shortSnippet}` : 'Отчёт о посещении';
+    } else if (isTask) {
+      title = actor ? `Выполнил «${t.part}»` : `Выполнено «${t.part}»`;
+    } else {
+      title = actor ? `Решил «${t.part}»` : `Решено «${t.part}»`;
+    }
 
     events.push({
       id: 'done_' + t.id,
       tsMs: parsed.tsMs,
       priority: 3,
       timeStr: parsed.timeStr || '—:—',
-      tone: 'is-ok',
+      tone: isRep ? 'is-accent' : 'is-ok',
       title,
       actor,
       storeId: sid,
@@ -752,7 +776,7 @@ function buildAdminTodayEvents(scopedActiveStores) {
       priority: 2,
       timeStr: parsed.timeStr || '—:—',
       tone: 'is-accent',
-      title: isRouteDone ? 'Визит по маршруту завершён' : 'Отмечен визит',
+      title: isRouteDone ? 'Посещение по маршруту завершено' : 'Отмечено посещение',
       actor,
       storeId: sid,
       storeName: s.name || 'Магазин',
@@ -765,6 +789,7 @@ function buildAdminTodayEvents(scopedActiveStores) {
   const allTasks = [...state.openTasks, ...state.archive];
 
   allTasks.forEach(t => {
+    if (isVisitReportTask(t)) return;
     const store = storeMap[String(t.store_id || '')];
     if (!store) return;
     const crAt = String(t.created_at || '').trim();
@@ -1930,6 +1955,10 @@ function handleSystemBack() {
     closeLightbox();
     return;
   }
+  if (document.getElementById('visitReportModal')?.classList.contains('open')) {
+    requestCloseModal('visitReportModal');
+    return;
+  }
   if (document.getElementById('completeReportModal')?.classList.contains('open')) {
     requestCloseModal('completeReportModal');
     return;
@@ -2312,7 +2341,7 @@ function getStoreVisitInfo(store) {
       daysAgo: Infinity,
       tsMs: 0,
       shortLabel: 'Не отмечались',
-      detailMain: 'Визитов ещё не было',
+      detailMain: 'Посещений ещё не было',
       byName: '',
       tone: 'is-never'
     };
@@ -2327,14 +2356,14 @@ function getStoreVisitInfo(store) {
 
   if (diffDays === 0) {
     shortLabel = 'Сегодня';
-    detailMain = parsed.timeStr ? `Визит сегодня в ${parsed.timeStr}` : 'Визит сегодня';
+    detailMain = parsed.timeStr ? `Посещение сегодня в ${parsed.timeStr}` : 'Посещение сегодня';
     tone = 'is-fresh';
   } else if (diffDays === 1) {
     shortLabel = 'Вчера';
-    detailMain = parsed.timeStr ? `Визит вчера в ${parsed.timeStr}` : 'Визит вчера';
+    detailMain = parsed.timeStr ? `Посещение вчера в ${parsed.timeStr}` : 'Посещение вчера';
   } else {
     shortLabel = `${diffDays} дн. назад`;
-    detailMain = `Визит ${diffDays} дн. назад (${parsed.dateShort})`;
+    detailMain = `Посещение ${diffDays} дн. назад (${parsed.dateShort})`;
     if (diffDays >= 7) tone = 'is-stale';
   }
 
@@ -2385,7 +2414,7 @@ function markStoreVisit(storeId, e) {
 
   saveCache();
   renderAll();
-  showToast('Визит отмечен');
+  showToast('Посещение отмечено');
 
   queueAction({
     action: 'markVisit',
@@ -2393,7 +2422,7 @@ function markStoreVisit(storeId, e) {
     user_id: me.id,
     user_name: me.name,
     mark_route_done: false
-  }, `Визит: ${store.name}`);
+  }, `Посещение: ${store.name}`);
 }
 
 function getStoreRouteMeta(store) {
@@ -2436,7 +2465,7 @@ function renderStoreCardHtml(s, tasks) {
 
   if (route.inRoute) {
     if (route.isDone) {
-      previewTags.push(`<span class="part-tag part-tag-route-done">${CHECK_ICON} Визит · ${esc(route.ownerName)}</span>`);
+      previewTags.push(`<span class="part-tag part-tag-route-done">${CHECK_ICON} Посещено · ${esc(route.ownerName)}</span>`);
     } else if (route.isMine) {
       previewTags.push(`<span class="part-tag part-tag-route-mine">${ROUTE_ICON} В маршруте</span>`);
     } else {
@@ -2663,7 +2692,7 @@ function executeCompleteStoreVisit(storeId) {
     user_id: me.id,
     user_name: me.name,
   };
-  const label = `Визит: ${store.name}`;
+  const label = `Посещение: ${store.name}`;
 
   const timer = setTimeout(() => {
     commitPendingVisitCompletion(store.id);
@@ -2679,8 +2708,8 @@ function executeCompleteStoreVisit(storeId) {
   };
 
   showToast(remainingOpen > 0
-    ? 'Визит завершён · открытые дела сохранены'
-    : 'Визит завершён', {
+    ? 'Посещение завершено · открытые дела сохранены'
+    : 'Посещение завершено', {
     duration: 4000,
     actionText: 'Отменить',
     onAction: () => undoCompleteStoreVisit(store.id)
@@ -2703,7 +2732,7 @@ function completeStoreVisit(storeId, e) {
   if (urgentOpenCount > 0) {
     haptic('light');
     confirmDialog(
-      `В магазине «${store.name}» остались срочные проблемы (${urgentOpenCount}). Всё равно завершить визит?`,
+      `В магазине «${store.name}» остались срочные проблемы (${urgentOpenCount}). Всё равно завершить посещение?`,
       () => executeCompleteStoreVisit(store.id),
       { okText: 'Завершить' }
     );
@@ -3150,7 +3179,7 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
     : '';
 
   const readyToFinishHtml = (sortedTasks.length === 0 && promptCompleteVisitStoreIds.has(String(s.id)))
-    ? `<div class="route-focus-ready-hint">${CHECK_ICON}<span>Все дела закрыты — можно завершить визит</span></div>`
+    ? `<div class="route-focus-ready-hint">${CHECK_ICON}<span>Все дела закрыты — можно завершить посещение</span></div>`
     : '';
 
   return `
@@ -3169,9 +3198,9 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
       <div class="route-focus-actions">
         ${navBtnHtml}
         <button type="button" class="route-focus-cam-btn" onclick="triggerPhotoStart('${s.id}', event)" title="Фото-старт проблемы" aria-label="Создать проблему с фото">${CAM_ICON}</button>
-        <button type="button" class="route-focus-done-btn" onclick="completeStoreVisit('${s.id}', event)">
+        <button type="button" class="route-focus-done-btn" onclick="completeStoreVisit('${s.id}', event)" title="Завершить посещение">
           ${CHECK_ICON}
-          <span>Визит завершён</span>
+          <span>Завершить</span>
         </button>
       </div>
     </div>
@@ -3202,11 +3231,11 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
 
   if (isDone) {
     const doneTime = extractTimeShort(s.route_done_at);
-    const doneLabel = doneTime ? `Визит завершён в ${doneTime}` : 'Визит завершён';
+    const doneLabel = doneTime ? `Посещение завершено в ${doneTime}` : 'Посещение завершено';
     return `
       <div class="card route-card is-done">
         <div class="route-card-main" onclick="openStoreDetail('${s.id}')">
-          <div class="route-order-num is-done" title="Визит завершён">${CHECK_ICON}</div>
+          <div class="route-order-num is-done" title="Посещение завершено">${CHECK_ICON}</div>
           <div class="store-info">
             <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
             ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
@@ -3290,7 +3319,7 @@ function renderShiftSummaryHtml(doneStops) {
   });
 
   const subText = latestTime
-    ? `Последний визит закрыт в ${latestTime}`
+    ? `Последнее посещение закрыто в ${latestTime}`
     : 'Все запланированные магазины на сегодня закрыты';
 
   return `
@@ -3705,9 +3734,9 @@ function renderRoutePickerList() {
       tags.push(`<span class="picker-mini-tag ${hasUrgent ? 'is-urgent' : ''}">${hasUrgent ? 'Срочно · ' : 'Проблемы: '}${ts.length}</span>`);
     }
     if (route.inRoute && !route.isMine) {
-      tags.push(`<span class="picker-mini-tag ${route.isDone ? 'is-done' : 'is-other'}">${route.isDone ? 'Визит' : 'Сегодня'} · ${esc(route.ownerName)}</span>`);
+      tags.push(`<span class="picker-mini-tag ${route.isDone ? 'is-done' : 'is-other'}">${route.isDone ? 'Посещено' : 'Сегодня'} · ${esc(route.ownerName)}</span>`);
     } else if (route.inRoute && route.isMine && route.isDone) {
-      tags.push(`<span class="picker-mini-tag is-done">Визит завершён</span>`);
+      tags.push(`<span class="picker-mini-tag is-done">Посещение завершено</span>`);
     }
     const visitTagClass = visit.tone === 'is-fresh'
       ? 'is-visit-fresh'
@@ -4471,7 +4500,7 @@ function buildTodayShiftSummaryData() {
 function copyShiftSummary() {
   const info = buildTodayShiftSummaryData();
   if (!info.stores.length && !info.tasks.length) {
-    showToast('Сегодня ещё нет закрытых визитов или дел');
+    showToast('Сегодня ещё нет закрытых посещений или дел');
     return;
   }
 
@@ -4497,8 +4526,12 @@ function copyShiftSummary() {
     info.tasks.forEach(t => {
       const st = findAnyStore(t.store_id);
       const stName = (st && st.name) || t.store_name || 'Магазин';
-      const notePart = t.resolution_note ? ` — Итог: ${t.resolution_note}` : '';
-      lines.push(`• ${stName}: ${t.part}${notePart}`);
+      if (isVisitReportTask(t)) {
+        lines.push(t.resolution_note ? `• ${stName}: Отчёт — ${t.resolution_note}` : `• ${stName}: Отчёт о посещении`);
+      } else {
+        const notePart = t.resolution_note ? ` — Итог: ${t.resolution_note}` : '';
+        lines.push(`• ${stName}: ${t.part}${notePart}`);
+      }
     });
   }
 
@@ -4582,7 +4615,7 @@ const ONBOARDING_SLIDES = [
     title: 'Маршрут и магазины',
     points: [
       'Отмечай точки дня во вкладке <b>Маршрут</b> — коллеги сразу увидят, куда ты едешь.',
-      'В <b>Магазинах</b> сверху всегда показаны срочные и проблемные, а фильтр <b>7+ дн.</b> выделяет точки без визита больше недели.',
+      'В <b>Магазинах</b> сверху всегда показаны срочные и проблемные, а фильтр <b>7+ дн.</b> выделяет точки без посещения больше недели.',
       'Кнопка <b>+</b> внизу справа быстро добавляет новый магазин.'
     ]
   },
@@ -4592,7 +4625,7 @@ const ONBOARDING_SLIDES = [
     title: 'Проблемы, «Отчёт» и Фото-старт',
     points: [
       '<b>Решено</b> закрывает проблему в 1 тап (есть 4 секунды на отмену).',
-      'Кнопка <b>Отчёт</b> рядом сохраняет фото «После» и текстовый итог в историю.',
+      'Кнопка <b>Отчёт</b> внизу карточки сохраняет отчёт о посещении с фото в историю — даже если проблем нет.',
       'Нажми значок <b>камеры</b> в карточке магазина или на точке маршрута — снимок сразу откроет форму новой проблемы.'
     ]
   },
@@ -4601,7 +4634,7 @@ const ONBOARDING_SLIDES = [
     tone: 'is-warn',
     title: 'Без связи и на ярком солнце',
     points: [
-      'Если пропал интернет, работай как обычно — капсула <b>В очереди</b> сохранит визиты и фото и отправит их при появлении сети.',
+      'Если пропал интернет, работай как обычно — капсула <b>В очереди</b> сохранит посещения, отчёты и фото и отправит их при появлении сети.',
       'В <b>Профиле</b> можно вручную включить <b>Светлую</b> тему для работы днём на улице.',
       'Фото в галерее закрываются свайпом вниз, а ошибочный снимок можно удалить кнопкой корзины.'
     ]
@@ -4761,8 +4794,8 @@ function renderStoreDetail() {
     } else if (route.inRoute && route.isMine && !route.isDone && visit.hasVisit && visit.daysAgo === 0) {
       const timeOnly = extractTimeShort(store.last_visit_at);
       const pendingText = timeOnly
-        ? `Активность сегодня в ${timeOnly} · визит по маршруту не завершён`
-        : 'Активность сегодня · визит по маршруту не завершён';
+        ? `Активность сегодня в ${timeOnly} · посещение по маршруту не завершено`
+        : 'Активность сегодня · посещение по маршруту не завершено';
       visitLineEl.className = 'detail-visit-line is-route-pending';
       visitLineEl.innerHTML = `${CLOCK_ICON}<span>${esc(pendingText)}</span>`;
       visitLineEl.classList.remove('hidden');
@@ -4802,7 +4835,7 @@ function renderStoreDetail() {
       shiftBar.innerHTML = '';
     } else if (route.inRoute && route.isMine && route.isDone) {
       const doneTime = extractTimeShort(store.route_done_at);
-      const doneText = doneTime ? `Визит завершён в ${doneTime}` : 'Визит сегодня завершён';
+      const doneText = doneTime ? `Посещение в ${doneTime}` : 'Посещение завершено';
       shiftBar.innerHTML = `
         <div class="shift-main-status is-done">
           ${CHECK_ICON}
@@ -4817,7 +4850,7 @@ function renderStoreDetail() {
       shiftBar.innerHTML = `
         <button type="button" class="shift-main-btn is-primary" onclick="handleDetailVisitAction()">
           ${CHECK_ICON}
-          <span>Визит завершён</span>
+          <span>Завершить посещение</span>
         </button>
         <button type="button" class="shift-route-btn is-mine" onclick="toggleStoreRoute('${store.id}')" title="Убрать из маршрута">
           ${ROUTE_ICON}
@@ -4828,7 +4861,7 @@ function renderStoreDetail() {
     } else {
       const isTodayVisit = visit.hasVisit && visit.daysAgo === 0;
       const visitBtnClass = isTodayVisit ? 'shift-main-btn is-subtle' : 'shift-main-btn is-visit';
-      const visitLabel = isTodayVisit ? 'Обновить визит' : 'Отметить визит';
+      const visitLabel = isTodayVisit ? 'Обновить посещение' : 'Отметить посещение';
 
       let routeBtnClass = 'shift-route-btn is-plan';
       let routeBtnIcon = ROUTE_ICON;
@@ -4884,13 +4917,13 @@ function renderStoreDetail() {
             <div class="visit-finish-prompt-icon">${CHECK_ICON}</div>
             <div class="visit-finish-prompt-info">
               <div class="visit-finish-prompt-title">Все дела закрыты</div>
-              <div class="visit-finish-prompt-sub">Если осмотр закончен — можно завершить визит</div>
+              <div class="visit-finish-prompt-sub">Если осмотр закончен — можно завершить посещение</div>
             </div>
             <button type="button" class="visit-finish-dismiss" onclick="dismissVisitFinishPrompt()" title="Скрыть" aria-label="Скрыть">×</button>
           </div>
           <button type="button" class="visit-finish-cta" onclick="completeStoreVisit('${store.id}')">
             ${CHECK_ICON}
-            <span>Завершить визит</span>
+            <span>Завершить посещение</span>
           </button>
         </div>
       `;
@@ -4898,7 +4931,7 @@ function renderStoreDetail() {
       tasksBox.innerHTML = renderEmpty(
         'check',
         'Проблем нет',
-        archived ? '' : 'Если что-то сломалось или нужен расходник — нажми кнопку внизу',
+        archived ? '' : 'Можешь оставить отчёт о посещении или сообщить о проблеме кнопками внизу',
         true
       );
     }
@@ -4972,17 +5005,18 @@ function renderStoreDetail() {
 
   const archiveBox = document.getElementById('detailArchive');
   if (!storeArchive.length) {
-    archiveBox.innerHTML = renderEmpty('archive', 'История пуста', 'Решённые проблемы и выполненные задачи появятся здесь');
+    archiveBox.innerHTML = renderEmpty('archive', 'История пуста', 'Отчёты о посещениях, решённые проблемы и задачи появятся здесь');
   } else {
     archiveBox.innerHTML = storeArchive.map(t => {
       const media = getTaskMedia(t);
       let thumbHtml = '';
+      const isRep = isVisitReportTask(t);
       if (media.length) {
         const resultIdx = media.findIndex(m => m.role === 'result');
         const showIdx = resultIdx !== -1 ? resultIdx : 0;
         const shown = media[showIdx];
         const src = localThumbUrls[shown.id] || shown.thumb || shown.url;
-        const roleBadgeHtml = resultIdx !== -1
+        const roleBadgeHtml = (!isRep && resultIdx !== -1)
           ? '<span class="archive-media-role">После</span>'
           : '';
         thumbHtml = `
@@ -4994,9 +5028,25 @@ function renderStoreDetail() {
         `;
       }
 
-      const doneBy = t.replaced_by_name || '' || '';
+      const doneBy = t.replaced_by_name || '';
       const metaParts = [t.replaced_at];
       if (doneBy) metaParts.push(doneBy);
+
+      if (isRep) {
+        const reportText = t.resolution_note || t.part || 'Отчёт о посещении';
+        return `
+          <div class="card archive-row">
+            ${thumbHtml}
+            <div class="store-info">
+              <span class="status-pill is-report">Отчёт</span>
+              <div class="task-card-title" style="font-size: 15px;">${esc(reportText)}</div>
+              <div class="task-card-date">${esc(metaParts.filter(Boolean).join(' · '))}</div>
+            </div>
+            ${!archived ? `<button type="button" class="btn-sm btn-ghost" onclick="deleteVisitReport('${t.id}')">Удалить</button>` : ''}
+          </div>
+        `;
+      }
+
       const resNoteHtml = t.resolution_note
         ? `<div class="archive-resolution-note"><span>Итог:</span> ${esc(t.resolution_note)}</div>`
         : '';
@@ -5455,6 +5505,8 @@ async function handleUnifiedMediaInputChange(e) {
     await handleTaskMediaFiles(files);
   } else if (target.kind === 'complete') {
     await handleCompleteMediaFiles(files);
+  } else if (target.kind === 'visitReport') {
+    await handleVisitReportMediaFiles(files);
   } else if (target.kind === 'bulk') {
     await handleBulkPhotoFiles(files);
   } else if (target.kind === 'existing') {
@@ -5813,6 +5865,221 @@ function removeCompleteMedia(idx) {
   renderCompleteMediaGrid();
 }
 
+function renderVisitReportMediaGrid() {
+  const grid = document.getElementById('visitReportMediaGrid');
+  if (!grid) return;
+
+  if (!visitReportMediaItems.length) {
+    grid.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+
+  grid.classList.remove('hidden');
+  grid.innerHTML = visitReportMediaItems.map((m, idx) => {
+    const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
+    return `
+      <div class="modal-media-item">
+        <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="Фото отчёта" />
+        <button type="button" class="modal-media-remove" onclick="removeVisitReportMedia(${idx})">×</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function removeVisitReportMedia(idx) {
+  haptic('light');
+  visitReportMediaItems.splice(idx, 1);
+  renderVisitReportMediaGrid();
+}
+
+function openVisitReportModal(storeId) {
+  const targetStoreId = storeId || state.selectedStoreId;
+  const store = findAnyStore(targetStoreId);
+  if (!store || isStoreArchived(store.id)) return;
+  haptic('light');
+
+  visitReportStoreId = store.id;
+  visitReportMediaItems = [];
+
+  const nameEl = document.getElementById('visitReportStoreName');
+  const noteEl = document.getElementById('visitReportNoteInput');
+  const routeWrap = document.getElementById('visitReportCompleteRouteWrap');
+  const routeInput = document.getElementById('visitReportCompleteRouteInput');
+
+  if (nameEl) nameEl.textContent = store.name || '';
+  if (noteEl) noteEl.value = '';
+
+  const route = getStoreRouteMeta(store);
+  const canCompleteRoute = Boolean(route.inRoute && route.isMine && !route.isDone);
+  if (routeWrap) routeWrap.classList.toggle('hidden', !canCompleteRoute);
+  if (routeInput) routeInput.checked = canCompleteRoute;
+
+  renderVisitReportMediaGrid();
+  captureModalSnapshot('visitReportModal');
+  openSheetModal('visitReportModal');
+  setTimeout(() => {
+    if (document.getElementById('visitReportModal')?.classList.contains('open')) {
+      noteEl?.focus();
+    }
+  }, 260);
+}
+
+async function handleVisitReportMediaFiles(files) {
+  if (!files || !files.length) return;
+
+  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
+  const added = await preparePhotoFiles(files);
+
+  if (added.length) {
+    added.forEach(m => { m.role = 'result'; });
+    visitReportMediaItems.push(...added);
+    renderVisitReportMediaGrid();
+  }
+}
+
+function submitVisitReport() {
+  if (isActionDebounced('submit_visit_report', 500)) return;
+  const storeId = visitReportStoreId || state.selectedStoreId;
+  const store = findAnyStore(storeId);
+  if (!store) return;
+
+  const noteText = String(document.getElementById('visitReportNoteInput')?.value || '').trim();
+  const reportMedia = [...visitReportMediaItems];
+  if (!noteText && !reportMedia.length) {
+    showToast('Напиши, что сделали, или прикрепи фото');
+    return;
+  }
+
+  const route = getStoreRouteMeta(store);
+  const routeCheckEl = document.getElementById('visitReportCompleteRouteInput');
+  const shouldCompleteRoute = Boolean(route.inRoute && route.isMine && !route.isDone && routeCheckEl && routeCheckEl.checked);
+
+  visitReportStoreId = null;
+  visitReportMediaItems = [];
+  closeModal('visitReportModal');
+  haptic('medium');
+
+  const me = getCurrentUser();
+  const ts = nowLocalStr();
+  const reportId = makeId('vr');
+
+  const uiMedia = reportMedia.map(m => ({
+    id: m.id,
+    type: 'image',
+    url: m.url,
+    thumb: m.thumb,
+    file_id: '',
+    role: 'result'
+  }));
+
+  if (!state.archiveTotals) state.archiveTotals = {};
+  state.archiveTotals[store.id] = (Number(state.archiveTotals[store.id]) || 0) + 1;
+  state.archive.unshift({
+    id: reportId,
+    store_id: store.id,
+    store_name: store.name || '',
+    part: 'Отчёт о посещении',
+    note: '',
+    urgent: false,
+    status: 'replaced',
+    created_at: ts,
+    replaced_at: ts,
+    photo_url: uiMedia.length ? uiMedia[0].url : '',
+    media: uiMedia,
+    viewed_by: me.id ? [{ id: me.id, name: me.name || 'СПВ', at: ts }] : [],
+    replaced_by_id: me.id || '',
+    replaced_by_name: me.name || '',
+    kind: 'part',
+    batch_id: '',
+    resolution_note: noteText
+  });
+
+  store.last_visit_at = ts;
+  store.last_visit_by_id = me.id || '';
+  store.last_visit_by_name = me.name || '';
+  if (shouldCompleteRoute) {
+    store.route_done = true;
+    store.route_done_at = ts;
+    promptCompleteVisitStoreIds.delete(String(store.id));
+  }
+
+  if (state.selectedStoreId === store.id) {
+    state.storeTab = 'archive';
+  }
+  saveCache();
+  renderAll();
+
+  showToast(
+    reportMedia.length
+      ? `Отчёт сохранён, загружаю фото (${reportMedia.length})...`
+      : (shouldCompleteRoute ? 'Отчёт сохранён · посещение завершено' : 'Отчёт сохранён')
+  );
+
+  // addTask + completeTask (+ completeVisit) склеиваются в один batch-запрос на сервере
+  queueAction({
+    action: 'addTask',
+    id: reportId,
+    store_id: store.id,
+    store_name: store.name || '',
+    part: 'Отчёт о посещении',
+    note: '',
+    urgent: false,
+    user_id: me.id,
+    user_name: me.name
+  }, `Отчёт: ${store.name}`);
+
+  queueAction({
+    action: 'completeTask',
+    task_id: reportId,
+    resolution_note: noteText,
+    user_id: me.id,
+    user_name: me.name
+  }, `Отчёт: ${store.name}`);
+
+  if (shouldCompleteRoute) {
+    queueAction({
+      action: 'completeVisit',
+      store_id: store.id,
+      user_id: me.id,
+      user_name: me.name
+    }, `Посещение: ${store.name}`);
+  }
+
+  reportMedia.forEach((m, idx) => {
+    queueAction({
+      action: 'addTaskMedia',
+      task_id: reportId,
+      media_id: m.id,
+      file_base64: m.file_base64,
+      role: 'result',
+      user_id: me.id,
+      user_name: me.name
+    }, `Фото отчёта ${idx + 1}: ${store.name}`);
+  });
+}
+
+function deleteVisitReport(reportId) {
+  if (!reportId || isActionDebounced('del_vr_' + reportId, 400)) return;
+  const idx = state.archive.findIndex(t => t.id === reportId);
+  if (idx === -1) return;
+  const report = state.archive[idx];
+  confirmDialog('Удалить этот отчёт о посещении из истории?', () => {
+    haptic('heavy');
+    const curIdx = state.archive.findIndex(t => t.id === reportId);
+    if (curIdx !== -1) {
+      state.archive.splice(curIdx, 1);
+      if (state.archiveTotals && state.archiveTotals[report.store_id] > 0) {
+        state.archiveTotals[report.store_id]--;
+      }
+    }
+    saveCache();
+    renderAll();
+    showToast('Отчёт удалён');
+    queueAction({ action: 'deleteTask', task_id: reportId }, 'Удаление отчёта');
+  }, { okText: 'Удалить', danger: true });
+}
+
 function openCompleteReportModal(taskId) {
   const task = state.openTasks.find(t => t.id === taskId);
   if (!task) return;
@@ -6063,6 +6330,7 @@ function isAnyOverlayOpen() {
     document.getElementById('photoSourceModal').classList.contains('open') ||
     document.getElementById('storeActionsModal').classList.contains('open') ||
     document.getElementById('storeModal').classList.contains('open') ||
+    document.getElementById('visitReportModal').classList.contains('open') ||
     document.getElementById('completeReportModal').classList.contains('open') ||
     document.getElementById('taskModal').classList.contains('open') ||
     document.getElementById('citySwitchModal').classList.contains('open') ||
