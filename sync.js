@@ -941,39 +941,6 @@ function formatAddressWithCity(addr, city) {
   return `${cleanCity}, ${cleanAddr}`;
 }
 
-function getStoreRouteMapWaypoint(store) {
-  const addr = String(store?.address || '').trim();
-  if (!addr) return null;
-
-  if (/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(addr)) {
-    return addr.replace(/\s+/g, '');
-  }
-
-  if (/^https?:\/\//i.test(addr)) {
-    try {
-      const parsed = new URL(addr);
-      const rtext = parsed.searchParams.get('rtext');
-      if (rtext) {
-        const parts = rtext.split('~').map(s => s.trim()).filter(Boolean);
-        const last = parts[parts.length - 1] || '';
-        if (/^-?\d+\.\d+,-?\d+\.\d+$/.test(last)) return last;
-      }
-      const ptRaw = parsed.searchParams.get('whatshere[point]') || parsed.searchParams.get('pt') || parsed.searchParams.get('ll');
-      if (ptRaw) {
-        const firstPt = ptRaw.split('~')[0].split(',')[0] ? ptRaw.split('~')[0] : '';
-        const m = firstPt.match(/^(-?\d+\.\d+),(-?\d+\.\d+)/);
-        if (m) return `${m[2]},${m[1]}`;
-      }
-      const txt = parsed.searchParams.get('text');
-      if (txt && txt.trim()) {
-        return formatAddressWithCity(txt.trim(), store?.city);
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  return formatAddressWithCity(addr, store?.city);
-}
 
 function openExternalUrl(url) {
   if (!url) return;
@@ -984,7 +951,7 @@ function openExternalUrl(url) {
   }
 }
 
-function openYandexMaps(storeId, e, mode = 'map') {
+function openYandexMaps(storeId, e) {
   if (e) e.stopPropagation();
   const store = findAnyStore(storeId);
   const addr = (store?.address || '').trim();
@@ -999,9 +966,7 @@ function openYandexMaps(storeId, e, mode = 'map') {
     url = `https://yandex.ru/maps/?rtext=~${encodeURIComponent(coords)}&rtt=auto`;
   } else {
     const fullAddr = formatAddressWithCity(addr, store?.city);
-    url = mode === 'nav'
-      ? `https://yandex.ru/maps/?rtext=~${encodeURIComponent(fullAddr)}&rtt=auto`
-      : `https://yandex.ru/maps/?text=${encodeURIComponent(fullAddr)}`;
+    url = `https://yandex.ru/maps/?text=${encodeURIComponent(fullAddr)}`;
   }
 
   openExternalUrl(url);
@@ -1602,7 +1567,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.8.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.8.1').catch(() => {});
   });
 }
 

@@ -19,7 +19,6 @@ const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const RESTORE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
 const GRIP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const NAV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
-const MAP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>';
 const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const REPORT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
 
@@ -3143,7 +3142,7 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
   const previewHtml = buildRoutePreviewTagsHtml(sortedTasks);
 
   const navBtnHtml = hasAddress
-    ? `<button type="button" class="route-focus-nav-btn" onclick="openYandexMaps('${s.id}', event, 'nav')">
+    ? `<button type="button" class="route-focus-nav-btn" onclick="openYandexMaps('${s.id}', event)">
          ${NAV_ICON}
          <span>Навигатор</span>
        </button>`
@@ -3546,14 +3545,6 @@ function renderRouteView() {
     ? `<div class="route-progress-track"><div class="route-progress-fill" style="width:${progressPct}%"></div></div>`
     : '';
 
-  const routableCount = activeStops.filter(s => Boolean(getStoreRouteMapWaypoint(s))).length;
-  const mapRouteBtnHtml = routableCount >= 2
-    ? `<button type="button" class="btn-route-map ${routeEditMode ? 'has-label' : ''}" onclick="openRouteYandexMap()" title="Весь маршрут на карте" aria-label="Весь маршрут на карте">
-         ${MAP_ICON}
-         ${routeEditMode ? '<span>Карта</span>' : ''}
-       </button>`
-    : '';
-
   const modeBtnLabel = routeEditMode ? 'Готово' : 'Порядок';
   const modeBtnHtml = activeStops.length > 1
     ? `<button type="button" class="btn-route-mode ${routeEditMode ? 'is-active' : ''}" onclick="toggleRouteEditMode()">
@@ -3608,7 +3599,6 @@ function renderRouteView() {
     <div class="route-header-bar">
       <div class="route-header-title">${esc(headerTitle)}</div>
       <div class="route-header-actions">
-        ${mapRouteBtnHtml}
         ${modeBtnHtml}
         ${pickBtnHtml}
       </div>
@@ -3622,39 +3612,6 @@ function renderRouteView() {
   if (routeEditMode) {
     bindRouteDragHandlers();
   }
-}
-
-function pluralStoresGenitive(n) {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${n} магазина`;
-  return `${n} магазинов`;
-}
-
-function openRouteYandexMap() {
-  const activeStops = getFilteredStores(getMyRouteStoresRaw().filter(s => !s.route_done));
-  const waypoints = [];
-  let skipped = 0;
-
-  activeStops.forEach(s => {
-    const wp = getStoreRouteMapWaypoint(s);
-    if (wp) waypoints.push(wp);
-    else skipped++;
-  });
-
-  if (waypoints.length < 2) {
-    showToast('Нужно минимум 2 магазина с адресами');
-    return;
-  }
-
-  haptic('light');
-  const rtext = '~' + waypoints.map(p => encodeURIComponent(p)).join('~');
-  const url = `https://yandex.ru/maps/?rtext=${rtext}&rtt=auto`;
-
-  if (skipped > 0) {
-    showToast(`Маршрут на карте без ${pluralStoresGenitive(skipped)} (нет адреса)`);
-  }
-  openExternalUrl(url);
 }
 
 function openRoutePickerModal() {
@@ -4787,7 +4744,7 @@ function renderStoreDetail() {
     if (hasAddress) {
       detailSubEl.innerHTML = `
         <div class="detail-address-row">
-          <button type="button" class="detail-address-pill" onclick="openYandexMaps('${store.id}', event, 'nav')" title="Открыть маршрут в Яндекс Картах">
+          <button type="button" class="detail-address-pill" onclick="openYandexMaps('${store.id}', event)" title="Открыть в Яндекс Картах">
             <span class="detail-address-pin" aria-hidden="true">${YMAP_PIN_ICON}</span>
             <span class="detail-address-text">${esc(subParts.join(' · '))}</span>
             <span class="detail-address-ext" aria-hidden="true">${EXT_ARROW_ICON}</span>
