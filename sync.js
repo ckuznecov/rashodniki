@@ -6,6 +6,7 @@ const AUTH_USER_KEY = 'recon_auth_user_id_v1';
 const AUTH_TOKEN_KEY = 'recon_auth_token_v1';
 const ADMIN_PREFS_KEY = 'recon_admin_prefs_v1';
 const THEME_PREF_KEY = 'recon_theme_pref_v1';
+const ONBOARDING_DONE_KEY = 'recon_onboarding_v1_done';
 const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
@@ -910,6 +911,7 @@ function applyServerData(data) {
   applyTabUI();
   renderAll();
   syncApkPresence();
+  if (typeof maybeShowOnboarding === 'function') maybeShowOnboarding();
 
   if (pendingPushStoreId && findAnyStore(pendingPushStoreId) && typeof openStoreDetail === 'function') {
     const targetId = pendingPushStoreId;
@@ -1600,7 +1602,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.7.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.8.0').catch(() => {});
   });
 }
 

@@ -41,8 +41,10 @@ let storeModalMode = 'add';
 let modalSelectedCity = '';
 let taskModalMode = 'add';
 let editingTaskId = null;
+let taskModalTargetStoreId = null;
 let modalMediaItems = [];
 let mediaUploadTargetTaskId = null;
+let photoStartTargetStoreId = null;
 let completeReportTaskId = null;
 let completeReportMediaItems = [];
 let lastExitBackTs = 0;
@@ -1743,6 +1745,7 @@ function renderProfileView() {
   const logoutWrap = document.getElementById('accountLogoutWrap');
   if (logoutWrap) logoutWrap.classList.toggle('hidden', isTelegramEnv);
 
+  renderProfileStats();
   renderThemeSwitcher();
   renderProfileSyncStatus();
   renderPushStatusInModal();
@@ -1903,6 +1906,10 @@ function logoutAccount() {
 function handleSystemBack() {
   if (document.getElementById('confirmModal')?.classList.contains('open')) {
     closeConfirmModal();
+    return;
+  }
+  if (document.getElementById('onboardingModal')?.classList.contains('open')) {
+    finishOnboarding();
     return;
   }
   if (document.getElementById('bulkDetailModal')?.classList.contains('open')) {
@@ -3167,6 +3174,7 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
       </div>
       <div class="route-focus-actions">
         ${navBtnHtml}
+        <button type="button" class="route-focus-cam-btn" onclick="triggerPhotoStart('${s.id}', event)" title="Фото-старт проблемы" aria-label="Создать проблему с фото">${CAM_ICON}</button>
         <button type="button" class="route-focus-done-btn" onclick="completeStoreVisit('${s.id}', event)">
           ${CHECK_ICON}
           <span>Визит завершён</span>
@@ -3312,10 +3320,16 @@ function renderShiftSummaryHtml(doneStops) {
         </div>
       </div>
 
-      <button type="button" class="shift-summary-cta" onclick="openRoutePickerModal()">
-        ${PLUS_ICON}
-        <span>Добавить магазин</span>
-      </button>
+      <div class="shift-summary-actions">
+        <button type="button" class="shift-summary-copy-btn" onclick="copyShiftSummary()">
+          ${COPY_ICON}
+          <span>Скопировать итог</span>
+        </button>
+        <button type="button" class="shift-summary-cta" onclick="openRoutePickerModal()">
+          ${PLUS_ICON}
+          <span>Ещё магазин</span>
+        </button>
+      </div>
     </div>
   `;
 }
@@ -4411,6 +4425,36 @@ function renderMediaGridHtml(task) {
   return `<div class="media-grid ${gridClass}">${tiles}</div>`;
 }
 
+function copyTextToClipboard(textToCopy, okMsg = 'Скопировано') {
+  const clean = String(textToCopy || '');
+  if (!clean) return;
+  haptic('light');
+  const fallbackCopy = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = clean;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(okMsg);
+    } catch (_) {
+      showToast('Не удалось скопировать');
+    }
+  };
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(clean)
+      .then(() => showToast(okMsg))
+      .catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+}
+
 function copyStoreAddress(storeId, e) {
   if (e) e.stopPropagation();
   const store = findAnyStore(storeId);
@@ -4421,30 +4465,276 @@ function copyStoreAddress(storeId, e) {
     ? addr
     : formatAddressWithCity(addr, store?.city);
 
-  haptic('light');
-  const fallbackCopy = () => {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = textToCopy;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('Адрес скопирован');
-    } catch (_) {
-      showToast('Не удалось скопировать адрес');
-    }
+  copyTextToClipboard(textToCopy, 'Адрес скопирован');
+}
+
+function buildTodayShiftSummaryData() {
+  const me = getCurrentUser();
+  const todayRu = getTodayDatePrefixRu();
+  if (!todayRu) return { stores: [], tasks: [], dateRu: '' };
+
+  const myRouteDone = getFilteredStores(getMyRouteStoresRaw()).filter(s => s.route_done);
+  const visitedMap = {};
+  const visitedStores = [];
+
+  myRouteDone.forEach(s => {
+    visitedMap[String(s.id)] = true;
+    visitedStores.push({
+      id: String(s.id),
+      name: s.name || 'Магазин',
+      time: extractTimeShort(s.route_done_at) || extractTimeShort(s.last_visit_at)
+    });
+  });
+
+  // Добавляем магазины, где сегодня отмечен визит текущим пользователем вне маршрута
+  getFilteredStores(state.stores).forEach(s => {
+    if (visitedMap[String(s.id)]) return;
+    const lvAt = String(s.last_visit_at || '').trim();
+    if (!lvAt.startsWith(todayRu)) return;
+    if (me.id && String(s.last_visit_by_id || '').trim() !== String(me.id)) return;
+    visitedMap[String(s.id)] = true;
+    visitedStores.push({
+      id: String(s.id),
+      name: s.name || 'Магазин',
+      time: extractTimeShort(lvAt)
+    });
+  });
+
+  const closedToday = state.archive.filter(t => {
+    const repAt = String(t.replaced_at || '').trim();
+    if (!repAt.startsWith(todayRu)) return false;
+    const byId = String(t.replaced_by_id || '').trim();
+    if (byId && me.id) return byId === String(me.id);
+    return Boolean(visitedMap[String(t.store_id || '')]);
+  });
+
+  return {
+    dateRu: todayRu,
+    actor: me.name || '',
+    stores: visitedStores,
+    tasks: closedToday
+  };
+}
+
+function copyShiftSummary() {
+  const info = buildTodayShiftSummaryData();
+  if (!info.stores.length && !info.tasks.length) {
+    showToast('Сегодня ещё нет закрытых визитов или дел');
+    return;
+  }
+
+  const lines = [];
+  const header = info.actor
+    ? `Итог смены · ${info.dateRu} (${info.actor})`
+    : `Итог смены · ${info.dateRu}`;
+  lines.push(header);
+  lines.push(`Пройдено магазинов: ${info.stores.length}`);
+  lines.push(`Закрыто дел: ${info.tasks.length}`);
+
+  if (info.stores.length) {
+    lines.push('');
+    lines.push('Магазины:');
+    info.stores.forEach(s => {
+      lines.push(s.time ? `• ${s.name} (${s.time})` : `• ${s.name}`);
+    });
+  }
+
+  if (info.tasks.length) {
+    lines.push('');
+    lines.push('Выполнено:');
+    info.tasks.forEach(t => {
+      const st = findAnyStore(t.store_id);
+      const stName = (st && st.name) || t.store_name || 'Магазин';
+      const notePart = t.resolution_note ? ` — Итог: ${t.resolution_note}` : '';
+      lines.push(`• ${stName}: ${t.part}${notePart}`);
+    });
+  }
+
+  copyTextToClipboard(lines.join('\n'), 'Итог смены скопирован');
+}
+
+function renderProfileStats() {
+  const sec = document.getElementById('profileStatsSection');
+  if (!sec) return;
+  const me = getCurrentUser();
+  if (me.accessStatus !== 'ok') {
+    sec.classList.add('hidden');
+    return;
+  }
+
+  const todayMs = getTodayUtcMs();
+  const isWithin7Days = dateStr => {
+    const parsed = parseStoreDateParts(dateStr);
+    if (!parsed) return false;
+    const diff = Math.round((todayMs - parsed.dayUtcMs) / 86400000);
+    return diff >= 0 && diff < 7;
   };
 
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    navigator.clipboard.writeText(textToCopy)
-      .then(() => showToast('Адрес скопирован'))
-      .catch(fallbackCopy);
-  } else {
-    fallbackCopy();
+  const closed7d = state.archive.filter(t => {
+    if (!isWithin7Days(t.replaced_at)) return false;
+    if (me.id) return String(t.replaced_by_id || '').trim() === String(me.id);
+    return true;
+  }).length;
+
+  const allKnownStores = [...state.stores, ...state.archivedStores];
+  const visited7d = allKnownStores.filter(s => {
+    if (!isWithin7Days(s.last_visit_at)) return false;
+    if (me.id) return String(s.last_visit_by_id || '').trim() === String(me.id);
+    return true;
+  }).length;
+
+  const scopedStores = getFilteredStores(state.stores);
+  const freshStores = scopedStores.filter(s => getStoreVisitInfo(s).daysAgo < 7).length;
+  const freshPct = scopedStores.length ? Math.round((freshStores / scopedStores.length) * 100) : null;
+
+  const elClosed = document.getElementById('statClosed7d');
+  const elVisited = document.getElementById('statVisited7d');
+  const elFresh = document.getElementById('statFreshPct');
+  const elFreshSub = document.getElementById('statFreshSub');
+  if (elClosed) {
+    elClosed.textContent = closed7d;
+    elClosed.classList.toggle('is-zero', closed7d === 0);
+  }
+  if (elVisited) {
+    elVisited.textContent = visited7d;
+    elVisited.classList.toggle('is-zero', visited7d === 0);
+  }
+  if (elFresh) {
+    elFresh.textContent = freshPct !== null ? `${freshPct}%` : '—';
+    elFresh.className = 'profile-stat-val' + (freshPct === null ? ' is-zero' : (freshPct >= 80 ? ' is-ok' : ' is-warn'));
+  }
+  if (elFreshSub) {
+    elFreshSub.textContent = scopedStores.length ? `До 7 дн. (${freshStores}/${scopedStores.length})` : 'До 7 дн.';
+  }
+
+  const copyBtn = document.getElementById('profileCopyShiftBtn');
+  const copyTxt = document.getElementById('profileCopyShiftText');
+  if (copyBtn && copyTxt) {
+    const todayInfo = buildTodayShiftSummaryData();
+    const hasToday = todayInfo.stores.length > 0 || todayInfo.tasks.length > 0;
+    copyBtn.classList.toggle('hidden', !hasToday);
+    if (hasToday) {
+      copyTxt.textContent = `Скопировать итог дня (${todayInfo.stores.length} т. · ${todayInfo.tasks.length} дел)`;
+    }
+  }
+
+  sec.classList.remove('hidden');
+}
+
+// === КОРОТКИЙ ОНБОРДИНГ ДЛЯ НОВИЧКОВ (3 СЛАЙДА) ===
+
+const ONBOARDING_SLIDES = [
+  {
+    icon: ROUTE_ICON,
+    tone: 'is-accent',
+    title: 'Маршрут и магазины',
+    points: [
+      'Отмечай точки дня во вкладке <b>Маршрут</b> — коллеги сразу увидят, куда ты едешь.',
+      'В <b>Магазинах</b> сверху всегда показаны срочные и проблемные, а фильтр <b>7+ дн.</b> выделяет точки без визита больше недели.',
+      'Кнопка <b>+</b> внизу справа быстро добавляет новый магазин.'
+    ]
+  },
+  {
+    icon: CAM_ICON,
+    tone: 'is-ok',
+    title: 'Проблемы, «Отчёт» и Фото-старт',
+    points: [
+      '<b>Решено</b> закрывает проблему в 1 тап (есть 4 секунды на отмену).',
+      'Кнопка <b>Отчёт</b> рядом сохраняет фото «После» и текстовый итог в историю.',
+      'Нажми значок <b>камеры</b> в карточке магазина или на точке маршрута — снимок сразу откроет форму новой проблемы.'
+    ]
+  },
+  {
+    icon: EMPTY_ICONS.wifi,
+    tone: 'is-warn',
+    title: 'Без связи и на ярком солнце',
+    points: [
+      'Если пропал интернет, работай как обычно — капсула <b>В очереди</b> сохранит визиты и фото и отправит их при появлении сети.',
+      'В <b>Профиле</b> можно вручную включить <b>Светлую</b> тему для работы днём на улице.',
+      'Фото в галерее закрываются свайпом вниз, а ошибочный снимок можно удалить кнопкой корзины.'
+    ]
+  }
+];
+
+let onboardingIndex = 0;
+
+function isOnboardingDone() {
+  try { return localStorage.getItem(ONBOARDING_DONE_KEY) === '1'; } catch (_) { return true; }
+}
+
+function markOnboardingDone() {
+  try { localStorage.setItem(ONBOARDING_DONE_KEY, '1'); } catch (_) {}
+}
+
+function maybeShowOnboarding() {
+  if (isOnboardingDone()) return;
+  const me = getCurrentUser();
+  if (!me.id || me.accessStatus !== 'ok') return;
+  if (needsStandaloneLogin() || isAnyOverlayOpen()) return;
+  setTimeout(() => {
+    if (!isOnboardingDone() && !needsStandaloneLogin() && !isAnyOverlayOpen()) {
+      openOnboardingModal(false);
+    }
+  }, 450);
+}
+
+function openOnboardingModal(fromProfile = false) {
+  if (fromProfile) haptic('light');
+  onboardingIndex = 0;
+  renderOnboardingSlide();
+  openSheetModal('onboardingModal');
+}
+
+function renderOnboardingSlide() {
+  const slide = ONBOARDING_SLIDES[onboardingIndex] || ONBOARDING_SLIDES[0];
+  const total = ONBOARDING_SLIDES.length;
+
+  const pillEl = document.getElementById('onbStepPill');
+  const bodyEl = document.getElementById('onbSlideBody');
+  const dotsEl = document.getElementById('onbDots');
+  const prevBtn = document.getElementById('onbPrevBtn');
+  const nextBtn = document.getElementById('onbNextBtn');
+
+  if (pillEl) pillEl.textContent = `${onboardingIndex + 1} из ${total}`;
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="onb-icon-circle ${slide.tone}" aria-hidden="true">${slide.icon}</div>
+      <div class="onb-title">${esc(slide.title)}</div>
+      <ul class="onb-points">
+        ${slide.points.map(p => `<li>${p}</li>`).join('')}
+      </ul>
+    `;
+  }
+  if (dotsEl) {
+    dotsEl.innerHTML = ONBOARDING_SLIDES.map((_, idx) =>
+      `<span class="onb-dot ${idx === onboardingIndex ? 'active' : ''}"></span>`
+    ).join('');
+  }
+  if (prevBtn) prevBtn.classList.toggle('hidden', onboardingIndex === 0);
+  if (nextBtn) nextBtn.textContent = onboardingIndex === total - 1 ? 'Понятно' : 'Далее';
+}
+
+function stepOnboarding(delta) {
+  haptic('light');
+  const next = onboardingIndex + delta;
+  if (next < 0) return;
+  if (next >= ONBOARDING_SLIDES.length) {
+    finishOnboarding();
+    return;
+  }
+  onboardingIndex = next;
+  renderOnboardingSlide();
+}
+
+function finishOnboarding() {
+  haptic('light');
+  markOnboardingDone();
+  closeSheetModal('onboardingModal', false);
+}
+
+function closeOnboardingModal(e) {
+  if (!e || e.target.id === 'onboardingModal') {
+    finishOnboarding();
   }
 }
 
@@ -5151,11 +5441,46 @@ function removeModalMedia(idx) {
   renderModalMediaGrid();
 }
 
-function openAddTaskModal() {
+function triggerPhotoStart(storeId, e) {
+  if (e) e.stopPropagation();
+  const targetId = storeId || state.selectedStoreId;
+  if (!targetId) return;
+  haptic('light');
+  photoStartTargetStoreId = targetId;
+  const input = document.getElementById('photoStartInput');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+async function handlePhotoStartChange(e) {
+  const files = e.target.files;
+  const targetStoreId = photoStartTargetStoreId || state.selectedStoreId;
+  photoStartTargetStoreId = null;
+  if (!files || !files.length || !targetStoreId) return;
+
+  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
+  const added = await preparePhotoFiles(files);
+  e.target.value = '';
+  if (!added.length) return;
+
+  openAddTaskModal({ storeId: targetStoreId, initialMedia: added });
+}
+
+function openAddTaskModal(options = null) {
   haptic('light');
   taskModalMode = 'add';
   editingTaskId = null;
+  taskModalTargetStoreId = (options && options.storeId) ? options.storeId : state.selectedStoreId;
   modalMediaItems = [];
+
+  const targetStore = findAnyStore(taskModalTargetStoreId);
+  const storeSubEl = document.getElementById('taskModalStoreSub');
+  if (storeSubEl) {
+    const showStoreSub = Boolean(targetStore && String(taskModalTargetStoreId) !== String(state.selectedStoreId || ''));
+    storeSubEl.textContent = showStoreSub ? targetStore.name : '';
+    storeSubEl.classList.toggle('hidden', !showStoreSub);
+  }
 
   document.getElementById('taskModalTitle').textContent = 'Новая проблема';
   document.getElementById('saveTaskBtn').textContent = 'Создать проблему';
@@ -5165,8 +5490,13 @@ function openAddTaskModal() {
   document.getElementById('urgentInput').checked = false;
   document.getElementById('taskMediaInput').value = '';
   document.getElementById('modalDeleteTaskWrap').classList.add('hidden');
-  renderModalMediaGrid();
+
+  // Снимаем снапшот до прикрепления фото из «Фото-старта», чтобы случайный свайп не потерял снимок
   captureModalSnapshot('taskModal');
+  if (options && Array.isArray(options.initialMedia) && options.initialMedia.length) {
+    modalMediaItems = [...options.initialMedia];
+  }
+  renderModalMediaGrid();
 
   openSheetModal('taskModal');
   setTimeout(() => {
@@ -5189,6 +5519,7 @@ function openEditTaskModal(taskId) {
   editingTaskId = taskId;
   modalMediaItems = getTaskMedia(task).map(m => ({ ...m, isNew: false }));
 
+  document.getElementById('taskModalStoreSub')?.classList.add('hidden');
   document.getElementById('taskModalTitle').textContent = isTask ? 'Изменить задачу' : 'Изменить проблему';
   document.getElementById('saveTaskBtn').textContent = 'Сохранить';
   document.getElementById('partInput').placeholder = isTask ? 'Что нужно сделать? *' : 'Что случилось или что нужно? *';
@@ -5268,7 +5599,8 @@ function saveTask() {
 
     showToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Изменения сохранены');
   } else {
-    const storeId = state.selectedStoreId;
+    const storeId = taskModalTargetStoreId || state.selectedStoreId;
+    if (!storeId) { showToast('Не выбран магазин'); return; }
     targetTaskId = makeId('tk');
     const store = findAnyStore(storeId);
     const ts = nowLocalStr();
@@ -5289,7 +5621,9 @@ function saveTask() {
       replaced_by_name: ''
     });
     promptCompleteVisitStoreIds.delete(String(storeId));
-    state.storeTab = 'open';
+    if (state.selectedStoreId === storeId) {
+      state.storeTab = 'open';
+    }
     saveCache();
     renderAll();
 
@@ -5321,6 +5655,7 @@ function saveTask() {
 
   modalMediaItems = [];
   editingTaskId = null;
+  taskModalTargetStoreId = null;
 }
 
 function deleteCurrentTask() {
@@ -5719,6 +6054,7 @@ function isAnyOverlayOpen() {
     document.getElementById('bulkDetailModal').classList.contains('open') ||
     document.getElementById('bulkTaskModal').classList.contains('open') ||
     document.getElementById('routePickerModal').classList.contains('open') ||
+    document.getElementById('onboardingModal').classList.contains('open') ||
     document.getElementById('confirmModal').classList.contains('open')
   );
 }
@@ -5913,6 +6249,10 @@ function initModalSwipeToClose() {
         if (bg.id === 'confirmModal') {
           modal.style.transform = 'translateY(100%)';
           closeConfirmModal(null, true);
+        } else if (bg.id === 'onboardingModal') {
+          modal.style.transform = 'translateY(100%)';
+          markOnboardingDone();
+          closeSheetModal('onboardingModal', true);
         } else if (isModalDirty(bg.id)) {
           modal.style.transform = '';
           bg.style.background = '';
