@@ -42,8 +42,8 @@ let taskModalMode = 'add';
 let editingTaskId = null;
 let taskModalTargetStoreId = null;
 let modalMediaItems = [];
-let mediaUploadTargetTaskId = null;
-let photoStartTargetStoreId = null;
+let activeMediaPickTarget = null;
+let photoSourcePendingTarget = null;
 let completeReportTaskId = null;
 let completeReportMediaItems = [];
 let lastExitBackTs = 0;
@@ -1056,11 +1056,9 @@ function openBulkTaskModal() {
   const partEl = document.getElementById('bulkPartInput');
   const noteEl = document.getElementById('bulkNoteInput');
   const urgEl = document.getElementById('bulkUrgentInput');
-  const fileEl = document.getElementById('bulkPhotoInput');
   if (partEl) partEl.value = '';
   if (noteEl) noteEl.value = '';
   if (urgEl) urgEl.checked = false;
-  if (fileEl) fileEl.value = '';
   renderBulkPhotoUI();
   renderBulkTaskModalContent();
   captureModalSnapshot('bulkTaskModal');
@@ -1083,33 +1081,26 @@ function toggleBulkStore(storeId) {
 function renderBulkPhotoUI() {
   const prev = document.getElementById('bulkPhotoPreview');
   const img = document.getElementById('bulkPhotoImg');
-  const txt = document.getElementById('bulkPhotoBtnText');
-  if (!prev || !img || !txt) return;
+  if (!prev || !img) return;
   if (bulkPhotoBase64) {
     img.src = bulkPhotoBase64;
     prev.classList.remove('hidden');
-    txt.textContent = 'Заменить фото';
   } else {
     img.src = '';
     prev.classList.add('hidden');
-    txt.textContent = 'Добавить фото (необязательно)';
   }
 }
 
 function clearBulkPhoto() {
   haptic('light');
   bulkPhotoBase64 = '';
-  const fileEl = document.getElementById('bulkPhotoInput');
-  if (fileEl) fileEl.value = '';
   renderBulkPhotoUI();
 }
 
-async function handleBulkPhotoChange(e) {
-  const files = e.target.files;
+async function handleBulkPhotoFiles(files) {
   if (!files || !files.length) return;
   showToast('Сжимаю фото...');
   const added = await preparePhotoFiles([files[0]]);
-  e.target.value = '';
   if (added.length) {
     bulkPhotoBase64 = added[0].file_base64;
     renderBulkPhotoUI();
@@ -1905,6 +1896,10 @@ function logoutAccount() {
 function handleSystemBack() {
   if (document.getElementById('confirmModal')?.classList.contains('open')) {
     closeConfirmModal();
+    return;
+  }
+  if (document.getElementById('photoSourceModal')?.classList.contains('open')) {
+    closePhotoSourceModal();
     return;
   }
   if (document.getElementById('onboardingModal')?.classList.contains('open')) {
@@ -5370,16 +5365,14 @@ function deleteStorePermanently(storeId) {
 
 function renderModalMediaGrid() {
   const grid = document.getElementById('taskMediaGrid');
-  const pickerText = document.getElementById('mediaPickerText');
+  if (!grid) return;
 
   if (!modalMediaItems.length) {
     grid.classList.add('hidden');
     grid.innerHTML = '';
-    pickerText.textContent = 'Добавить фото';
     return;
   }
 
-  pickerText.textContent = '+ Добавить ещё фото';
   grid.classList.remove('hidden');
   grid.innerHTML = modalMediaItems.map((m, idx) => {
     const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
@@ -5398,30 +5391,104 @@ function removeModalMedia(idx) {
   renderModalMediaGrid();
 }
 
-function triggerPhotoStart(storeId, e) {
-  if (e) e.stopPropagation();
-  const targetId = storeId || state.selectedStoreId;
-  if (!targetId) return;
+// === ЕДИНЫЙ ВЫБОР ФОТО: КАМЕРА ИЛИ ГАЛЕРЕЯ ===
+
+function pickMedia(kind, source, id = '') {
   haptic('light');
-  photoStartTargetStoreId = targetId;
-  const input = document.getElementById('photoStartInput');
+  activeMediaPickTarget = { kind, id: String(id || '') };
+  let inputId = 'unifiedGalleryMultiInput';
+  if (source === 'camera') {
+    inputId = 'unifiedCameraInput';
+  } else if (kind === 'bulk') {
+    inputId = 'unifiedGallerySingleInput';
+  }
+  const input = document.getElementById(inputId);
   if (!input) return;
   input.value = '';
   input.click();
 }
 
-async function handlePhotoStartChange(e) {
-  const files = e.target.files;
-  const targetStoreId = photoStartTargetStoreId || state.selectedStoreId;
-  photoStartTargetStoreId = null;
-  if (!files || !files.length || !targetStoreId) return;
+function openPhotoSourceModal(target, opts = {}) {
+  haptic('light');
+  photoSourcePendingTarget = target;
+  const titleEl = document.getElementById('photoSourceTitle');
+  const subEl = document.getElementById('photoSourceSub');
+  const camSubEl = document.getElementById('photoSourceCamSub');
+  const galSubEl = document.getElementById('photoSourceGalSub');
+
+  if (titleEl) titleEl.textContent = opts.title || 'Добавить фото';
+  if (subEl) {
+    const subText = String(opts.sub || '').trim();
+    subEl.textContent = subText;
+    subEl.classList.toggle('hidden', !subText);
+  }
+  if (camSubEl) camSubEl.textContent = opts.camSub || 'Открыть камеру и снять сейчас';
+  if (galSubEl) galSubEl.textContent = opts.galSub || 'Загрузить готовые фото с телефона';
+
+  openSheetModal('photoSourceModal');
+}
+
+function closePhotoSourceModal(e) {
+  if (!e || e.target.id === 'photoSourceModal') {
+    photoSourcePendingTarget = null;
+    closeSheetModal('photoSourceModal', false);
+  }
+}
+
+function choosePhotoSource(source) {
+  const target = photoSourcePendingTarget;
+  photoSourcePendingTarget = null;
+  closeSheetModal('photoSourceModal', false);
+  if (!target) return;
+  // Синхронный вызов внутри клика — обязателен для Android WebView / iOS Safari / Telegram
+  pickMedia(target.kind, source, target.id);
+}
+
+async function handleUnifiedMediaInputChange(e) {
+  const files = e.target.files ? Array.from(e.target.files) : [];
+  e.target.value = '';
+  const target = activeMediaPickTarget;
+  activeMediaPickTarget = null;
+  if (!files.length || !target) return;
+
+  if (target.kind === 'task') {
+    await handleTaskMediaFiles(files);
+  } else if (target.kind === 'complete') {
+    await handleCompleteMediaFiles(files);
+  } else if (target.kind === 'bulk') {
+    await handleBulkPhotoFiles(files);
+  } else if (target.kind === 'existing') {
+    await handleExistingTaskMediaFiles(target.id, files);
+  } else if (target.kind === 'photoStart') {
+    await handlePhotoStartFiles(target.id, files);
+  }
+}
+
+function triggerPhotoStart(storeId, e) {
+  if (e) e.stopPropagation();
+  const targetId = storeId || state.selectedStoreId;
+  if (!targetId) return;
+  const st = findAnyStore(targetId);
+  openPhotoSourceModal(
+    { kind: 'photoStart', id: String(targetId) },
+    {
+      title: 'Фото-старт проблемы',
+      sub: (st && String(targetId) !== String(state.selectedStoreId || '')) ? st.name : '',
+      camSub: 'Снять сейчас и сразу описать проблему',
+      galSub: 'Прикрепить готовые снимки с телефона'
+    }
+  );
+}
+
+async function handlePhotoStartFiles(targetStoreId, files) {
+  const sid = targetStoreId || state.selectedStoreId;
+  if (!files || !files.length || !sid) return;
 
   showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
   const added = await preparePhotoFiles(files);
-  e.target.value = '';
   if (!added.length) return;
 
-  openAddTaskModal({ storeId: targetStoreId, initialMedia: added });
+  openAddTaskModal({ storeId: sid, initialMedia: added });
 }
 
 function openAddTaskModal(options = null) {
@@ -5445,7 +5512,6 @@ function openAddTaskModal(options = null) {
   document.getElementById('partInput').value = '';
   document.getElementById('noteInput').value = '';
   document.getElementById('urgentInput').checked = false;
-  document.getElementById('taskMediaInput').value = '';
   document.getElementById('modalDeleteTaskWrap').classList.add('hidden');
 
   // Снимаем снапшот до прикрепления фото из «Фото-старта», чтобы случайный свайп не потерял снимок
@@ -5483,7 +5549,6 @@ function openEditTaskModal(taskId) {
   document.getElementById('partInput').value = task.part || '';
   document.getElementById('noteInput').value = task.note || '';
   document.getElementById('urgentInput').checked = Boolean(task.urgent);
-  document.getElementById('taskMediaInput').value = '';
   const delBtn = document.getElementById('deleteTaskBtn');
   if (delBtn) delBtn.textContent = isTask ? 'Удалить задачу' : 'Удалить проблему';
   document.getElementById('modalDeleteTaskWrap').classList.remove('hidden');
@@ -5493,13 +5558,11 @@ function openEditTaskModal(taskId) {
   openSheetModal('taskModal');
 }
 
-async function handleTaskMediaChange(e) {
-  const files = e.target.files;
+async function handleTaskMediaFiles(files) {
   if (!files || !files.length) return;
 
   showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
   const added = await preparePhotoFiles(files);
-  e.target.value = '';
 
   if (added.length) {
     modalMediaItems.push(...added);
@@ -5642,21 +5705,24 @@ function deleteCurrentTask() {
 }
 
 function triggerExistingTaskMedia(taskId) {
-  mediaUploadTargetTaskId = taskId;
-  const input = document.getElementById('existingTaskMediaInput');
-  input.value = '';
-  input.click();
+  if (!taskId) return;
+  const task = state.openTasks.find(t => t.id === taskId);
+  openPhotoSourceModal(
+    { kind: 'existing', id: String(taskId) },
+    {
+      title: 'Добавить фото',
+      sub: task ? task.part : '',
+      camSub: 'Открыть камеру и снять сейчас',
+      galSub: 'Загрузить готовые снимки с телефона'
+    }
+  );
 }
 
-async function handleExistingTaskMediaChange(e) {
-  const files = e.target.files;
-  const taskId = mediaUploadTargetTaskId;
-  mediaUploadTargetTaskId = null;
+async function handleExistingTaskMediaFiles(taskId, files) {
   if (!files || !files.length || !taskId) return;
 
   showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
   const added = await preparePhotoFiles(files);
-  e.target.value = '';
   if (!added.length) return;
 
   const task = state.openTasks.find(t => t.id === taskId);
@@ -5722,17 +5788,13 @@ function undoCompleteTask(taskId) {
 
 function renderCompleteMediaGrid() {
   const grid = document.getElementById('completeMediaGrid');
-  const txt = document.getElementById('completeMediaText');
-  if (!grid || !txt) return;
+  if (!grid) return;
 
   if (!completeReportMediaItems.length) {
     grid.classList.add('hidden');
     grid.innerHTML = '';
-    txt.textContent = 'Добавить фото результата';
     return;
   }
-
-  txt.textContent = '+ Добавить ещё фото';
   grid.classList.remove('hidden');
   grid.innerHTML = completeReportMediaItems.map((m, idx) => {
     const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
@@ -5763,13 +5825,11 @@ function openCompleteReportModal(taskId) {
   const titleEl = document.getElementById('completeReportTitle');
   const nameEl = document.getElementById('completeReportTaskName');
   const noteEl = document.getElementById('completeNoteInput');
-  const fileEl = document.getElementById('completeMediaInput');
   const submitBtn = document.getElementById('completeReportSubmitBtn');
 
   if (titleEl) titleEl.textContent = 'Закрыть с отчётом';
   if (nameEl) nameEl.textContent = task.part || '';
   if (noteEl) noteEl.value = '';
-  if (fileEl) fileEl.value = '';
   if (submitBtn) submitBtn.textContent = isLeaderTask ? 'Выполнено' : 'Решено';
 
   renderCompleteMediaGrid();
@@ -5777,13 +5837,11 @@ function openCompleteReportModal(taskId) {
   openSheetModal('completeReportModal');
 }
 
-async function handleCompleteMediaChange(e) {
-  const files = e.target.files;
+async function handleCompleteMediaFiles(files) {
   if (!files || !files.length) return;
 
   showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
   const added = await preparePhotoFiles(files);
-  e.target.value = '';
 
   if (added.length) {
     added.forEach(m => { m.role = 'result'; });
@@ -6002,6 +6060,7 @@ function isAnyOverlayOpen() {
   return (
     needsStandaloneLogin() ||
     document.getElementById('photoLightbox').classList.contains('open') ||
+    document.getElementById('photoSourceModal').classList.contains('open') ||
     document.getElementById('storeActionsModal').classList.contains('open') ||
     document.getElementById('storeModal').classList.contains('open') ||
     document.getElementById('completeReportModal').classList.contains('open') ||
@@ -6210,6 +6269,10 @@ function initModalSwipeToClose() {
           modal.style.transform = 'translateY(100%)';
           markOnboardingDone();
           closeSheetModal('onboardingModal', true);
+        } else if (bg.id === 'photoSourceModal') {
+          modal.style.transform = 'translateY(100%)';
+          photoSourcePendingTarget = null;
+          closeSheetModal('photoSourceModal', true);
         } else if (isModalDirty(bg.id)) {
           modal.style.transform = '';
           bg.style.background = '';

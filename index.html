@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.8.1" />
+  <link rel="stylesheet" href="style.css?v=1.8.2" />
 </head>
 <body>
 
@@ -402,7 +402,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.8.1</div>
+    <div class="account-version">ReCon · v1.8.2</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -559,9 +559,10 @@
     </div>
   </div>
 
-  <!-- Скрытые input для быстрого добавления фото к заявке и «Фото-старта» новой проблемы -->
-  <input type="file" id="existingTaskMediaInput" accept="image/*" multiple class="hidden" onchange="handleExistingTaskMediaChange(event)" />
-  <input type="file" id="photoStartInput" accept="image/*" multiple class="hidden" onchange="handlePhotoStartChange(event)" />
+  <!-- Единые скрытые input: камера (capture) и галерея (несколько / одно фото) -->
+  <input type="file" id="unifiedCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleUnifiedMediaInputChange(event)" />
+  <input type="file" id="unifiedGalleryMultiInput" accept="image/*" multiple class="hidden" onchange="handleUnifiedMediaInputChange(event)" />
+  <input type="file" id="unifiedGallerySingleInput" accept="image/*" class="hidden" onchange="handleUnifiedMediaInputChange(event)" />
 
   <!-- Шторка: новый / редактирование магазина -->
   <div class="modal-bg" id="storeModal" onclick="closeModal('storeModal', event)">
@@ -605,11 +606,16 @@
 
       <div class="modal-media-grid hidden" id="taskMediaGrid"></div>
 
-      <input type="file" id="taskMediaInput" accept="image/*" multiple class="hidden" onchange="handleTaskMediaChange(event)" />
-      <button type="button" class="photo-picker-btn" id="mediaPickerBtn" onclick="document.getElementById('taskMediaInput').click()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span id="mediaPickerText">Добавить фото</span>
-      </button>
+      <div class="photo-picker-split">
+        <button type="button" class="photo-picker-btn is-camera" onclick="pickMedia('task', 'camera')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Сделать фото</span>
+        </button>
+        <button type="button" class="photo-picker-btn" onclick="pickMedia('task', 'gallery')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Из галереи</span>
+        </button>
+      </div>
 
       <button class="btn" id="saveTaskBtn" onclick="saveTask()">Создать проблему</button>
 
@@ -692,11 +698,16 @@
           <button type="button" class="modal-media-remove" onclick="clearBulkPhoto()" aria-label="Удалить фото">×</button>
         </div>
 
-        <input type="file" id="bulkPhotoInput" accept="image/*" class="hidden" onchange="handleBulkPhotoChange(event)" />
-        <button type="button" class="photo-picker-btn" id="bulkPhotoBtn" onclick="document.getElementById('bulkPhotoInput').click()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <span id="bulkPhotoBtnText">Добавить фото (необязательно)</span>
-        </button>
+        <div class="photo-picker-split">
+          <button type="button" class="photo-picker-btn is-camera" onclick="pickMedia('bulk', 'camera')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>Сделать фото</span>
+          </button>
+          <button type="button" class="photo-picker-btn" onclick="pickMedia('bulk', 'gallery')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>Из галереи</span>
+          </button>
+        </div>
 
         <div class="sheet-section-label" style="margin-top: 10px;">Какие магазины</div>
         <div class="bulk-scope-pills" id="bulkScopePills"></div>
@@ -721,6 +732,41 @@
       <div class="bulk-scroll-body" id="bulkDetailBody"></div>
       <div class="picker-footer" id="bulkDetailFooter">
         <button type="button" class="btn" onclick="closeModal('bulkDetailModal')">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Шторка выбора источника фото: Камера или Галерея -->
+  <div class="modal-bg" id="photoSourceModal" onclick="closePhotoSourceModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h3 id="photoSourceTitle">Добавить фото</h3>
+      <div class="photo-source-sub hidden" id="photoSourceSub"></div>
+      <div class="settings-group">
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="choosePhotoSource('camera')">
+          <div class="settings-row-icon is-accent" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+          <div class="settings-row-info">
+            <div class="settings-row-title">Сделать фото</div>
+            <div class="settings-row-sub" id="photoSourceCamSub">Открыть камеру и снять сейчас</div>
+          </div>
+          <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+        <div class="settings-divider"></div>
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="choosePhotoSource('gallery')">
+          <div class="settings-row-icon is-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+          <div class="settings-row-info">
+            <div class="settings-row-title">Выбрать из галереи</div>
+            <div class="settings-row-sub" id="photoSourceGalSub">Загрузить готовые фото с телефона</div>
+          </div>
+          <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-divider-wrap">
+        <button type="button" class="btn-modal-secondary" onclick="closePhotoSourceModal()">Отмена</button>
       </div>
     </div>
   </div>
@@ -754,11 +800,16 @@
 
       <div class="modal-media-grid hidden" id="completeMediaGrid"></div>
 
-      <input type="file" id="completeMediaInput" accept="image/*" multiple class="hidden" onchange="handleCompleteMediaChange(event)" />
-      <button type="button" class="photo-picker-btn" id="completeMediaBtn" onclick="document.getElementById('completeMediaInput').click()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span id="completeMediaText">Добавить фото результата</span>
-      </button>
+      <div class="photo-picker-split">
+        <button type="button" class="photo-picker-btn is-camera" onclick="pickMedia('complete', 'camera')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Сделать фото</span>
+        </button>
+        <button type="button" class="photo-picker-btn" onclick="pickMedia('complete', 'gallery')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Из галереи</span>
+        </button>
+      </div>
 
       <button type="button" class="btn" id="completeReportSubmitBtn" onclick="submitCompleteReport()">Решено</button>
     </div>
@@ -825,8 +876,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.8.1"></script>
-  <script src="lightbox.js?v=1.8.1"></script>
-  <script src="app.js?v=1.8.1"></script>
+  <script src="sync.js?v=1.8.2"></script>
+  <script src="lightbox.js?v=1.8.2"></script>
+  <script src="app.js?v=1.8.2"></script>
 </body>
 </html>
