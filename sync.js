@@ -10,6 +10,7 @@ const ONBOARDING_DONE_KEY = 'recon_onboarding_v1_done';
 const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
+const DEFAULT_TELEMOST_URL = 'https://telemost.yandex.ru/j/30674825430836';
 
 const tgRaw = window.Telegram ? window.Telegram.WebApp : null;
 const isTelegramEnv = Boolean(tgRaw && (tgRaw.initData || tgRaw.initDataUnsafe?.user?.id));
@@ -160,7 +161,8 @@ let state = {
   selectedStoreId: null,
   storeTab: 'open',
   serverToday: '',
-  dataVer: ''
+  dataVer: '',
+  telemostUrl: DEFAULT_TELEMOST_URL
 };
 
 let hasRenderedData = false;
@@ -770,7 +772,8 @@ function saveCache() {
       team: Array.isArray(state.team) ? state.team : [],
       cities: state.cities || DEFAULT_CITIES,
       currentUser: state.currentUser,
-      dataVer: state.dataVer || ''
+      dataVer: state.dataVer || '',
+      telemostUrl: state.telemostUrl || DEFAULT_TELEMOST_URL
     }));
   } catch (_) {}
 }
@@ -794,6 +797,9 @@ function loadCache() {
     state.cities = (Array.isArray(parsed.cities) && parsed.cities.length) ? parsed.cities : [...DEFAULT_CITIES];
     if (parsed.currentUser) state.currentUser = parsed.currentUser;
     state.dataVer = String(parsed.dataVer || '').trim();
+    if (typeof parsed.telemostUrl === 'string' && parsed.telemostUrl.trim()) {
+      state.telemostUrl = parsed.telemostUrl.trim();
+    }
     state.stores = (parsed.stores || []).map(normalizeStore);
     state.archivedStores = (parsed.archivedStores || []).map(normalizeStore);
     state.openTasks = (parsed.openTasks || []).map(normalizeTask);
@@ -863,6 +869,9 @@ function applyServerData(data) {
   }
   if (typeof data.ver === 'string') {
     state.dataVer = data.ver.trim();
+  }
+  if (typeof data.telemostUrl === 'string' && data.telemostUrl.trim()) {
+    state.telemostUrl = data.telemostUrl.trim();
   }
   lastSyncCompletedAt = Date.now();
   if (data.currentUser && typeof data.currentUser === 'object') {
@@ -949,6 +958,13 @@ function openExternalUrl(url) {
   } else {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
+}
+
+function openYandexTelemost(customUrl) {
+  const url = String(customUrl || state.telemostUrl || DEFAULT_TELEMOST_URL).trim();
+  if (!url) return;
+  haptic('light');
+  openExternalUrl(url);
 }
 
 function openYandexMaps(storeId, e) {
@@ -1567,7 +1583,7 @@ async function preparePhotoFiles(fileList) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.8.6').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.8.7').catch(() => {});
   });
 }
 
@@ -1671,14 +1687,27 @@ function bindPushListeners(Push) {
   });
 
   Push.addListener('pushNotificationReceived', notification => {
+    const data = notification?.data || {};
     const title = notification?.title || 'ReCon';
     const body = notification?.body || '';
+    if (data.type === 'meeting') {
+      showToast(body ? `${title}: ${body}` : title, {
+        duration: 7000,
+        actionText: 'Открыть',
+        onAction: () => openYandexTelemost(data.url)
+      });
+      return;
+    }
     showToast(body ? `${title}: ${body}` : title, { duration: 4200 });
     loadData(false, { silent: true });
   });
 
   Push.addListener('pushNotificationActionPerformed', action => {
     const data = action?.notification?.data || {};
+    if (data.type === 'meeting') {
+      openYandexTelemost(data.url);
+      return;
+    }
     const storeId = data.store_id ? String(data.store_id).trim() : '';
     if (storeId) {
       pendingPushStoreId = storeId;

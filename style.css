@@ -5984,3 +5984,66 @@ body.modal-open .topbar, body.modal-open .detail-topbar, body.modal-open .main-b
 .visit-report-route-toggle {
   margin-bottom: 10px;
 }
+/* === КНОПКА «ЯНДЕКС ТЕЛЕМОСТ» В ПРОФИЛЕ (v1.8.7) === */
+.telemost-card-btn {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.telemost-card-btn:active {
+  transform: scale(0.985);
+  background: var(--surface-press);
+}
+
+.telemost-card-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+}
+
+.telemost-card-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.telemost-card-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.telemost-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.telemost-card-sub {
+  font-size: 12.5px;
+  color: var(--hint);
+  line-height: 1.3;
+}
