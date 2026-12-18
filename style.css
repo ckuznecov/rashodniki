@@ -5987,7 +5987,7 @@ body.modal-open .topbar, body.modal-open .detail-topbar, body.modal-open .main-b
 /* === КНОПКА «ЯНДЕКС ТЕЛЕМОСТ» В ПРОФИЛЕ (v1.8.7) === */
 .telemost-card-btn {
   width: 100%;
-  margin-bottom: 12px;
+  margin-top: 12px;
   padding: 13px 14px;
   border-radius: 16px;
   border: 1px solid var(--card-border);

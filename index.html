@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.8.7" />
+  <link rel="stylesheet" href="style.css?v=1.8.8" />
 </head>
 <body>
 
@@ -266,6 +266,20 @@
 
   <!-- Экран «Профиль» -->
   <div class="container has-bottom-nav hidden" id="viewProfile">
+    <div class="account-card profile-card">
+      <div class="account-avatar" id="accountAvatar" aria-hidden="true">R</div>
+      <div class="account-meta">
+        <div class="account-name" id="accountName">—</div>
+        <div class="account-city">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span id="accountScope">—</span>
+        </div>
+      </div>
+    </div>
+
     <button type="button" class="telemost-card-btn" id="profileTelemostBtn" onclick="openYandexTelemost()">
       <span class="telemost-card-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -281,20 +295,6 @@
         <polyline points="9 18 15 12 9 6"/>
       </svg>
     </button>
-
-    <div class="account-card profile-card">
-      <div class="account-avatar" id="accountAvatar" aria-hidden="true">R</div>
-      <div class="account-meta">
-        <div class="account-name" id="accountName">—</div>
-        <div class="account-city">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-            <circle cx="12" cy="10" r="3"/>
-          </svg>
-          <span id="accountScope">—</span>
-        </div>
-      </div>
-    </div>
 
     <div class="sheet-section hidden" id="profileStatsSection">
       <div class="sheet-section-label">Моя неделя (7 дней)</div>
@@ -418,7 +418,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.8.7</div>
+    <div class="account-version">ReCon · v1.8.8</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -938,8 +938,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.8.7"></script>
-  <script src="lightbox.js?v=1.8.7"></script>
-  <script src="app.js?v=1.8.7"></script>
+  <script src="sync.js?v=1.8.8"></script>
+  <script src="lightbox.js?v=1.8.8"></script>
+  <script src="app.js?v=1.8.8"></script>
 </body>
 </html>
