@@ -11,6 +11,13 @@ const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
 const DEFAULT_TELEMOST_URL = 'https://telemost.yandex.ru/j/30674825430836';
+const MAX_TASK_MEDIA = 5;
+
+function offlineToast(onlineMsg) {
+  return (navigator && navigator.onLine === false)
+    ? 'Сохранено в очередь — уйдёт при сети'
+    : onlineMsg;
+}
 
 const tgRaw = window.Telegram ? window.Telegram.WebApp : null;
 const isTelegramEnv = Boolean(tgRaw && (tgRaw.initData || tgRaw.initDataUnsafe?.user?.id));
@@ -488,7 +495,12 @@ function closeConfirmModal(e, fromSwipe = false) {
   }
 }
 
+let lastConfirmAcceptedAt = 0;
+
 function acceptConfirmModal() {
+  const now = Date.now();
+  if (now - lastConfirmAcceptedAt < 350) return;
+  lastConfirmAcceptedAt = now;
   const cb = pendingConfirmCallback;
   closeConfirmModal();
   if (typeof cb === 'function') cb();
@@ -718,6 +730,8 @@ function openOutboxDB() {
   });
 }
 
+let lastOutboxSaveWarnAt = 0;
+
 async function saveOutbox() {
   try {
     const db = await openOutboxDB();
@@ -726,8 +740,18 @@ async function saveOutbox() {
       tx.objectStore(OUTBOX_STORE_NAME).put({ key: 'items', items: outbox });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
     });
-  } catch (_) {}
+    return true;
+  } catch (err) {
+    console.warn('ReCon saveOutbox error:', err);
+    const now = Date.now();
+    if (outbox.length > 0 && now - lastOutboxSaveWarnAt > 5000) {
+      lastOutboxSaveWarnAt = now;
+      showToast('Не удалось сохранить в память телефона — освободи место и не закрывай приложение до отправки', { duration: 5500 });
+    }
+    return false;
+  }
 }
 
 async function loadOutbox() {
@@ -761,21 +785,30 @@ function stripHeavyForCache(tasks) {
 }
 
 function saveCache() {
+  const payload = {
+    stores: state.stores,
+    archivedStores: state.archivedStores,
+    openTasks: stripHeavyForCache(state.openTasks),
+    archive: stripHeavyForCache(state.archive),
+    archiveTotals: state.archiveTotals || {},
+    technicians: state.technicians || {},
+    team: Array.isArray(state.team) ? state.team : [],
+    cities: state.cities || DEFAULT_CITIES,
+    currentUser: state.currentUser,
+    dataVer: state.dataVer || '',
+    telemostUrl: state.telemostUrl || DEFAULT_TELEMOST_URL
+  };
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({
-      stores: state.stores,
-      archivedStores: state.archivedStores,
-      openTasks: stripHeavyForCache(state.openTasks),
-      archive: stripHeavyForCache(state.archive),
-      archiveTotals: state.archiveTotals || {},
-      technicians: state.technicians || {},
-      team: Array.isArray(state.team) ? state.team : [],
-      cities: state.cities || DEFAULT_CITIES,
-      currentUser: state.currentUser,
-      dataVer: state.dataVer || '',
-      telemostUrl: state.telemostUrl || DEFAULT_TELEMOST_URL
-    }));
-  } catch (_) {}
+    localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+  } catch (err) {
+    console.warn('ReCon saveCache error:', err);
+    try {
+      // Фоллбэк при переполнении localStorage: сохраняем без архива
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ ...payload, archive: [] }));
+    } catch (err2) {
+      console.warn('ReCon saveCache fallback error:', err2);
+    }
+  }
 }
 
 function loadCache() {
@@ -1357,23 +1390,48 @@ function retryOutbox() {
   flushOutbox(true);
 }
 
+function getDependentOutboxQids(targetItem) {
+  const deps = [];
+  if (!targetItem || !targetItem.payload) return deps;
+  const act = targetItem.payload.action;
+  const createdTaskId = (act === 'addTask' && targetItem.payload.id) ? String(targetItem.payload.id) : '';
+  if (!createdTaskId) return deps;
+
+  outbox.forEach(item => {
+    if (!item || item.qid === targetItem.qid || !item.payload) return;
+    const subAct = item.payload.action;
+    if (
+      (subAct === 'addTaskMedia' || subAct === 'addTaskPhoto' || subAct === 'completeTask' || subAct === 'editTask') &&
+      String(item.payload.task_id || '') === createdTaskId
+    ) {
+      deps.push(item.qid);
+    }
+  });
+  return deps;
+}
+
 function discardOutbox() {
   if (!outbox.length) return;
   const failedIdx = outbox.findIndex(i => i.failed);
   const targetIdx = failedIdx !== -1 ? failedIdx : 0;
   const target = outbox[targetIdx];
   const targetLabel = (target && target.label) ? `«${target.label}»` : 'это изменение';
-  const restCount = outbox.length - 1;
+  const depQids = getDependentOutboxQids(target);
+  const removeTotal = 1 + depQids.length;
+  const restCount = Math.max(0, outbox.length - removeTotal);
+  const depSuffix = depQids.length > 0 ? ` (вместе со связанными фото/действиями: ${depQids.length})` : '';
 
   const msg = restCount > 0
-    ? `Пропустить ${targetLabel}? Оно не сохранится, а остальные действия (${restCount}) будут отправлены.`
-    : `Удалить неотправленное изменение ${targetLabel}? Оно не сохранится на сервере.`;
+    ? `Пропустить ${targetLabel}${depSuffix}? Они не сохранятся, а остальные действия (${restCount}) будут отправлены.`
+    : `Удалить неотправленное изменение ${targetLabel}${depSuffix}? Оно не сохранится на сервере.`;
 
   confirmDialog(msg, async () => {
     haptic('medium');
-    const idxNow = target ? outbox.findIndex(i => i.qid === target.qid) : targetIdx;
-    if (idxNow !== -1) {
-      outbox.splice(idxNow, 1);
+    const removeSet = new Set(target ? [target.qid, ...getDependentOutboxQids(target)] : []);
+    if (removeSet.size > 0) {
+      outbox = outbox.filter(i => !removeSet.has(i.qid));
+    } else if (targetIdx >= 0 && targetIdx < outbox.length) {
+      outbox.splice(targetIdx, 1);
     }
     await saveOutbox();
     renderOutboxBanner();
@@ -1539,8 +1597,12 @@ function compressImage(file, maxSize = 1400, quality = 0.82) {
   });
 }
 
-async function preparePhotoFiles(fileList) {
-  const files = Array.from(fileList || []);
+async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
+  const allFiles = Array.from(fileList || []);
+  const limit = Number.isFinite(maxCount) ? Math.max(0, maxCount) : MAX_TASK_MEDIA;
+  if (limit === 0) return [];
+  const truncated = allFiles.length > limit;
+  const files = truncated ? allFiles.slice(0, limit) : allFiles;
   const prepared = [];
   let failedCount = 0;
 
@@ -1562,7 +1624,8 @@ async function preparePhotoFiles(fileList) {
         file_base64: base64,
         mime_type: 'image/jpeg'
       });
-    } catch (_) {
+    } catch (err) {
+      console.warn('ReCon compressImage error:', err);
       failedCount++;
     }
   }
@@ -1573,6 +1636,8 @@ async function preparePhotoFiles(fileList) {
     } else {
       showToast(`Часть фото не удалось обработать (${failedCount})`);
     }
+  } else if (truncated && prepared.length > 0) {
+    showToast(`Максимум ${MAX_TASK_MEDIA} фото — добавлены первые ${prepared.length}`);
   } else if (prepared.length > 0) {
     hideToast();
   }
@@ -1582,9 +1647,14 @@ async function preparePhotoFiles(fileList) {
 // === SERVICE WORKER (АВТООБНОВЛЕНИЕ + ОФЛАЙН-КЭШ) ===
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1.8.8').catch(() => {});
-  });
+  const registerReconSw = () => {
+    navigator.serviceWorker.register('./sw.js?v=1.8.9').catch(() => {});
+  };
+  if (document.readyState === 'complete') {
+    registerReconSw();
+  } else {
+    window.addEventListener('load', registerReconSw);
+  }
 }
 
 // === НАТИВНЫЕ ANDROID PUSH-УВЕДОМЛЕНИЯ (FIREBASE FCM) ===

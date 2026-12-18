@@ -44,6 +44,31 @@ let taskModalTargetStoreId = null;
 let modalMediaItems = [];
 let activeMediaPickTarget = null;
 let photoSourcePendingTarget = null;
+let mediaCompressingCount = 0;
+
+async function withMediaCompressingLock(submitBtnId, asyncWork) {
+  const btn = submitBtnId ? document.getElementById(submitBtnId) : null;
+  let prevText = '';
+  let lockedBtn = false;
+  if (btn && !btn.dataset.origLabel) {
+    prevText = btn.textContent;
+    btn.dataset.origLabel = prevText;
+    btn.disabled = true;
+    btn.textContent = 'Сжимаю фото...';
+    lockedBtn = true;
+  }
+  mediaCompressingCount++;
+  try {
+    return await asyncWork();
+  } finally {
+    mediaCompressingCount = Math.max(0, mediaCompressingCount - 1);
+    if (lockedBtn && btn) {
+      btn.disabled = false;
+      btn.textContent = btn.dataset.origLabel || prevText;
+      delete btn.dataset.origLabel;
+    }
+  }
+}
 let completeReportTaskId = null;
 let completeReportMediaItems = [];
 let visitReportStoreId = null;
@@ -1125,11 +1150,13 @@ function clearBulkPhoto() {
 async function handleBulkPhotoFiles(files) {
   if (!files || !files.length) return;
   showToast('Сжимаю фото...');
-  const added = await preparePhotoFiles([files[0]]);
-  if (added.length) {
-    bulkPhotoBase64 = added[0].file_base64;
-    renderBulkPhotoUI();
-  }
+  await withMediaCompressingLock('bulkSubmitBtn', async () => {
+    const added = await preparePhotoFiles([files[0]], 1);
+    if (added.length) {
+      bulkPhotoBase64 = added[0].file_base64;
+      renderBulkPhotoUI();
+    }
+  });
 }
 
 function getBulkTargetStores() {
@@ -1222,6 +1249,7 @@ function renderBulkTaskModalContent() {
 
 function submitBulkTask() {
   if (!isRealAdmin()) return;
+  if (mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
   if (isActionDebounced('submit_bulk', 500)) return;
   const part = String(document.getElementById('bulkPartInput')?.value || '').trim();
   const note = String(document.getElementById('bulkNoteInput')?.value || '').trim();
@@ -1894,8 +1922,21 @@ function logoutAccount() {
     if (stInp) stInp.value = '';
     const arInp = document.getElementById('archiveSearchInput');
     if (arInp) arInp.value = '';
+    sentViewTaskIds.clear();
     expandedViewersTaskIds.clear();
     completingTaskIds.clear();
+    editingTaskId = null;
+    taskModalTargetStoreId = null;
+    activeBulkDetailId = '';
+    bulkDetailEditing = false;
+    visitReportStoreId = null;
+    visitReportMediaItems = [];
+    completeReportTaskId = null;
+    completeReportMediaItems = [];
+    modalMediaItems = [];
+    bulkPhotoBase64 = '';
+    activeMediaPickTarget = null;
+    photoSourcePendingTarget = null;
     Object.keys(localThumbUrls).forEach(k => delete localThumbUrls[k]);
     state.selectedCity = 'all';
     state.adminViewMode = 'admin';
@@ -2414,7 +2455,7 @@ function markStoreVisit(storeId, e) {
 
   saveCache();
   renderAll();
-  showToast('Посещение отмечено');
+  showToast(offlineToast('Посещение отмечено'));
 
   queueAction({
     action: 'markVisit',
@@ -2744,6 +2785,7 @@ function completeStoreVisit(storeId, e) {
 
 function reopenStoreVisit(storeId, e) {
   if (e) e.stopPropagation();
+  if (isActionDebounced('reopen_visit_' + storeId, 400)) return;
   if (pendingVisitCompletions[storeId]) {
     hideToast();
     undoCompleteStoreVisit(storeId);
@@ -2762,7 +2804,7 @@ function reopenStoreVisit(storeId, e) {
 
   saveCache();
   renderAll();
-  showToast('Магазин возвращён в маршрут');
+  showToast(offlineToast('Магазин возвращён в маршрут'));
 
   queueAction({
     action: 'reopenVisit',
@@ -2773,6 +2815,7 @@ function reopenStoreVisit(storeId, e) {
 
 function toggleStoreRoute(storeId, e, fromPicker = false) {
   if (e) e.stopPropagation();
+  if (isActionDebounced('toggle_route_' + storeId, fromPicker ? 220 : 400)) return;
   const store = state.stores.find(s => s.id === storeId);
   if (!store) return;
 
@@ -5159,6 +5202,7 @@ function canDeleteTaskMediaItem(taskId, mediaItem) {
 }
 
 function deleteTaskSingleMedia(taskId, mediaId) {
+  if (isActionDebounced('del_media_' + mediaId, 500)) return;
   const task = state.openTasks.find(t => t.id === taskId) || state.archive.find(t => t.id === taskId);
   if (!task || !mediaId) return;
   const curMedia = getTaskMedia(task);
@@ -5353,7 +5397,7 @@ function saveStore() {
       saveCache();
       renderAll();
     }
-    showToast('Изменения сохранены');
+    showToast(offlineToast('Изменения сохранены'));
     queueAction({ action: 'editStore', store_id: id, name, address, city, note }, `Магазин: ${name}`);
   } else {
     const id = makeId('st');
@@ -5368,7 +5412,7 @@ function saveStore() {
       archived_at: ''
     });
     saveCache();
-    showToast('Магазин добавлен');
+    showToast(offlineToast('Магазин добавлен'));
     openStoreDetail(id);
     queueAction({ action: 'addStore', id, name, address, city, note }, `Новый магазин: ${name}`);
   }
@@ -5562,8 +5606,9 @@ async function handlePhotoStartFiles(targetStoreId, files) {
   const sid = targetStoreId || state.selectedStoreId;
   if (!files || !files.length || !sid) return;
 
-  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
-  const added = await preparePhotoFiles(files);
+  const takeCount = Math.min(files.length, MAX_TASK_MEDIA);
+  showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
+  const added = await preparePhotoFiles(files, MAX_TASK_MEDIA);
   if (!added.length) return;
 
   openAddTaskModal({ storeId: sid, initialMedia: added });
@@ -5585,7 +5630,7 @@ function openAddTaskModal(options = null) {
   }
 
   document.getElementById('taskModalTitle').textContent = 'Новая проблема';
-  document.getElementById('saveTaskBtn').textContent = 'Создать проблему';
+  document.getElementById('saveTaskBtn').textContent = 'Добавить';
   document.getElementById('partInput').placeholder = 'Что случилось или что нужно? *';
   document.getElementById('partInput').value = '';
   document.getElementById('noteInput').value = '';
@@ -5638,17 +5683,25 @@ function openEditTaskModal(taskId) {
 
 async function handleTaskMediaFiles(files) {
   if (!files || !files.length) return;
-
-  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
-  const added = await preparePhotoFiles(files);
-
-  if (added.length) {
-    modalMediaItems.push(...added);
-    renderModalMediaGrid();
+  const remaining = MAX_TASK_MEDIA - modalMediaItems.length;
+  if (remaining <= 0) {
+    showToast(`Максимум ${MAX_TASK_MEDIA} фото на проблему`);
+    return;
   }
+
+  const takeCount = Math.min(files.length, remaining);
+  showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
+  await withMediaCompressingLock('saveTaskBtn', async () => {
+    const added = await preparePhotoFiles(files, remaining);
+    if (added.length) {
+      modalMediaItems.push(...added);
+      renderModalMediaGrid();
+    }
+  });
 }
 
 function saveTask() {
+  if (mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
   if (isActionDebounced('save_task', 500)) return;
   const part = document.getElementById('partInput').value.trim();
   if (!part) { showToast('Опиши проблему'); return; }
@@ -5695,7 +5748,7 @@ function saveTask() {
       user_name: me.name
     }, `Правка: ${part}`);
 
-    showToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Изменения сохранены');
+    showToast(offlineToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Изменения сохранены'));
   } else {
     const storeId = taskModalTargetStoreId || state.selectedStoreId;
     if (!storeId) { showToast('Не выбран магазин'); return; }
@@ -5737,7 +5790,7 @@ function saveTask() {
       user_name: me.name
     }, `Проблема: ${part}`);
 
-    showToast(newMedia.length ? `Создано, загружаю фото (${newMedia.length})...` : 'Проблема добавлена');
+    showToast(offlineToast(newMedia.length ? `Добавлено, загружаю фото (${newMedia.length})...` : 'Проблема добавлена'));
   }
 
   newMedia.forEach((m, idx) => {
@@ -5798,9 +5851,17 @@ function triggerExistingTaskMedia(taskId) {
 
 async function handleExistingTaskMediaFiles(taskId, files) {
   if (!files || !files.length || !taskId) return;
+  const existingTask = state.openTasks.find(t => t.id === taskId);
+  const currentCount = existingTask ? getTaskMedia(existingTask).length : 0;
+  const remaining = MAX_TASK_MEDIA - currentCount;
+  if (remaining <= 0) {
+    showToast(`Максимум ${MAX_TASK_MEDIA} фото на проблему`);
+    return;
+  }
 
-  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
-  const added = await preparePhotoFiles(files);
+  const takeCount = Math.min(files.length, remaining);
+  showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
+  const added = await preparePhotoFiles(files, remaining);
   if (!added.length) return;
 
   const task = state.openTasks.find(t => t.id === taskId);
@@ -5953,18 +6014,26 @@ function openVisitReportModal(storeId) {
 
 async function handleVisitReportMediaFiles(files) {
   if (!files || !files.length) return;
-
-  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
-  const added = await preparePhotoFiles(files);
-
-  if (added.length) {
-    added.forEach(m => { m.role = 'result'; });
-    visitReportMediaItems.push(...added);
-    renderVisitReportMediaGrid();
+  const remaining = MAX_TASK_MEDIA - visitReportMediaItems.length;
+  if (remaining <= 0) {
+    showToast(`Максимум ${MAX_TASK_MEDIA} фото в отчёте`);
+    return;
   }
+
+  const takeCount = Math.min(files.length, remaining);
+  showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
+  await withMediaCompressingLock('visitReportSubmitBtn', async () => {
+    const added = await preparePhotoFiles(files, remaining);
+    if (added.length) {
+      added.forEach(m => { m.role = 'result'; });
+      visitReportMediaItems.push(...added);
+      renderVisitReportMediaGrid();
+    }
+  });
 }
 
 function submitVisitReport() {
+  if (mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
   if (isActionDebounced('submit_visit_report', 500)) return;
   const storeId = visitReportStoreId || state.selectedStoreId;
   const store = findAnyStore(storeId);
@@ -6036,11 +6105,11 @@ function submitVisitReport() {
   saveCache();
   renderAll();
 
-  showToast(
+  showToast(offlineToast(
     reportMedia.length
       ? `Отчёт сохранён, загружаю фото (${reportMedia.length})...`
       : (shouldCompleteRoute ? 'Отчёт сохранён · посещение завершено' : 'Отчёт сохранён')
-  );
+  ));
 
   // addTask + completeTask (+ completeVisit) склеиваются в один batch-запрос на сервере
   queueAction({
@@ -6132,18 +6201,26 @@ function openCompleteReportModal(taskId) {
 
 async function handleCompleteMediaFiles(files) {
   if (!files || !files.length) return;
-
-  showToast(files.length > 1 ? `Сжимаю фото (${files.length})...` : 'Сжимаю фото...');
-  const added = await preparePhotoFiles(files);
-
-  if (added.length) {
-    added.forEach(m => { m.role = 'result'; });
-    completeReportMediaItems.push(...added);
-    renderCompleteMediaGrid();
+  const remaining = MAX_TASK_MEDIA - completeReportMediaItems.length;
+  if (remaining <= 0) {
+    showToast(`Максимум ${MAX_TASK_MEDIA} фото в отчёте`);
+    return;
   }
+
+  const takeCount = Math.min(files.length, remaining);
+  showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
+  await withMediaCompressingLock('completeReportSubmitBtn', async () => {
+    const added = await preparePhotoFiles(files, remaining);
+    if (added.length) {
+      added.forEach(m => { m.role = 'result'; });
+      completeReportMediaItems.push(...added);
+      renderCompleteMediaGrid();
+    }
+  });
 }
 
 function submitCompleteReport() {
+  if (mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
   if (isActionDebounced('submit_report', 500)) return;
   const taskId = completeReportTaskId;
   if (!taskId) return;
@@ -6330,7 +6407,7 @@ function restoreTask(taskId) {
   });
   saveCache();
   renderAll();
-  showToast('Возвращено в работу');
+  showToast(offlineToast('Возвращено в активные'));
 
   queueAction({ action: 'restoreTask', task_id: taskId }, `Возврат: ${task.part}`);
 }

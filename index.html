@@ -4,15 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ReCon</title>
-  <script>
-    if (!window.Capacitor) {
-      document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
-    }
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=1.8.8" />
+  <link rel="stylesheet" href="style.css?v=1.8.9" />
 </head>
 <body>
 
@@ -418,7 +410,7 @@
       <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.8.8</div>
+    <div class="account-version">ReCon · v1.8.9</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -640,7 +632,7 @@
         </button>
       </div>
 
-      <button class="btn" id="saveTaskBtn" onclick="saveTask()">Создать проблему</button>
+      <button class="btn" id="saveTaskBtn" onclick="saveTask()">Добавить</button>
 
       <div class="modal-divider-wrap hidden" id="modalDeleteTaskWrap">
         <button type="button" class="btn-modal-danger" id="deleteTaskBtn" onclick="deleteCurrentTask()">Удалить проблему</button>
@@ -938,8 +930,42 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="sync.js?v=1.8.8"></script>
-  <script src="lightbox.js?v=1.8.8"></script>
-  <script src="app.js?v=1.8.8"></script>
+  <script>
+    (function () {
+      var ver = '1.8.9';
+      var appScripts = ['sync.js?v=' + ver, 'lightbox.js?v=' + ver, 'app.js?v=' + ver];
+      var booted = false;
+      function bootApp() {
+        if (booted) return;
+        booted = true;
+        appScripts.forEach(function (src) {
+          var s = document.createElement('script');
+          s.src = src;
+          s.async = false;
+          document.body.appendChild(s);
+        });
+      }
+      var isCap = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+      var hasTgSession = false;
+      try { hasTgSession = Boolean(sessionStorage.getItem('__telegram__initParams')); } catch (_) {}
+      var maybeTg = !isCap && (
+        Boolean(window.TelegramWebviewProxy) ||
+        /[#&?]tgWebApp(Data|Version|Platform)=/.test(location.href) ||
+        hasTgSession
+      );
+      if (!maybeTg) {
+        bootApp();
+        return;
+      }
+      var timer = setTimeout(bootApp, 2200);
+      var tgScript = document.createElement('script');
+      tgScript.src = 'https://telegram.org/js/telegram-web-app.js';
+      tgScript.onload = tgScript.onerror = function () {
+        clearTimeout(timer);
+        bootApp();
+      };
+      document.head.appendChild(tgScript);
+    })();
+  </script>
 </body>
 </html>

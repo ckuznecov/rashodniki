@@ -1,11 +1,12 @@
-const CACHE_NAME = 'recon-shell-v1.8.8';
+const CACHE_NAME = 'recon-shell-v1.8.9';
+const NET_TIMEOUT_MS = 2500;
 const SHELL_URLS = [
   './',
   './index.html',
-  './style.css?v=1.8.8',
-  './sync.js?v=1.8.8',
-  './lightbox.js?v=1.8.8',
-  './app.js?v=1.8.8'
+  './style.css?v=1.8.9',
+  './sync.js?v=1.8.9',
+  './lightbox.js?v=1.8.9',
+  './app.js?v=1.8.9'
 ];
 
 self.addEventListener('install', event => {
@@ -29,6 +30,16 @@ self.addEventListener('activate', event => {
   );
 });
 
+function matchCachedFallback(req) {
+  return caches.match(req).then(cached => {
+    if (cached) return cached;
+    if (req.mode === 'navigate') {
+      return caches.match('./index.html').then(idx => idx || caches.match('./'));
+    }
+    return null;
+  });
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -36,8 +47,9 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    fetch(req, { cache: 'no-cache' })
+  event.respondWith((async () => {
+    const cachedPromise = matchCachedFallback(req);
+    const networkPromise = fetch(req, { cache: 'no-cache' })
       .then(res => {
         if (res && res.ok) {
           const copy = res.clone();
@@ -45,14 +57,27 @@ self.addEventListener('fetch', event => {
         }
         return res;
       })
-      .catch(() =>
-        caches.match(req).then(cached => {
-          if (cached) return cached;
-          if (req.mode === 'navigate') {
-            return caches.match('./index.html').then(idx => idx || caches.match('./'));
-          }
-          return new Response('', { status: 503, statusText: 'Offline' });
-        })
-      )
-  );
+      .catch(() => null);
+
+    const timeoutPromise = new Promise(resolve => {
+      setTimeout(() => resolve('__timeout__'), NET_TIMEOUT_MS);
+    });
+
+    const race = await Promise.race([networkPromise, timeoutPromise]);
+    if (race && race !== '__timeout__') {
+      return race;
+    }
+
+    const cached = await cachedPromise;
+    if (cached) {
+      // Отдаём кэш мгновенно, но даём сетевому запросу дозаписать кэш в фоне
+      event.waitUntil(networkPromise.catch(() => {}));
+      return cached;
+    }
+
+    // Если кэша ещё нет (самый первый запуск) — дожидаемся сети
+    const netRes = await networkPromise;
+    if (netRes) return netRes;
+    return new Response('', { status: 503, statusText: 'Offline' });
+  })());
 });
