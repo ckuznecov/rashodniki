@@ -1513,22 +1513,20 @@ async function loadData(forceFresh = false, options = {}) {
   setSyncing(true);
   try {
     const me = getCurrentUser();
-    const params = [];
-    if (isTelegramEnv && tg && tg.initData) {
-      params.push(`init_data=${encodeURIComponent(String(tg.initData))}`);
-    } else {
-      const tok = getSavedAuthToken();
-      if (tok) params.push(`session_token=${encodeURIComponent(tok)}`);
-      else if (me.id) params.push(`user_id=${encodeURIComponent(me.id)}`);
+    const authFields = getAuthPayloadFields();
+    if (!authFields.init_data && !authFields.session_token && me.id) {
+      authFields.user_id = me.id;
     }
-    if (forceFresh) {
-      params.push('fresh=1');
-    } else if (hasRenderedData && state.dataVer) {
-      params.push(`ver=${encodeURIComponent(state.dataVer)}`);
-    }
-    const url = params.length ? `${API_URL}?${params.join('&')}` : API_URL;
+    const reqPayload = {
+      action: 'getData',
+      ...authFields,
+      ...(forceFresh ? { fresh: true } : (hasRenderedData && state.dataVer ? { ver: state.dataVer } : {}))
+    };
 
-    const res = await fetchWithTimeout(url, {}, silent ? 12000 : 15000);
+    const res = await fetchWithTimeout(API_URL, {
+      method: 'POST',
+      body: JSON.stringify(reqPayload)
+    }, silent ? 12000 : 15000);
     const data = await res.json();
     if (data && data.auth_required) {
       handleServerAuthRequired(data.error);
@@ -1648,7 +1646,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=1.9.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.9.1').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();

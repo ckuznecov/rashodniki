@@ -5219,15 +5219,18 @@ async function loadFullStoreArchive(storeId) {
 
   try {
     const me = getCurrentUser();
-    const params = ['action=storeArchive', `store_id=${encodeURIComponent(storeId)}`];
-    if (isTelegramEnv && tg && tg.initData) {
-      params.push(`init_data=${encodeURIComponent(String(tg.initData))}`);
-    } else {
-      const tok = getSavedAuthToken();
-      if (tok) params.push(`session_token=${encodeURIComponent(tok)}`);
-      else if (me.id) params.push(`user_id=${encodeURIComponent(me.id)}`);
+    const authFields = getAuthPayloadFields();
+    if (!authFields.init_data && !authFields.session_token && me.id) {
+      authFields.user_id = me.id;
     }
-    const res = await fetchWithTimeout(`${API_URL}?${params.join('&')}`, {}, 18000);
+    const res = await fetchWithTimeout(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'storeArchive',
+        store_id: storeId,
+        ...authFields
+      })
+    }, 18000);
     const data = await res.json();
     if (data && data.auth_required) {
       handleServerAuthRequired(data.error);
