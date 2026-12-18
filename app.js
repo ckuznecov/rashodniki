@@ -560,7 +560,10 @@ function openAdminKpiTarget(target) {
     return;
   }
   if (target === 'urgent' || target === 'stale') {
-    state.storesFilter = target;
+    if (state.storesFilter !== target) {
+      state.storesFilter = target;
+      dirtyViews.add('stores');
+    }
   }
   switchTab('stores');
 }
@@ -1885,7 +1888,8 @@ function openArchiveView() {
   state.tab = 'archive';
   applyTabUI();
   renderCityFilterBar();
-  renderArchivedStores();
+  renderNavBadges();
+  renderActiveTabView(false);
   window.scrollTo(0, 0);
 
   if (!isTelegramEnv && !isCapacitorEnv) {
@@ -1910,10 +1914,8 @@ function closeArchiveView(fromPopState = false) {
   state.tab = targetTab;
   applyTabUI();
   renderCityFilterBar();
-  if (state.tab === 'route') renderRouteView();
-  else if (state.tab === 'admin') renderAdminView();
-  else if (state.tab === 'profile') renderProfileView();
-  else renderStores();
+  renderNavBadges();
+  renderActiveTabView(false);
   window.scrollTo(0, 0);
 
   if (!isTelegramEnv && !isCapacitorEnv && !fromPopState && history.state && history.state.view === 'archive') {
@@ -2002,6 +2004,7 @@ function logoutAccount() {
       accessStatus: 'loading',
       tgNotify: false
     };
+    markAllViewsDirty();
     hasRenderedData = false;
     showAuthScreen();
   }, { okText, danger: true });
@@ -2291,16 +2294,88 @@ function selectCityFilter(city) {
   renderAll();
 }
 
+const dirtyViews = new Set(['stores', 'route', 'admin', 'profile', 'archive']);
+
+function markAllViewsDirty() {
+  dirtyViews.add('stores');
+  dirtyViews.add('route');
+  dirtyViews.add('admin');
+  dirtyViews.add('profile');
+  dirtyViews.add('archive');
+}
+
+function renderNavBadges() {
+  const me = getCurrentUser();
+  const countEl = document.getElementById('countRoute');
+  if (countEl) {
+    if (me.accessStatus !== 'ok') {
+      countEl.classList.add('hidden');
+      countEl.classList.remove('is-done');
+    } else {
+      const list = getFilteredStores(getMyRouteStoresRaw());
+      if (list.length === 0) {
+        countEl.classList.add('hidden');
+        countEl.classList.remove('is-done');
+      } else {
+        const doneCount = list.filter(s => s.route_done).length;
+        const activeCount = list.length - doneCount;
+        countEl.textContent = doneCount > 0 ? `${doneCount}/${list.length}` : String(list.length);
+        countEl.classList.remove('hidden');
+        countEl.classList.toggle('is-done', activeCount === 0);
+      }
+    }
+  }
+
+  const emulDot = document.getElementById('adminEmulDot');
+  if (emulDot) {
+    const teamArr = Array.isArray(state.team) ? state.team : [];
+    const pendingTeamCount = teamArr.filter(u => u.pending && !u.blocked).length;
+    emulDot.classList.toggle('hidden', !isEmulatingTechnician() && pendingTeamCount === 0);
+  }
+}
+
+function renderActiveTabView(force = false) {
+  const tab = (state.tab === 'archive' || state.tab === 'route' || state.tab === 'admin' || state.tab === 'profile')
+    ? state.tab
+    : 'stores';
+
+  if (!force && !dirtyViews.has(tab)) {
+    if (tab === 'stores') {
+      const me = getCurrentUser();
+      renderStoresHeaderBar(me.accessStatus === 'ok', getFilteredStores(state.stores).length);
+    } else if (tab === 'profile') {
+      renderProfileSyncStatus();
+    }
+    return;
+  }
+
+  dirtyViews.delete(tab);
+  if (tab === 'archive') {
+    renderArchivedStores();
+  } else if (tab === 'route') {
+    renderRouteView();
+  } else if (tab === 'admin') {
+    renderAdminView();
+  } else if (tab === 'profile') {
+    renderProfileView();
+  } else {
+    renderStores();
+  }
+}
+
 function renderAll() {
   if (needsStandaloneLogin()) return;
+  markAllViewsDirty();
   applyTabUI();
   renderCityFilterBar();
-  renderStores();
-  renderRouteView();
-  renderAdminView();
-  renderProfileView();
-  renderArchivedStores();
-  if (state.selectedStoreId) renderStoreDetail();
+  renderNavBadges();
+
+  if (state.selectedStoreId) {
+    renderStoreDetail();
+  } else {
+    renderActiveTabView(true);
+  }
+
   if (document.getElementById('routePickerModal')?.classList.contains('open')) {
     renderRoutePickerList();
   }
@@ -2333,17 +2408,8 @@ function switchTab(tab) {
   }
   applyTabUI();
   renderCityFilterBar();
-  if (tab === 'archive') {
-    renderArchivedStores();
-  } else if (tab === 'route') {
-    renderRouteView();
-  } else if (tab === 'admin') {
-    renderAdminView();
-  } else if (tab === 'profile') {
-    renderProfileView();
-  } else {
-    renderStores();
-  }
+  renderNavBadges();
+  renderActiveTabView(false);
   window.scrollTo(0, 0);
 }
 
@@ -4474,6 +4540,9 @@ function closeStoreDetail(fromPopState = false) {
   document.getElementById('detailBottomBar').classList.add('hidden');
   document.getElementById('detailTopbar').classList.add('hidden');
   applyTabUI();
+  renderCityFilterBar();
+  renderNavBadges();
+  renderActiveTabView(false);
 
   if (!isTelegramEnv && !isCapacitorEnv && !fromPopState && history.state && history.state.view === 'store') {
     try { history.back(); } catch (_) {}

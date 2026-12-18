@@ -1,3 +1,105 @@
+/* === ДИЗАЙН-ТОКЕНЫ ReCon (WCAG AA + FIELD-GRADE UTILITY, v1.9.2) === */
+
+:root {
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --vvh: 100dvh;
+
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-elevated: #eaeef5;
+  --surface-press: #e2e8f0;
+  --header-bg: rgba(243, 245, 249, 0.90);
+  --bottom-bar-bg: rgba(243, 245, 249, 0.92);
+  --seg-bg: rgba(15, 23, 42, 0.06);
+  --seg-active: #ffffff;
+  --seg-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.04);
+
+  --text: #0f172a;
+  --text-sec: #475569;
+  --hint: #526075;
+  --hairline: #dde4ee;
+  --card-border: rgba(15, 23, 42, 0.10);
+
+  --accent: #2563eb;
+  --accent-text: #ffffff;
+  --accent-soft: #dbeafe;
+  --accent-tint: #1d4ed8;
+
+  --need: #b45309;
+  --need-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-solid: #ef4444;
+  --danger-soft: #fee2e2;
+  --success: #15803d;
+  --success-solid: #22c55e;
+  --success-soft: #dcfce7;
+
+  --on-dark: #ffffff;
+  --on-success-solid: #052e16;
+  --on-need-dark: #1c1406;
+  --toast-accent: #60a5fa;
+  --lb-danger-text: #fca5a5;
+  --brand-grad: linear-gradient(145deg, #2563eb 0%, #1d4ed8 100%);
+  --telemost-grad: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --tap-min: 40px;
+  --tap-comfy: 44px;
+
+  --z-topbar: 20;
+  --z-nav: 30;
+  --z-sheet: 100;
+  --z-lightbox: 125;
+  --z-confirm: 150;
+  --z-toast: 200;
+
+  --skeleton-a: #e2e8f0;
+  --skeleton-b: #edf1f7;
+}
+
+html.dark {
+  --bg: #0b0e14;
+  --surface: #141a24;
+  --surface-elevated: #1d2533;
+  --surface-press: #242e3f;
+  --header-bg: rgba(11, 14, 20, 0.88);
+  --bottom-bar-bg: rgba(11, 14, 20, 0.92);
+  --seg-bg: rgba(255, 255, 255, 0.07);
+  --seg-active: #1d2533;
+  --seg-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+
+  --text: #f4f7fb;
+  --text-sec: #a9b7cc;
+  --hint: #91a1b8;
+  --hairline: #273244;
+  --card-border: rgba(255, 255, 255, 0.09);
+
+  --accent: #2563eb;
+  --accent-text: #ffffff;
+  --accent-soft: #172845;
+  --accent-tint: #60a5fa;
+
+  --need: #fbbf24;
+  --need-soft: #2b2314;
+  --danger: #f87171;
+  --danger-solid: #ef4444;
+  --danger-soft: #2d181e;
+  --success: #4ade80;
+  --success-solid: #22c55e;
+  --success-soft: #122b20;
+
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+  --skeleton-a: #151c27;
+  --skeleton-b: #1e2737;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -166,7 +268,7 @@ body {
 .btn-retry {
   border: none;
   background: var(--danger-solid);
-  color: #ffffff;
+  color: var(--on-dark);
   padding: 7px 11px;
   border-radius: 10px;
   font-size: 12.5px;
@@ -556,7 +658,7 @@ body {
   border-radius: 7px;
   font-size: 10.5px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--on-dark);
   background: rgba(37, 99, 235, 0.85);
   pointer-events: none;
 }
@@ -588,7 +690,7 @@ body {
 
 .btn-confirm.is-done {
   background: var(--success-solid);
-  color: #052e16;
+  color: var(--on-success-solid);
 }
 
 
@@ -662,7 +764,7 @@ body {
   padding: 1px 5px;
   border-radius: 6px;
   background: rgba(10, 14, 22, 0.75);
-  color: #ffffff;
+  color: var(--on-dark);
   font-size: 10px;
   font-weight: 700;
 }
@@ -900,7 +1002,7 @@ body {
   left: 3px;
   top: 3px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--on-dark);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   transition: 0.2s;
 }
@@ -940,7 +1042,7 @@ body {
   border-radius: 50%;
   border: none;
   background: rgba(10, 14, 22, 0.78);
-  color: #ffffff;
+  color: var(--on-dark);
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
@@ -1075,7 +1177,7 @@ body {
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #ffffff;
+  color: var(--on-dark);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1091,7 +1193,7 @@ body {
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #fff;
+  color: var(--on-dark);
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
@@ -1112,7 +1214,7 @@ body {
   background: rgba(24, 30, 40, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #ffffff;
+  color: var(--on-dark);
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
@@ -1145,7 +1247,7 @@ body {
 .lb-btn {
   border: none;
   background: transparent;
-  color: #ffffff;
+  color: var(--on-dark);
   min-width: 38px;
   height: 36px;
   padding: 0 12px;
@@ -1176,7 +1278,7 @@ body {
   background: rgba(24, 30, 40, 0.96);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  color: #ffffff;
+  color: var(--on-dark);
   padding: 10px 16px;
   border-radius: 22px;
   font-size: 13.5px;
@@ -1200,7 +1302,7 @@ body {
 .toast-undo-btn {
   border: none;
   background: rgba(96, 165, 250, 0.18);
-  color: #60a5fa;
+  color: var(--toast-accent);
   padding: 5px 11px;
   border-radius: 14px;
   font-family: inherit;
@@ -1442,7 +1544,7 @@ body {
   height: 58px;
   margin: 0 auto 16px;
   border-radius: 17px;
-  background: linear-gradient(145deg, #2563eb 0%, #1d4ed8 100%);
+  background: var(--brand-grad);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2055,7 +2157,7 @@ html.modal-open, body.modal-open {
 .route-picker-item.is-selected .route-picker-check {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--on-dark);
   opacity: 1;
 }
 
@@ -2565,7 +2667,7 @@ html.modal-open, body.modal-open {
   padding: 0 5px;
   border-radius: 9px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-dark);
   font-size: 10.5px;
   font-weight: 700;
   line-height: 18px;
@@ -2575,7 +2677,7 @@ html.modal-open, body.modal-open {
 
 .bottom-nav-badge.is-done {
   background: var(--success-solid);
-  color: #052e16;
+  color: var(--on-success-solid);
 }
 
 
@@ -2689,7 +2791,7 @@ html.modal-open, body.modal-open {
   border: none;
   border-radius: 12px;
   background: var(--success-solid);
-  color: #052e16;
+  color: var(--on-success-solid);
   font-family: inherit;
   font-size: 14.5px;
   font-weight: 700;
@@ -3285,74 +3387,7 @@ html.modal-open, body.modal-open {
 }
 
 
-/* === ДИЗАЙН-СИСТЕМА FIELD-GRADE UTILITY (v1.1.2) === */
-
-:root {
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-  --bg: #f3f5f9;
-  --surface: #ffffff;
-  --surface-elevated: #eaeef5;
-  --surface-press: #e2e8f0;
-  --header-bg: rgba(243, 245, 249, 0.90);
-  --bottom-bar-bg: rgba(243, 245, 249, 0.92);
-  --seg-bg: rgba(15, 23, 42, 0.06);
-  --seg-active: #ffffff;
-  --seg-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.04);
-  --text: #0f172a;
-  --text-sec: #475569;
-  --hint: #64748b;
-  --hairline: #e2e8f0;
-  --card-border: rgba(15, 23, 42, 0.075);
-  --accent: #2563eb;
-  --accent-text: #ffffff;
-  --accent-soft: #dbeafe;
-  --accent-tint: #1d4ed8;
-  --need: #b45309;
-  --need-soft: #fef3c7;
-  --danger: #dc2626;
-  --danger-solid: #ef4444;
-  --danger-soft: #fee2e2;
-  --success: #15803d;
-  --success-solid: #22c55e;
-  --success-soft: #dcfce7;
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --radius: 16px;
-  --skeleton-a: #e2e8f0;
-  --skeleton-b: #edf1f7;
-}
-
-html.dark {
-  --bg: #0b0e14;
-  --surface: #141a24;
-  --surface-elevated: #1d2533;
-  --surface-press: #242e3f;
-  --header-bg: rgba(11, 14, 20, 0.88);
-  --bottom-bar-bg: rgba(11, 14, 20, 0.92);
-  --seg-bg: rgba(255, 255, 255, 0.06);
-  --seg-active: #1d2533;
-  --seg-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --text: #f4f7fb;
-  --text-sec: #a3b1c6;
-  --hint: #6b7a93;
-  --hairline: #242e3f;
-  --card-border: rgba(255, 255, 255, 0.065);
-  --accent: #3b82f6;
-  --accent-text: #ffffff;
-  --accent-soft: #172845;
-  --accent-tint: #60a5fa;
-  --need: #fbbf24;
-  --need-soft: #2b2314;
-  --danger: #f87171;
-  --danger-solid: #ef4444;
-  --danger-soft: #2d181e;
-  --success: #4ade80;
-  --success-solid: #22c55e;
-  --success-soft: #122b20;
-  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
-  --skeleton-a: #151c27;
-  --skeleton-b: #1e2737;
-}
+/* === ДИЗАЙН-СИСТЕМА FIELD-GRADE UTILITY (токены вынесены в шапку файла, v1.9.2) === */
 
 body {
   font-family: var(--font-sans);
@@ -3579,12 +3614,12 @@ html:not(.dark) .outbox-bar.sync-capsule.is-failed {
 
 .outbox-bar.sync-capsule.is-failed .btn-retry {
   background: var(--need);
-  color: #ffffff;
+  color: var(--on-dark);
   min-height: 32px;
   padding: 6px 11px;
 }
 
-html.dark .outbox-bar.sync-capsule.is-failed .btn-retry { color: #1c1406; }
+html.dark .outbox-bar.sync-capsule.is-failed .btn-retry { color: var(--on-need-dark); }
 
 .outbox-bar.sync-capsule.is-failed .btn-discard {
   background: rgba(251, 191, 36, 0.14);
@@ -3795,7 +3830,7 @@ html.dark .outbox-bar.sync-capsule.is-failed .btn-retry { color: #1c1406; }
 
 .shift-main-btn.is-primary {
   background: var(--success-solid);
-  color: #052e16;
+  color: var(--on-success-solid);
   font-weight: 700;
 }
 
@@ -3925,7 +3960,7 @@ html.dark .outbox-bar.sync-capsule.is-failed .btn-retry { color: #1c1406; }
   bottom: 0;
   height: 2.5px;
   border-radius: 2px;
-  background: #60a5fa;
+  background: var(--toast-accent);
   transform-origin: left center;
   animation-name: toastCountdown;
   animation-timing-function: linear;
@@ -4460,7 +4495,7 @@ html.dark .route-focus-card {
   border: none;
   border-radius: 12px;
   background: var(--success-solid);
-  color: #052e16;
+  color: var(--on-success-solid);
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 700;
@@ -4714,7 +4749,7 @@ body.is-route-dragging {
 
 .btn.is-danger {
   background: var(--danger-solid);
-  color: #ffffff;
+  color: var(--on-dark);
 }
 
 #taskModal .photo-picker-btn { margin-bottom: 12px; }
@@ -5015,7 +5050,7 @@ body.is-route-dragging {
   padding: 1px 5px;
   border-radius: 5px;
   background: rgba(21, 128, 61, 0.88);
-  color: #ffffff;
+  color: var(--on-dark);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -5077,7 +5112,7 @@ body.modal-open .topbar, body.modal-open .detail-topbar, body.modal-open .main-b
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
-  color: #ffffff;
+  color: var(--on-dark);
   background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -5122,7 +5157,7 @@ body.modal-open .topbar, body.modal-open .detail-topbar, body.modal-open .main-b
   background: rgba(239, 68, 68, 0.24);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #fca5a5;
+  color: var(--lb-danger-text);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -6012,8 +6047,8 @@ body.modal-open .topbar, body.modal-open .detail-topbar, body.modal-open .main-b
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: var(--telemost-grad);
+  color: var(--on-dark);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -6080,4 +6115,136 @@ body.modal-open .topbar, body.modal-open .detail-topbar, body.modal-open .main-b
 .btn-sm.btn-approve:active {
   opacity: 0.85;
   transform: scale(0.96);
+}
+
+/* === ТАЧ-ЗОНЫ 40–44 PX И ДОСТУПНОСТЬ (v1.9.2) === */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-tint);
+  outline-offset: 2px;
+}
+
+.topbar-row-compact {
+  min-height: var(--tap-min);
+}
+
+.topbar-action-btn,
+.topbar-city-btn,
+.stores-hdr-btn {
+  height: var(--tap-min);
+}
+
+.topbar-action-btn.is-icon-only {
+  width: var(--tap-min);
+  height: var(--tap-min);
+}
+
+.icon-btn {
+  width: var(--tap-min);
+  height: var(--tap-min);
+}
+
+.btn-sm,
+.bulk-detail-act-btn,
+.admin-inline-cta,
+.btn-route-mode,
+.btn-route-pick-inline,
+.btn-take-stop,
+.store-filter-pill,
+.city-pill,
+.city-choice-btn,
+.inline-search-cancel,
+.onb-skip-btn {
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-inline-cta {
+  padding: 0 12px;
+}
+
+.route-ctrl-btn,
+.route-edit-actions .route-ctrl-btn {
+  width: var(--tap-min);
+  min-width: var(--tap-min);
+  height: var(--tap-min);
+}
+
+.inner-segmented {
+  height: 42px;
+}
+
+.outbox-bar.sync-capsule.is-failed .btn-retry,
+.btn-retry {
+  min-height: var(--tap-min);
+  padding: 0 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.outbox-bar.sync-capsule.is-failed .btn-discard,
+.btn-discard {
+  width: var(--tap-min);
+  height: var(--tap-min);
+}
+
+.toast-undo-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+.task-viewers-btn {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Галерея фото (Lightbox): комфортные 44×44 px */
+.lightbox-close,
+.lightbox-delete,
+.lb-nav-btn {
+  width: var(--tap-comfy);
+  height: var(--tap-comfy);
+}
+
+.lightbox-delete {
+  right: 70px;
+}
+
+.lb-btn {
+  min-width: var(--tap-comfy);
+  height: 42px;
+}
+
+/* Невидимое расширение тач-зоны до 40–42 px для компактных крестиков */
+.modal-media-remove::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.inline-search-clear {
+  position: relative;
+}
+
+.inline-search-clear::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
+.visit-finish-dismiss {
+  position: relative;
+}
+
+.visit-finish-dismiss::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
 }
