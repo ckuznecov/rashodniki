@@ -6047,3 +6047,37 @@ body.modal-open .topbar, body.modal-open .detail-topbar, body.modal-open .main-b
   color: var(--hint);
   line-height: 1.3;
 }
+/* === ОДОБРЕНИЕ НОВЫХ СОТРУДНИКОВ В КОМАНДЕ (v1.9.0) === */
+.settings-count-pill.is-pending {
+  background: var(--need-soft);
+  color: var(--need);
+}
+
+.picker-section-label.is-pending {
+  color: var(--need);
+}
+
+.team-row.is-pending {
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: var(--surface);
+  flex-wrap: wrap;
+}
+
+.team-pending-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-sm.btn-approve {
+  background: var(--success-soft);
+  color: var(--success);
+  border: none;
+  font-weight: 650;
+}
+
+.btn-sm.btn-approve:active {
+  opacity: 0.85;
+  transform: scale(0.96);
+}

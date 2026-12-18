@@ -337,7 +337,7 @@ async function submitLoginCode() {
   try {
     const res = await fetchWithTimeout(API_URL, {
       method: 'POST',
-      body: JSON.stringify({ action: 'loginByCode', code })
+      body: JSON.stringify({ action: 'loginByCode', code, is_apk: isCapacitorEnv })
     }, 15000);
     const data = await res.json();
 
@@ -567,9 +567,11 @@ function openAdminKpiTarget(target) {
 
 function renderAdminView() {
   const realAdmin = isRealAdmin();
+  const teamArr = Array.isArray(state.team) ? state.team : [];
+  const pendingTeamCount = teamArr.filter(u => u.pending && !u.blocked).length;
   const emulDot = document.getElementById('adminEmulDot');
   if (emulDot) {
-    emulDot.classList.toggle('hidden', !isEmulatingTechnician());
+    emulDot.classList.toggle('hidden', !isEmulatingTechnician() && pendingTeamCount === 0);
   }
   if (!realAdmin) return;
 
@@ -676,21 +678,26 @@ function renderAdminView() {
 
   // 4. Сводка команды
   const team = Array.isArray(state.team) ? state.team : [];
-  const activeUsers = team.filter(u => !u.blocked);
+  const pendingUsers = team.filter(u => u.pending && !u.blocked);
+  const activeUsers = team.filter(u => !u.blocked && !u.pending);
   const blockedUsers = team.filter(u => u.blocked);
   const apkCount = activeUsers.filter(u => u.hasApk).length;
 
   const teamCountEl = document.getElementById('adminTeamCount');
   const teamSubEl = document.getElementById('adminTeamSub');
   if (teamCountEl) {
-    teamCountEl.textContent = activeUsers.length;
-    teamCountEl.classList.toggle('has-items', activeUsers.length > 0);
+    teamCountEl.textContent = pendingUsers.length > 0 ? `+${pendingUsers.length}` : activeUsers.length;
+    teamCountEl.classList.toggle('has-items', activeUsers.length > 0 || pendingUsers.length > 0);
+    teamCountEl.classList.toggle('is-pending', pendingUsers.length > 0);
   }
   if (teamSubEl) {
     if (!team.length) {
       teamSubEl.textContent = 'Сотрудники появятся после регистрации в боте';
     } else {
-      const parts = [`Активных: ${activeUsers.length}`, `APK: ${apkCount}`];
+      const parts = [];
+      if (pendingUsers.length) parts.push(`Заявок: ${pendingUsers.length}`);
+      parts.push(`Активных: ${activeUsers.length}`);
+      parts.push(`APK: ${apkCount}`);
       if (blockedUsers.length) parts.push(`Заблокировано: ${blockedUsers.length}`);
       teamSubEl.textContent = parts.join(' · ');
     }
@@ -976,12 +983,17 @@ function renderTeamModalContent() {
   if (!listEl) return;
 
   const team = Array.isArray(state.team) ? state.team : [];
-  const activeUsers = team.filter(u => !u.blocked);
+  const pendingUsers = team.filter(u => u.pending && !u.blocked);
+  const activeUsers = team.filter(u => !u.blocked && !u.pending);
   const blockedUsers = team.filter(u => u.blocked);
 
   if (statsEl) {
     const apkCount = activeUsers.filter(u => u.hasApk).length;
-    statsEl.textContent = `Активных: ${activeUsers.length} · APK: ${apkCount}`;
+    const statsParts = [];
+    if (pendingUsers.length) statsParts.push(`Заявок: ${pendingUsers.length}`);
+    statsParts.push(`Активных: ${activeUsers.length}`);
+    statsParts.push(`APK: ${apkCount}`);
+    statsEl.textContent = statsParts.join(' · ');
   }
 
   if (!team.length) {
@@ -1002,18 +1014,26 @@ function renderTeamModalContent() {
       actionHtml = `<span class="team-role-pill is-leader">${isMe ? 'Вы · Руководитель' : 'Руководитель'}</span>`;
     } else if (u.isAdmin) {
       actionHtml = `<span class="team-role-pill">${isMe ? 'Вы · Админ' : 'Админ'}</span>`;
+    } else if (u.pending && !u.blocked) {
+      actionHtml = `
+        <div class="team-pending-actions">
+          <button type="button" class="btn-sm btn-approve" onclick="approveUser('${esc(u.id)}')">Одобрить</button>
+          <button type="button" class="btn-sm btn-danger" onclick="toggleUserBlocked('${esc(u.id)}', true)">Отклонить</button>
+        </div>
+      `;
     } else if (u.blocked) {
       actionHtml = `<button type="button" class="btn-sm btn-ghost" onclick="toggleUserBlocked('${esc(u.id)}', false)">Разблокировать</button>`;
     } else {
       actionHtml = `<button type="button" class="btn-sm btn-danger" onclick="toggleUserBlocked('${esc(u.id)}', true)">Заблокировать</button>`;
     }
 
-    const apkBadgeHtml = (!u.blocked && u.hasApk)
+    const apkBadgeHtml = (!u.blocked && !u.pending && u.hasApk)
       ? '<span class="team-apk-pill">APK</span>'
       : '';
 
+    const rowCls = u.blocked ? 'is-blocked' : (u.pending ? 'is-pending' : '');
     return `
-      <div class="team-row ${u.blocked ? 'is-blocked' : ''}">
+      <div class="team-row ${rowCls}">
         <div class="team-row-left">
           <div class="colleague-avatar">${esc(getUserInitials(u.name))}</div>
           <div class="team-row-info">
@@ -1030,6 +1050,10 @@ function renderTeamModalContent() {
   };
 
   let html = '';
+  if (pendingUsers.length) {
+    html += `<div class="picker-section-label is-pending">Ожидают одобрения (${pendingUsers.length})</div>`;
+    html += pendingUsers.map(renderUserRow).join('');
+  }
   if (activeUsers.length) {
     html += `<div class="picker-section-label">Активные (${activeUsers.length})</div>`;
     html += activeUsers.map(renderUserRow).join('');
@@ -1041,17 +1065,43 @@ function renderTeamModalContent() {
   listEl.innerHTML = html;
 }
 
+function approveUser(targetId) {
+  if (!isRealAdmin()) return;
+  if (isActionDebounced('approve_user_' + targetId, 500)) return;
+  const user = (state.team || []).find(u => String(u.id) === String(targetId));
+  if (!user) return;
+
+  confirmDialog(`Одобрить доступ в ReCon для «${user.name}»${user.city ? ` (${user.city})` : ''}? Сотруднику сразу придёт уведомление в Telegram.`, () => {
+    haptic('medium');
+    user.pending = false;
+    user.blocked = false;
+    user.active = true;
+    user.state = 'registered';
+    saveCache();
+    renderAll();
+    showToast(offlineToast(`Доступ одобрен: ${user.name}`));
+    queueAction({
+      action: 'approveUser',
+      target_user_id: String(targetId)
+    }, `Одобрение: ${user.name}`);
+  }, { okText: 'Одобрить' });
+}
+
 function toggleUserBlocked(targetId, shouldBlock) {
   if (!isRealAdmin()) return;
   const user = (state.team || []).find(u => String(u.id) === String(targetId));
   if (!user || user.isAdmin) return;
 
-  const msg = shouldBlock
-    ? `Заблокировать «${user.name}»? Доступ к ReCon, боту и уведомлениям сразу закроется, а его маршрут на сегодня освободится.`
-    : `Разблокировать «${user.name}» и вернуть доступ к ReCon?`;
+  const isReject = Boolean(shouldBlock && user.pending);
+  const msg = isReject
+    ? `Отклонить заявку «${user.name}» и заблокировать доступ к ReCon?`
+    : (shouldBlock
+      ? `Заблокировать «${user.name}»? Доступ к ReCon, боту и уведомлениям сразу закроется, а его маршрут на сегодня освободится.`
+      : `Разблокировать «${user.name}» и вернуть доступ к ReCon?`);
 
   confirmDialog(msg, () => {
     haptic('medium');
+    user.pending = false;
     user.blocked = Boolean(shouldBlock);
     user.active = !shouldBlock;
     user.state = shouldBlock ? 'blocked' : 'registered';
@@ -1076,7 +1126,7 @@ function toggleUserBlocked(targetId, shouldBlock) {
       target_user_id: String(targetId),
       blocked: Boolean(shouldBlock)
     }, `${shouldBlock ? 'Блокировка' : 'Разблокировка'}: ${user.name}`);
-  }, { okText: shouldBlock ? 'Заблокировать' : 'Разблокировать', danger: Boolean(shouldBlock) });
+  }, { okText: isReject ? 'Отклонить' : (shouldBlock ? 'Заблокировать' : 'Разблокировать'), danger: Boolean(shouldBlock) });
 }
 
 // === МАССОВЫЕ ЗАДАЧИ ОТ АДМИНА ===
@@ -2311,6 +2361,16 @@ function renderAccessBlockedEmpty(container) {
         ${logoutBtnHtml}
       </div>
     `;
+    return true;
+  }
+  if (me.accessStatus === 'pending') {
+    container.innerHTML = renderEmpty(
+      'pin',
+      'Заявка на рассмотрении',
+      'Руководитель получил твой запрос. Как только доступ подтвердят, придёт уведомление в Telegram — затем нажми «Обновить»',
+      false,
+      { text: 'Обновить', onClick: 'loadData(true)', subtle: true }
+    );
     return true;
   }
   if (me.accessStatus === 'no_city') {
