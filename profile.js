@@ -1,4 +1,4 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v1.9.8) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v1.9.9) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
@@ -12,18 +12,18 @@ import {
   saveCache, saveOutbox, sentViewTaskIds, setSavedAuthToken,
   setSavedAuthUserId, setThemePref, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime
-} from './sync.js?v=1.9.8';
+} from './sync.js?v=1.9.9';
 import {
   CAM_ICON, CHECK_ICON, EMPTY_ICONS, PTR_SPIN_SVG,
   ROUTE_ICON, completingTaskIds, expandedViewersTaskIds, extractTimeShort,
   getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isAnyOverlayOpen,
   isVisitReportTask, markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds,
   ui
-} from './ui-state.js?v=1.9.8';
+} from './ui-state.js?v=1.9.9';
 import {
   applyTabUI, flushPendingRouteReorder, getFilteredStores, getMyRouteStoresRaw,
   getStoreVisitInfo
-} from './app.js?v=1.9.8';
+} from './app.js?v=1.9.9';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
