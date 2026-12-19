@@ -1,4 +1,4 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.2) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.3) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
@@ -12,16 +12,16 @@ import {
   saveCache, saveOutbox, sentViewTaskIds, setSavedAuthToken,
   setSavedAuthUserId, setThemePref, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime
-} from './sync.js?v=2.1.2';
+} from './sync.js?v=2.1.3';
 import {
   CAM_ICON, CHECK_ICON, EMPTY_ICONS, PTR_SPIN_SVG,
   ROUTE_ICON, completingTaskIds, expandedViewersTaskIds, extractTimeShort,
   getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isAnyOverlayOpen,
   isVisitReportTask, markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds,
   ui
-} from './ui-state.js?v=2.1.2';
-import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.2';
-import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.2';
+} from './ui-state.js?v=2.1.3';
+import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.3';
+import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.3';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
@@ -664,8 +664,12 @@ function renderProfileStats() {
   const sec = document.getElementById('profileStatsSection');
   if (!sec) return;
   const me = getCurrentUser();
+  const copyBtnEl = document.getElementById('profileCopyShiftBtn');
+  const quickDivEl = document.getElementById('profileQuickDivider');
   if (me.accessStatus !== 'ok') {
     sec.classList.add('hidden');
+    if (copyBtnEl) copyBtnEl.classList.add('hidden');
+    if (quickDivEl) quickDivEl.classList.add('hidden');
     return;
   }
 
@@ -698,6 +702,7 @@ function renderProfileStats() {
   const elVisited = document.getElementById('statVisited7d');
   const elFresh = document.getElementById('statFreshPct');
   const elFreshSub = document.getElementById('statFreshSub');
+  const elFreshDot = document.getElementById('statFreshDot');
   if (elClosed) {
     elClosed.textContent = closed7d;
     elClosed.classList.toggle('is-zero', closed7d === 0);
@@ -708,18 +713,21 @@ function renderProfileStats() {
   }
   if (elFresh) {
     elFresh.textContent = freshPct !== null ? `${freshPct}%` : '—';
-    elFresh.className = 'profile-stat-val' + (freshPct === null ? ' is-zero' : (freshPct >= 80 ? ' is-ok' : ' is-warn'));
+    elFresh.className = 'profile-stat-val' + (freshPct === null ? ' is-zero' : '');
+  }
+  if (elFreshDot) {
+    elFreshDot.className = 'kpi-dot' + (freshPct === null ? '' : (freshPct >= 80 ? ' is-ok' : ' is-warn'));
   }
   if (elFreshSub) {
     elFreshSub.textContent = scopedStores.length ? `До 7 дн. (${freshStores}/${scopedStores.length})` : 'До 7 дн.';
   }
 
-  const copyBtn = document.getElementById('profileCopyShiftBtn');
   const copyTxt = document.getElementById('profileCopyShiftText');
-  if (copyBtn && copyTxt) {
+  if (copyBtnEl && copyTxt) {
     const todayInfo = buildTodayShiftSummaryData();
     const hasToday = todayInfo.stores.length > 0 || todayInfo.tasks.length > 0;
-    copyBtn.classList.toggle('hidden', !hasToday);
+    copyBtnEl.classList.toggle('hidden', !hasToday);
+    if (quickDivEl) quickDivEl.classList.toggle('hidden', !hasToday);
     if (hasToday) {
       copyTxt.textContent = `Скопировать итог дня (${todayInfo.stores.length} т. · ${todayInfo.tasks.length} дел)`;
     }
@@ -738,7 +746,7 @@ const ONBOARDING_SLIDES = [
     points: [
       'Отмечай точки дня во вкладке <b>Маршрут</b> — коллеги сразу увидят, куда ты едешь.',
       'В <b>Магазинах</b> сверху всегда показаны срочные и проблемные, а фильтр <b>7+ дн.</b> выделяет точки без посещения больше недели.',
-      'Кнопка <b>+</b> внизу справа быстро добавляет новый магазин.'
+      'Кнопка <b>+</b> вверху справа быстро добавляет новый магазин.'
     ]
   },
   {

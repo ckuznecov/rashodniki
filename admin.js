@@ -1,4 +1,4 @@
-// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.1.2) ===
+// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.1.3) ===
 
 import {
   canSwitchCities, confirmDialog, esc, findAnyStore,
@@ -7,16 +7,16 @@ import {
   isStoreInRouteToday, makeId, nowLocalStr, offlineToast,
   openSheetModal, preparePhotoFiles, queueAction, saveAdminPrefs,
   saveCache, shortCityLabel, showToast, state
-} from './sync.js?v=2.1.2';
+} from './sync.js?v=2.1.3';
 import {
   CHECK_ICON, EDIT_ICON, PLUS_ICON, TRASH_ICON,
   captureModalSnapshot, dirtyViews, getTodayDatePrefixRu, getUserInitials,
   isActionDebounced, isVisitReportTask, modalInitialSnapshots, parseStoreDateParts,
   resetSearchQueries, ui, withMediaCompressingLock
-} from './ui-state.js?v=2.1.2';
-import { getStoreVisitInfo } from './route.js?v=2.1.2';
-import { closeModal, getFilteredStores, renderAll, switchTab } from './stores.js?v=2.1.2';
-import { openStoreDetail } from './store-detail.js?v=2.1.2';
+} from './ui-state.js?v=2.1.3';
+import { getStoreVisitInfo } from './route.js?v=2.1.3';
+import { closeModal, getFilteredStores, renderAll, switchTab } from './stores.js?v=2.1.3';
+import { openStoreDetail } from './store-detail.js?v=2.1.3';
 
 // === ШАПКА, ПЕРЕКЛЮЧАТЕЛЬ ГОРОДОВ И ДАШБОРД УПРАВЛЕНИЯ ===
 
@@ -303,14 +303,14 @@ function renderAdminView() {
         </button>
       `;
     } else {
-      bulkListEl.innerHTML = batches.map(b => {
+      bulkListEl.innerHTML = '<div class="admin-bulk-group">' + batches.map(b => {
         const total = b.openCount + b.doneCount;
         const pct = total > 0 ? Math.round((b.doneCount / total) * 100) : 0;
         return `
           <div class="admin-bulk-card is-clickable" data-action="open-bulk-detail" data-batch-id="${esc(b.batch_id)}">
             <div class="bulk-batch-top">
               <div class="store-info">
-                ${b.urgent ? '<span class="status-pill is-urgent" style="margin-bottom:4px;">Срочно</span>' : ''}
+                ${b.urgent ? '<span class="status-pill is-urgent bulk-urgent-pill">Срочно</span>' : ''}
                 <div class="bulk-batch-title">${esc(b.part)}</div>
                 ${b.note ? `<div class="bulk-batch-note">${esc(b.note)}</div>` : ''}
               </div>
@@ -327,7 +327,7 @@ function renderAdminView() {
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + '</div>';
     }
   }
 

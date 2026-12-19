@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ReCon</title>
-  <link rel="stylesheet" href="style.css?v=2.1.2" />
+  <link rel="stylesheet" href="style.css?v=2.1.3" />
 </head>
 <body>
 
@@ -176,19 +176,19 @@
 
   <!-- Экран «Управление» (только для Админа и Руководителя) -->
   <div class="container has-bottom-nav hidden" id="viewAdmin">
-    <!-- Сводка по выбранному городу -->
+    <!-- Единая монохромная KPI-сводка по выбранному городу -->
     <div class="admin-kpi-grid" id="adminKpiGrid">
       <button type="button" class="admin-kpi-card" data-action="open-admin-kpi" data-target="urgent">
-        <span class="admin-kpi-value is-urgent" id="adminKpiUrgent">0</span>
-        <span class="admin-kpi-label">Срочные</span>
+        <span class="admin-kpi-value" id="adminKpiUrgent">0</span>
+        <span class="admin-kpi-label"><span class="kpi-dot is-urgent" aria-hidden="true"></span><span>Срочные</span></span>
       </button>
       <button type="button" class="admin-kpi-card" data-action="open-admin-kpi" data-target="route">
-        <span class="admin-kpi-value is-accent" id="adminKpiRoute">0</span>
-        <span class="admin-kpi-label" id="adminKpiRouteSub">В поле</span>
+        <span class="admin-kpi-value" id="adminKpiRoute">0</span>
+        <span class="admin-kpi-label"><span class="kpi-dot is-accent" aria-hidden="true"></span><span id="adminKpiRouteSub">В поле</span></span>
       </button>
       <button type="button" class="admin-kpi-card" data-action="open-admin-kpi" data-target="stale">
-        <span class="admin-kpi-value is-warn" id="adminKpiStale">0</span>
-        <span class="admin-kpi-label">7+ дней</span>
+        <span class="admin-kpi-value" id="adminKpiStale">0</span>
+        <span class="admin-kpi-label"><span class="kpi-dot is-warn" aria-hidden="true"></span><span>7+ дней</span></span>
       </button>
     </div>
 
@@ -270,45 +270,62 @@
       </div>
     </div>
 
-    <button type="button" class="telemost-card-btn" id="profileTelemostBtn" data-action="open-telemost">
-      <span class="telemost-card-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="23 7 16 12 23 17 23 7"/>
-          <rect x="1" y="5" width="15" height="14" rx="2.5" ry="2.5"/>
-        </svg>
-      </span>
-      <span class="telemost-card-info">
-        <span class="telemost-card-title">Яндекс Телемост</span>
-        <span class="telemost-card-sub">Совещание · Пн–Пт в 10:00</span>
-      </span>
-      <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="9 18 15 12 9 6"/>
-      </svg>
-    </button>
+    <!-- Быстрые действия: единый Grouped List -->
+    <div class="sheet-section" id="profileQuickSection">
+      <div class="sheet-section-label">Быстрые действия</div>
+      <div class="settings-group profile-settings-group">
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" id="profileTelemostBtn" data-action="open-telemost">
+          <span class="settings-row-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="23 7 16 12 23 17 23 7"/>
+              <rect x="1" y="5" width="15" height="14" rx="2.5" ry="2.5"/>
+            </svg>
+          </span>
+          <span class="settings-row-info">
+            <span class="settings-row-title">Яндекс Телемост</span>
+            <span class="settings-row-sub">Совещание · Пн–Пт в 10:00</span>
+          </span>
+          <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+
+        <div class="settings-divider hidden" id="profileQuickDivider"></div>
+
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive hidden" id="profileCopyShiftBtn" data-action="copy-shift-summary">
+          <span class="settings-row-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </span>
+          <span class="settings-row-info">
+            <span class="settings-row-title" id="profileCopyShiftText">Скопировать итог дня</span>
+            <span class="settings-row-sub">Готовая сводка по смене в буфер</span>
+          </span>
+          <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
 
     <div class="sheet-section hidden" id="profileStatsSection">
       <div class="sheet-section-label">Моя неделя (7 дней)</div>
       <div class="profile-stats-grid">
         <div class="profile-stat-card">
-          <span class="profile-stat-val is-ok" id="statClosed7d">0</span>
-          <span class="profile-stat-label">Закрыто дел</span>
+          <span class="profile-stat-val" id="statClosed7d">0</span>
+          <span class="profile-stat-label"><span class="kpi-dot is-ok" aria-hidden="true"></span><span>Закрыто дел</span></span>
         </div>
         <div class="profile-stat-card">
-          <span class="profile-stat-val is-accent" id="statVisited7d">0</span>
-          <span class="profile-stat-label">Точек</span>
+          <span class="profile-stat-val" id="statVisited7d">0</span>
+          <span class="profile-stat-label"><span class="kpi-dot is-accent" aria-hidden="true"></span><span>Точек</span></span>
         </div>
         <div class="profile-stat-card">
           <span class="profile-stat-val" id="statFreshPct">—</span>
-          <span class="profile-stat-label" id="statFreshSub">Актуально</span>
+          <span class="profile-stat-label"><span class="kpi-dot" id="statFreshDot" aria-hidden="true"></span><span id="statFreshSub">Актуально</span></span>
         </div>
       </div>
-      <button type="button" class="profile-copy-shift-btn hidden" id="profileCopyShiftBtn" data-action="copy-shift-summary">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-        </svg>
-        <span id="profileCopyShiftText">Скопировать итог дня</span>
-      </button>
     </div>
 
     <div class="sheet-section" id="profileThemeSection">
@@ -408,7 +425,7 @@
       <button type="button" class="btn-modal-danger" data-action="logout">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v2.1.2</div>
+    <div class="account-version">ReCon · v2.1.3</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -930,7 +947,7 @@
 
   <script>
     (function () {
-      var ver = '2.1.2';
+      var ver = '2.1.3';
       var booted = false;
       function bootApp() {
         if (booted) return;

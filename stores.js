@@ -1,4 +1,4 @@
-// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.1.2) ===
+// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.1.3) ===
 
 import {
   DEFAULT_CITIES, canSwitchCities, closeSheetModal, confirmDialog,
@@ -8,24 +8,24 @@ import {
   makeId, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, queueAction, renderOutboxBanner, saveCache,
   shortCityLabel, showToast, state, tg
-} from './sync.js?v=2.1.2';
+} from './sync.js?v=2.1.3';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, EMPTY_ICONS,
   NOTE_ICON, PLUS_ICON, ROUTE_ICON, USER_ICON,
   YMAP_PIN_ICON, captureModalSnapshot, dirtyViews, isActionDebounced,
   isModalDirty, isPriorityTask, markAllViewsDirty, modalInitialSnapshots,
   renderEmpty, resetSearchQueries, ui
-} from './ui-state.js?v=2.1.2';
-import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.1.2';
+} from './ui-state.js?v=2.1.3';
+import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.1.3';
 import {
   renderAdminView, renderBulkDetailModalContent, renderBulkTaskModalContent, renderCitySwitchModal,
   renderTeamModalContent, updateTopbarBrandUI
-} from './admin.js?v=2.1.2';
+} from './admin.js?v=2.1.3';
 import {
   compareStoresByVisitStaleness, flushPendingRoutePicker, flushPendingRouteReorder, getMyRouteStoresRaw,
   getStoreRouteMeta, getStoreVisitInfo, renderRoutePickerList, renderRouteView
-} from './route.js?v=2.1.2';
-import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.1.2';
+} from './route.js?v=2.1.3';
+import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.1.3';
 
 // === НАВИГАЦИЯ, ФИЛЬТР ГОРОДОВ И ТОЧЕЧНЫЙ РЕНДЕР ===
 
