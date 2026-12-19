@@ -1,4 +1,4 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.1) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.2) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
@@ -12,16 +12,16 @@ import {
   saveCache, saveOutbox, sentViewTaskIds, setSavedAuthToken,
   setSavedAuthUserId, setThemePref, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime
-} from './sync.js?v=2.1.1';
+} from './sync.js?v=2.1.2';
 import {
   CAM_ICON, CHECK_ICON, EMPTY_ICONS, PTR_SPIN_SVG,
   ROUTE_ICON, completingTaskIds, expandedViewersTaskIds, extractTimeShort,
   getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isAnyOverlayOpen,
   isVisitReportTask, markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds,
   ui
-} from './ui-state.js?v=2.1.1';
-import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.1';
-import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.1';
+} from './ui-state.js?v=2.1.2';
+import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.2';
+import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.2';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
@@ -310,7 +310,7 @@ function renderProfileSyncStatus() {
 
   if (syncRuntime.isFlushing || syncRuntime.isLoadingData) {
     iconEl.classList.add('is-accent', 'is-spinning');
-    iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
+    iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
     titleEl.textContent = syncRuntime.isFlushing ? `Отправка (${syncRuntime.outbox.length})...` : 'Обновление данных...';
     subEl.textContent = syncRuntime.isFlushing && syncRuntime.outbox[0] ? syncRuntime.outbox[0].label : 'Связь с сервером';
     btnEl.textContent = 'Ждите...';
@@ -320,7 +320,7 @@ function renderProfileSyncStatus() {
 
   if (hasFailed) {
     iconEl.classList.add('is-warn');
-    iconEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    iconEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
     titleEl.textContent = `В очереди: ${syncRuntime.outbox.length}`;
     subEl.textContent = `${failedItems[0].label} · ${failedItems[0].error || 'нет связи'}`;
     subEl.classList.add('is-warn');
@@ -340,7 +340,7 @@ function renderProfileSyncStatus() {
 
   if (syncRuntime.outbox.length > 0) {
     iconEl.classList.add('is-accent');
-    iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
+    iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
     titleEl.textContent = `В очереди: ${syncRuntime.outbox.length}`;
     subEl.textContent = syncRuntime.outbox[0].label || 'Ожидает отправки';
     btnEl.textContent = 'Отправить';

@@ -13,7 +13,7 @@ const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Кра
 const DEFAULT_TELEMOST_URL = 'https://telemost.yandex.ru/j/30674825430836';
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.1.1)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.1.2)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -1170,7 +1170,7 @@ function renderOutboxBanner() {
       bar.className = 'outbox-bar sync-capsule is-saved';
       bar.innerHTML = `
         <span class="sync-capsule-icon is-ok" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
         </span>
         <span class="sync-capsule-label">Сохранено</span>
       `;
@@ -1191,7 +1191,7 @@ function renderOutboxBanner() {
     bar.className = 'outbox-bar sync-capsule is-failed';
     bar.innerHTML = `
       <span class="sync-capsule-icon is-warn" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
       </span>
       <div class="outbox-info">
         <div class="outbox-title">В очереди${countText} · ${esc(errReason)}</div>
@@ -1208,7 +1208,7 @@ function renderOutboxBanner() {
     bar.className = 'outbox-bar sync-capsule is-syncing';
     bar.innerHTML = `
       <span class="sync-capsule-icon is-spin" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
       </span>
       <div class="outbox-info">
         <div class="outbox-title">Сохраняю${countPart}...</div>
@@ -1654,7 +1654,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.1.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.1.2').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();

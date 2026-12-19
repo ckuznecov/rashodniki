@@ -1,4 +1,4 @@
-// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.1.1) ===
+// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.1.2) ===
 
 import {
   canSwitchCities, confirmDialog, esc, findAnyStore,
@@ -7,16 +7,16 @@ import {
   isStoreInRouteToday, makeId, nowLocalStr, offlineToast,
   openSheetModal, preparePhotoFiles, queueAction, saveAdminPrefs,
   saveCache, shortCityLabel, showToast, state
-} from './sync.js?v=2.1.1';
+} from './sync.js?v=2.1.2';
 import {
   CHECK_ICON, EDIT_ICON, PLUS_ICON, TRASH_ICON,
   captureModalSnapshot, dirtyViews, getTodayDatePrefixRu, getUserInitials,
   isActionDebounced, isVisitReportTask, modalInitialSnapshots, parseStoreDateParts,
   resetSearchQueries, ui, withMediaCompressingLock
-} from './ui-state.js?v=2.1.1';
-import { getStoreVisitInfo } from './route.js?v=2.1.1';
-import { closeModal, getFilteredStores, renderAll, switchTab } from './stores.js?v=2.1.1';
-import { openStoreDetail } from './store-detail.js?v=2.1.1';
+} from './ui-state.js?v=2.1.2';
+import { getStoreVisitInfo } from './route.js?v=2.1.2';
+import { closeModal, getFilteredStores, renderAll, switchTab } from './stores.js?v=2.1.2';
+import { openStoreDetail } from './store-detail.js?v=2.1.2';
 
 // === ШАПКА, ПЕРЕКЛЮЧАТЕЛЬ ГОРОДОВ И ДАШБОРД УПРАВЛЕНИЯ ===
 
@@ -314,7 +314,7 @@ function renderAdminView() {
                 <div class="bulk-batch-title">${esc(b.part)}</div>
                 ${b.note ? `<div class="bulk-batch-note">${esc(b.note)}</div>` : ''}
               </div>
-              <svg class="settings-chevron bulk-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="settings-chevron bulk-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="9 18 15 12 9 6"/>
               </svg>
             </div>
@@ -583,7 +583,7 @@ function renderAdminTodayFeed(scopedStores) {
       : '';
 
     const chevronHtml = ev.storeId
-      ? `<svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>`
+      ? `<svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>`
       : '';
 
     const innerHtml = `
@@ -1174,7 +1174,7 @@ function renderBulkDetailModalContent() {
           <div class="bulk-detail-store-name">${esc((st && st.name) || t.store_name || 'Магазин')}</div>
           ${subHtml}
         </span>
-        <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="9 18 15 12 9 6"/>
         </svg>
       </button>

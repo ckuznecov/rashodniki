@@ -1,4 +1,4 @@
-// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.1.1) ===
+// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.1.2) ===
 
 import {
   API_URL, canSwitchCities, esc, fetchWithTimeout,
@@ -9,7 +9,7 @@ import {
   pendingCompletions, queueAction, saveCache, saveOutbox,
   shortCityLabel, showToast, state, syncRuntime,
   tg
-} from './sync.js?v=2.1.1';
+} from './sync.js?v=2.1.2';
 import {
   ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
   COPY_ICON, EDIT_ICON, EXT_ARROW_ICON, EYE_ICON,
@@ -17,13 +17,13 @@ import {
   USER_ICON, YMAP_PIN_ICON, expandedViewersTaskIds, extractTimeShort,
   isActionDebounced, isVisitReportTask, promptCompleteVisitStoreIds, renderEmpty,
   ui
-} from './ui-state.js?v=2.1.1';
-import { completeStoreVisit, getStoreRouteMeta, getStoreVisitInfo, markStoreVisit } from './route.js?v=2.1.1';
+} from './ui-state.js?v=2.1.2';
+import { completeStoreVisit, getStoreRouteMeta, getStoreVisitInfo, markStoreVisit } from './route.js?v=2.1.2';
 import {
   applyTabUI, archiveCurrentStore, closeModal, deleteStorePermanently,
   openEditStoreModal, renderActiveTabView, renderAll, renderCityFilterBar,
   renderNavBadges, restoreStore
-} from './stores.js?v=2.1.1';
+} from './stores.js?v=2.1.2';
 
 function toggleTaskViewers(taskId, e) {
   if (e) e.stopPropagation();
@@ -481,8 +481,8 @@ function renderStoreDetail() {
 
       const actionsHtml = !archived
         ? `<div class="task-actions">
-             <button type="button" class="btn-confirm" data-action="complete-task" data-task-id="${esc(t.id)}">${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</button>
-             <button type="button" class="btn-complete-report" data-action="open-complete-report" data-task-id="${esc(t.id)}" title="Закрыть с фото и комментарием">${REPORT_ICON}<span>Отчёт</span></button>
+             <button type="button" class="btn-confirm" data-action="complete-task" data-task-id="${esc(t.id)}">${CHECK_ICON}<span>${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</span></button>
+             <button type="button" class="btn-complete-report" data-action="open-complete-report" data-task-id="${esc(t.id)}" title="Закрыть с фото и комментарием">${REPORT_ICON}<span>С отчётом</span></button>
            </div>`
         : '';
 
@@ -512,7 +512,7 @@ function renderStoreDetail() {
   if (!storeArchive.length) {
     archiveBox.innerHTML = renderEmpty('archive', 'История пуста', 'Отчёты о посещениях, решённые проблемы и задачи появятся здесь');
   } else {
-    archiveBox.innerHTML = storeArchive.map(t => {
+    archiveBox.innerHTML = '<div class="detail-archive-group">' + storeArchive.map(t => {
       const media = getTaskMedia(t);
       let thumbHtml = '';
       const isRep = isVisitReportTask(t);
@@ -544,7 +544,7 @@ function renderStoreDetail() {
             ${thumbHtml}
             <div class="store-info">
               <span class="status-pill is-report">Отчёт</span>
-              <div class="task-card-title" style="font-size: 15px;">${esc(reportText)}</div>
+              <div class="task-card-title">${esc(reportText)}</div>
               <div class="task-card-date">${esc(metaParts.filter(Boolean).join(' · '))}</div>
             </div>
             ${!archived ? `<button type="button" class="btn-sm btn-ghost" data-action="delete-visit-report" data-task-id="${esc(t.id)}">Удалить</button>` : ''}
@@ -561,7 +561,7 @@ function renderStoreDetail() {
           ${thumbHtml}
           <div class="store-info">
             <span class="status-pill is-done">${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</span>
-            <div class="task-card-title" style="font-size: 15px;">${esc(t.part)}</div>
+            <div class="task-card-title">${esc(t.part)}</div>
             ${t.note ? `<div class="task-card-note">${esc(t.note)}</div>` : ''}
             ${resNoteHtml}
             <div class="task-card-date">${esc(metaParts.filter(Boolean).join(' · '))}</div>
@@ -569,7 +569,7 @@ function renderStoreDetail() {
           ${!archived ? `<button type="button" class="btn-sm btn-ghost" data-action="restore-task" data-task-id="${esc(t.id)}">Вернуть</button>` : ''}
         </div>
       `;
-    }).join('');
+    }).join('') + '</div>';
 
     const missingCount = totalStoreArchive - storeArchive.length;
     if (missingCount > 0 && !loadedFullArchiveStoreIds.has(store.id)) {

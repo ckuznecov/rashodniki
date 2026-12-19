@@ -7271,3 +7271,976 @@ html.dark .toast {
   color: var(--cta-text);
   box-shadow: none;
 }
+
+/* === PRECISION MONOCHROME · «КАРТОЧКА МАГАЗИНА» И «МАРШРУТ» (v2.1.2) === */
+
+/* 1. Шапка экрана магазина (единая с .topbar) */
+.detail-topbar {
+  min-height: calc(52px + env(safe-area-inset-top, 0px));
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--header-bg);
+}
+
+.detail-back-btn {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 10px 0 4px;
+  margin-left: -4px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: var(--r-sm);
+}
+
+.detail-back-btn:active {
+  background: var(--surface-subtle);
+}
+
+.detail-topbar-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.detail-topbar-city {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-subtle);
+  color: var(--text-sec);
+  border: 1px solid var(--border);
+}
+
+/* 2. Hero-блок карточки магазина — одна чистая поверхность без светофора */
+.detail-hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+.detail-hero-top {
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.detail-edit-icon-btn {
+  width: 40px;
+  height: 40px;
+  margin: -4px -6px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--text-sec);
+  border-radius: var(--r-sm);
+}
+
+.detail-edit-icon-btn:active {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.detail-visit-line {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  gap: 5px;
+}
+
+.detail-visit-line.is-fresh {
+  color: var(--success);
+}
+
+.detail-visit-line.is-stale,
+.detail-visit-line.is-route-pending {
+  color: var(--warn);
+}
+
+.detail-address {
+  margin-top: 12px;
+}
+
+.detail-address-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detail-address-pill {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  gap: 8px;
+}
+
+.detail-address-pill:active {
+  background: var(--surface-press);
+}
+
+.detail-address-pin {
+  color: var(--text-sec);
+}
+
+.detail-address-ext {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.detail-address-copy-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-sec);
+}
+
+.detail-address-copy-btn:active {
+  background: var(--surface-press);
+  color: var(--text);
+}
+
+.store-note-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-sec);
+  font-size: 13px;
+}
+
+/* Спокойная полоса статуса визита и маршрута в Hero (без кислотного зелёного) */
+.detail-shift-bar {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shift-main-btn,
+.shift-main-status {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.shift-main-btn.is-primary,
+.shift-main-btn.is-visit {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+
+.shift-main-btn.is-primary svg,
+.shift-main-btn.is-visit svg {
+  color: var(--success);
+}
+
+.shift-main-btn.is-subtle {
+  background: var(--surface-subtle);
+  color: var(--text-sec);
+  border: 1px solid var(--border);
+}
+
+.shift-main-status.is-done {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--border);
+  justify-content: flex-start;
+}
+
+.shift-route-btn {
+  flex-shrink: 0;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-sec);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.shift-route-btn.is-mine {
+  background: var(--accent-soft);
+  color: var(--accent-tint);
+  border-color: var(--border);
+}
+
+.shift-route-btn.is-done,
+.shift-route-btn.is-other,
+.shift-route-btn.is-other-done,
+.shift-route-btn.is-plan {
+  background: var(--surface-subtle);
+  color: var(--text-sec);
+  border-color: var(--border);
+}
+
+/* 3. Сегмент «Активные / История» — плоский Apple-стиль */
+.inner-segmented {
+  height: 38px;
+  padding: 3px;
+  margin-bottom: 12px;
+  background: var(--seg-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.inner-segmented .seg-btn {
+  height: 30px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 7px;
+  color: var(--text-sec);
+}
+
+.inner-segmented .seg-btn.active {
+  background: var(--seg-active);
+  color: var(--text);
+  box-shadow: var(--seg-shadow);
+}
+
+/* 4. Карточки задач внутри магазина — без красной стены и конкурирующего CTA */
+.card.task-card {
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.card.task-card.card-urgent::before {
+  display: none;
+}
+
+.status-pills-row {
+  margin-bottom: 6px;
+  gap: 6px;
+}
+
+.status-pill {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: var(--r-xs);
+}
+
+.status-pill.is-urgent {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.status-pill.is-admin-task,
+.status-pill.is-report {
+  background: var(--surface-subtle);
+  color: var(--text-sec);
+}
+
+.status-pill.is-done {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.task-header-actions {
+  gap: 2px;
+  margin: -4px -6px 0 0;
+}
+
+.task-header-actions .icon-btn {
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  border: none;
+  color: var(--text-sec);
+}
+
+.task-header-actions .icon-btn:active {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.task-card-note {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-sec);
+}
+
+.task-meta-line {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Сдержанные действия задачи: tonal «Решено» с зелёной галочкой + ghost «С отчётом» */
+.task-actions {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-confirm {
+  flex: 1;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-confirm svg {
+  width: 15px;
+  height: 15px;
+  color: var(--success);
+  flex-shrink: 0;
+}
+
+.btn-confirm:active {
+  background: var(--surface-press);
+}
+
+.btn-confirm.is-done {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: var(--border);
+}
+
+.btn-complete-report {
+  flex-shrink: 0;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-sec);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-complete-report:active {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.btn-complete-report svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Сгруппированный список истории внутри карточки магазина */
+.detail-archive-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+}
+
+.detail-archive-group .card.archive-row {
+  margin: 0;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+
+.detail-archive-group .card.archive-row:last-child {
+  border-bottom: none;
+}
+
+.detail-archive-group .archive-row .btn-sm.btn-ghost {
+  background: var(--surface-subtle);
+  color: var(--text-sec);
+  border: 1px solid var(--border);
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.btn-load-more-archive {
+  margin-top: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 5. Закреплённая нижняя панель магазина: 1 главный CTA + 2 спокойных действия, единая высота 44px и радиус 10px */
+.detail-bottom-bar {
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--bottom-bar-bg);
+  border-top: 1px solid var(--border);
+}
+
+.detail-bottom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-add-task-fixed {
+  flex: 1.35;
+  min-width: 0;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+  box-shadow: none;
+}
+
+.btn-visit-report-fixed {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+  box-shadow: none;
+}
+
+.btn-visit-report-fixed:active {
+  background: var(--surface-press);
+}
+
+.btn-photo-start-fixed {
+  flex-shrink: 0;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.btn-photo-start-fixed:active {
+  background: var(--surface-press);
+}
+
+.btn-photo-start-fixed svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* 6. Экран «Маршрут»: шапка смены с 3px прогрессом и табличной дробью */
+.route-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 8px;
+}
+
+.route-header-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.route-progress-count {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.route-header-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.route-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-route-mode,
+.btn-route-pick-inline {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 5px;
+}
+
+.btn-route-mode.is-active {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border-color: transparent;
+}
+
+.btn-route-mode:active,
+.btn-route-pick-inline:active {
+  background: var(--surface-subtle);
+}
+
+.btn-route-mode svg,
+.btn-route-pick-inline svg {
+  width: 15px;
+  height: 15px;
+}
+
+.route-progress-track {
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: var(--border);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.route-progress-fill {
+  height: 100%;
+  background: var(--success-solid);
+  border-radius: var(--r-pill);
+  transition: width 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 7. Фокус-карточка «Следующая точка» — типографика вместо неона, 1 главный CTA + 2 компактных tonal */
+.card.route-focus-card {
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--card-shadow);
+}
+
+.card.route-focus-card.card-urgent::before {
+  display: none;
+}
+
+.route-focus-eyebrow {
+  margin-bottom: 6px;
+}
+
+.route-focus-badge {
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-focus-urgent-pill {
+  padding: 2px 8px;
+  border-radius: var(--r-xs);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.route-focus-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.route-focus-addr {
+  font-size: 13px;
+  color: var(--text-sec);
+  line-height: 1.4;
+}
+
+.route-focus-note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-xs);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-sec);
+}
+
+.route-focus-card .store-preview,
+.route-card .store-preview {
+  margin-top: 8px;
+  gap: 5px;
+}
+
+.route-focus-card .part-tag,
+.route-card .part-tag {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: none;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: var(--r-xs);
+}
+
+.route-focus-card .part-tag.part-tag-urgent,
+.route-card .part-tag.part-tag-urgent {
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.route-focus-card .part-tag.part-tag-more,
+.route-card .part-tag.part-tag-more {
+  background: transparent;
+  color: var(--text-muted);
+  padding: 3px 4px;
+}
+
+.route-focus-actions {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.route-focus-done-btn {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+}
+
+.route-focus-nav-btn {
+  flex-shrink: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+}
+
+.route-focus-cam-btn {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.route-focus-nav-btn:active,
+.route-focus-cam-btn:active {
+  background: var(--surface-press);
+}
+
+/* 8. Сгруппированные списки маршрута (Linear Issues / Apple Reminders) */
+.route-group-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  margin-bottom: 14px;
+  box-shadow: var(--card-shadow);
+}
+
+.route-group-list .card.route-card {
+  margin: 0;
+  padding: 13px 12px 13px 16px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+
+.route-group-list .card.route-card:last-child {
+  border-bottom: none;
+}
+
+.route-group-list .card.route-card:active {
+  background: var(--surface-subtle);
+  transform: none;
+}
+
+.card.route-card.card-urgent::before {
+  display: none;
+}
+
+.route-order-num {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-xs);
+  background: var(--surface-subtle);
+  color: var(--text-sec);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.route-order-num.is-done {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: var(--border);
+}
+
+.route-card .map-circle-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-sec);
+}
+
+.route-card .map-circle-btn:active {
+  background: var(--surface-press);
+  color: var(--text);
+}
+
+.route-card.is-done .btn-sm.btn-ghost {
+  background: var(--surface-subtle);
+  color: var(--text-sec);
+  border: 1px solid var(--border);
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* Режим перетаскивания порядка (индивидуальные карточки) */
+.route-edit-card {
+  padding: 12px 12px 12px 14px;
+  margin-bottom: 8px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.route-edit-actions .route-ctrl-btn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-sec);
+}
+
+/* 9. Итог смены и блок «У коллег сегодня» в том же монохромном стиле */
+.shift-summary-card {
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.shift-summary-icon {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.shift-summary-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 14px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-subtle);
+}
+
+.shift-stat-box {
+  padding: 12px;
+  background: transparent;
+  border-radius: 0;
+}
+
+.shift-stat-box + .shift-stat-box {
+  border-left: 1px solid var(--border);
+}
+
+.shift-stat-val {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.shift-summary-copy-btn {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border: 1px solid transparent;
+  height: 44px;
+  min-height: 44px;
+}
+
+.shift-summary-cta {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  height: 44px;
+  min-height: 44px;
+}
+
+.colleague-group-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.colleague-avatar {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.colleagues-toggle-btn {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.route-quick-start-btn {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.route-quick-start-icon {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border-radius: var(--r-sm);
+}
+
+/* 10. Чистая нижняя навигация (Precision Monochrome) */
+.main-bottom-nav {
+  background: var(--bottom-bar-bg);
+  border-top: 1px solid var(--border);
+}
+
+.bottom-nav-btn {
+  color: var(--text-muted);
+}
+
+.bottom-nav-btn.active {
+  color: var(--text);
+}
+
+.bottom-nav-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.bottom-nav-badge {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+}
+
+.bottom-nav-badge.is-done {
+  background: var(--success-solid);
+  color: var(--on-success-solid);
+}

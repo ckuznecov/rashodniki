@@ -1,4 +1,4 @@
-// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.1.1) ===
+// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.1.2) ===
 
 import {
   canSwitchCities, commitPendingVisitCompletion, confirmDialog, esc,
@@ -7,7 +7,7 @@ import {
   isStoreInRouteToday, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, pendingVisitCompletions, queueAction, saveCache,
   shortCityLabel, showToast, state
-} from './sync.js?v=2.1.1';
+} from './sync.js?v=2.1.2';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, COPY_ICON,
   DOWN_ICON, EMPTY_ICONS, GRIP_ICON, NAV_ICON,
@@ -15,10 +15,10 @@ import {
   USER_ICON, YMAP_PIN_ICON, extractTimeShort, getTodayDatePrefixRu,
   getTodayUtcMs, getUserInitials, isActionDebounced, parseStoreDateParts,
   promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.1.1';
-import { pluralStores } from './admin.js?v=2.1.1';
-import { getFilteredStores, renderAccessBlockedEmpty, renderAll } from './stores.js?v=2.1.1';
-import { renderStoreDetail } from './store-detail.js?v=2.1.1';
+} from './ui-state.js?v=2.1.2';
+import { pluralStores } from './admin.js?v=2.1.2';
+import { getFilteredStores, renderAccessBlockedEmpty, renderAll } from './stores.js?v=2.1.2';
+import { renderStoreDetail } from './store-detail.js?v=2.1.2';
 
 // === БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ И УМНЫЙ СТАРТ ===
 
@@ -837,11 +837,14 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
     ? `<div class="route-focus-ready-hint">${CHECK_ICON}<span>Все дела закрыты — можно завершить посещение</span></div>`
     : '';
 
+  const stepStr = String(stepNumber).padStart(2, '0');
+  const totalStr = String(totalStops).padStart(2, '0');
+
   return `
     <div class="card route-focus-card ${hasUrgent ? 'card-urgent' : ''}">
       <div class="route-focus-head" data-action="open-store-detail" data-store-id="${esc(s.id)}">
         <div class="route-focus-eyebrow">
-          <span class="route-focus-badge">Следующая · ${stepNumber} из ${totalStops}</span>
+          <span class="route-focus-badge">Следующая · ${stepStr} / ${totalStr}</span>
           ${urgentPillHtml}
         </div>
         <div class="route-focus-title">${esc(s.name)}</div>
@@ -851,12 +854,12 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
         ${readyToFinishHtml}
       </div>
       <div class="route-focus-actions">
-        ${navBtnHtml}
-        <button type="button" class="route-focus-cam-btn" data-action="trigger-photo-start" data-store-id="${esc(s.id)}" title="Фото-старт проблемы" aria-label="Создать проблему с фото">${CAM_ICON}</button>
         <button type="button" class="route-focus-done-btn" data-action="complete-store-visit" data-store-id="${esc(s.id)}" title="Завершить посещение">
           ${CHECK_ICON}
-          <span>Завершить</span>
+          <span>Завершить визит</span>
         </button>
+        ${navBtnHtml}
+        <button type="button" class="route-focus-cam-btn" data-action="trigger-photo-start" data-store-id="${esc(s.id)}" title="Фото-старт проблемы" aria-label="Создать проблему с фото">${CAM_ICON}</button>
       </div>
     </div>
   `;
@@ -1173,7 +1176,7 @@ function renderRouteView() {
               <span class="route-quick-start-sub">Выбрать магазины на сегодня</span>
             </span>
           </span>
-          <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"/>
           </svg>
         </button>
@@ -1204,16 +1207,12 @@ function renderRouteView() {
     ui.routeEditMode = false;
   }
 
-  const headerTitle = doneStops.length > 0
-    ? (activeStops.length === 0
-      ? `Смена · ${pluralStores(list.length)}`
-      : `Пройдено ${doneStops.length} из ${list.length}`)
+  const progressPct = list.length ? Math.round((doneStops.length / list.length) * 100) : 0;
+  const headerSub = activeStops.length === 0
+    ? 'Все точки закрыты'
     : `Сегодня · ${pluralStores(list.length)}`;
 
-  const progressPct = list.length ? Math.round((doneStops.length / list.length) * 100) : 0;
-  const progressBarHtml = doneStops.length > 0
-    ? `<div class="route-progress-track"><div class="route-progress-fill" style="width:${progressPct}%"></div></div>`
-    : '';
+  const progressBarHtml = `<div class="route-progress-track"><div class="route-progress-fill" style="width:${progressPct}%"></div></div>`;
 
   const modeBtnLabel = ui.routeEditMode ? 'Готово' : 'Порядок';
   const modeBtnHtml = activeStops.length > 1
@@ -1226,7 +1225,7 @@ function renderRouteView() {
   const pickBtnHtml = !ui.routeEditMode && activeStops.length > 0
     ? `<button type="button" class="btn-route-pick-inline" data-action="open-route-picker">
          ${PLUS_ICON}
-         <span>Выбрать</span>
+         <span>Точки</span>
        </button>`
     : '';
 
@@ -1252,7 +1251,9 @@ function renderRouteView() {
            <span>Далее по маршруту</span>
            <span class="section-label-count">${restStops.length}</span>
          </div>
-         ${restStops.map((s, idx) => renderRouteCardHtml(s, idx + 1, activeStops.length, tasksByStore[s.id])).join('')}`
+         <div class="route-group-list">
+           ${restStops.map((s, idx) => renderRouteCardHtml(s, idx + 1, activeStops.length, tasksByStore[s.id])).join('')}
+         </div>`
       : '';
     activeSectionHtml = `${focusHtml}${restHtml}`;
   }
@@ -1262,12 +1263,17 @@ function renderRouteView() {
          <span>Пройдено</span>
          <span class="section-label-count">${doneStops.length}</span>
        </div>
-       ${doneStops.map((s, idx) => renderRouteCardHtml(s, idx, 0, tasksByStore[s.id])).join('')}`
+       <div class="route-group-list">
+         ${doneStops.map((s, idx) => renderRouteCardHtml(s, idx, 0, tasksByStore[s.id])).join('')}
+       </div>`
     : '';
 
   container.innerHTML = `
     <div class="route-header-bar">
-      <div class="route-header-title">${esc(headerTitle)}</div>
+      <div class="route-header-meta">
+        <span class="route-progress-count">${doneStops.length} / ${list.length}</span>
+        <span class="route-header-sub">${esc(headerSub)}</span>
+      </div>
       <div class="route-header-actions">
         ${modeBtnHtml}
         ${pickBtnHtml}
