@@ -13,7 +13,7 @@ const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Кра
 const DEFAULT_TELEMOST_URL = 'https://telemost.yandex.ru/j/30674825430836';
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.0.0)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.1.0)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -110,7 +110,7 @@ function applyTheme() {
   const isDark = pref === 'dark' ? true : (pref === 'light' ? false : sysDark);
   document.documentElement.classList.toggle('dark', isDark);
 
-  const bgHex = isDark ? '#0b0e14' : '#f3f5f9';
+  const bgHex = isDark ? '#0A0A0C' : '#F6F6F7';
   try {
     tg?.setHeaderColor(bgHex);
     tg?.setBackgroundColor(bgHex);
@@ -430,6 +430,8 @@ function showToast(msg, options = {}) {
 function setSyncing(isSyncing) {
   const dot = document.getElementById('syncDot');
   if (dot) dot.classList.toggle('is-syncing', isSyncing);
+  document.getElementById('mainTopbar')?.classList.toggle('is-syncing', isSyncing);
+  document.getElementById('detailTopbar')?.classList.toggle('is-syncing', isSyncing);
   uiHooks.renderProfileSyncStatus?.();
 }
 
@@ -1652,7 +1654,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.0.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.1.0').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();

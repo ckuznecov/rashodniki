@@ -3,9 +3,9 @@
 import {
   confirmDialog, getTaskMedia, haptic, localThumbUrls,
   state, syncBodyModalLock
-} from './sync.js?v=2.0.0';
+} from './sync.js?v=2.1.0';
 
-// Реестр колбэков для отвязки lightbox.js от UI-модулей (v2.0.0)
+// Реестр колбэков для отвязки lightbox.js от UI-модулей (v2.1.0)
 const lightboxHooks = {};
 
 function registerLightboxHooks(hooks) {

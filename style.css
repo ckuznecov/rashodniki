@@ -1,58 +1,80 @@
-/* === ДИЗАЙН-ТОКЕНЫ ReCon (WCAG AA + FIELD-GRADE UTILITY, v1.9.2) === */
+/* === ДИЗАЙН-ТОКЕНЫ ReCon · PRECISION MONOCHROME (v2.1.0) === */
 
 :root {
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
   --vvh: 100dvh;
 
-  --bg: #f3f5f9;
+  /* Поверхности — Daylight Precision (нейтральный холодный камень, 0% грязной синевы) */
+  --bg: #f6f6f7;
   --surface: #ffffff;
-  --surface-elevated: #eaeef5;
-  --surface-press: #e2e8f0;
-  --header-bg: rgba(243, 245, 249, 0.90);
-  --bottom-bar-bg: rgba(243, 245, 249, 0.92);
-  --seg-bg: rgba(15, 23, 42, 0.06);
+  --surface-elevated: #efeff1;
+  --surface-subtle: #efeff1;
+  --surface-press: #e4e4e8;
+  --header-bg: rgba(246, 246, 247, 0.90);
+  --bottom-bar-bg: rgba(246, 246, 247, 0.92);
+  --seg-bg: #eaeaee;
   --seg-active: #ffffff;
-  --seg-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.04);
+  --seg-shadow: 0 1px 2px rgba(9, 9, 11, 0.08);
 
-  --text: #0f172a;
-  --text-sec: #475569;
-  --hint: #526075;
-  --hairline: #dde4ee;
-  --card-border: rgba(15, 23, 42, 0.10);
+  /* Текст и линии */
+  --text: #09090b;
+  --text-sec: #52525b;
+  --hint: #63636e;
+  --text-muted: #71717a;
+  --hairline: #e4e4e7;
+  --border: #e4e4e7;
+  --border-strong: #d1d1d6;
+  --card-border: #e4e4e7;
 
+  /* Главный монохромный CTA (Apple / Stripe / Vercel) */
+  --cta-bg: #111113;
+  --cta-text: #ffffff;
+  --cta-hover: #27272a;
+
+  /* Функциональный акцент (ссылки, активная навигация, фокус) */
   --accent: #2563eb;
   --accent-text: #ffffff;
-  --accent-soft: #dbeafe;
+  --accent-soft: #eff6ff;
   --accent-tint: #1d4ed8;
 
+  /* Хирургические статусные цвета */
   --need: #b45309;
-  --need-soft: #fef3c7;
+  --need-soft: #fffbeb;
+  --warn: #b45309;
+  --warn-soft: #fffbeb;
   --danger: #b91c1c;
-  --danger-solid: #ef4444;
-  --danger-soft: #fee2e2;
+  --danger-solid: #dc2626;
+  --danger-soft: #fef2f2;
   --success: #15803d;
-  --success-solid: #22c55e;
-  --success-soft: #dcfce7;
+  --success-solid: #16a34a;
+  --success-soft: #f0fdf4;
 
+  /* Служебные поверхности (без дешёвых градиентов) */
   --on-dark: #ffffff;
-  --on-success-solid: #052e16;
-  --on-need-dark: #1c1406;
-  --toast-accent: #60a5fa;
+  --on-success-solid: #ffffff;
+  --on-need-dark: #18181b;
+  --toast-accent: #a1a1aa;
   --lb-danger-text: #fca5a5;
-  --brand-grad: linear-gradient(145deg, #2563eb 0%, #1d4ed8 100%);
-  --telemost-grad: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  --brand-grad: #111113;
+  --telemost-grad: #111113;
 
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --radius: 16px;
+  /* Глубина и геометрия (ровно 4 радиуса + pill) */
+  --card-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+  --radius: 14px;
   --radius-sm: 10px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
 
+  /* Тач-зоны и слои */
   --tap-min: 40px;
   --tap-comfy: 44px;
-
   --z-topbar: 20;
   --z-nav: 30;
   --z-sheet: 100;
@@ -60,44 +82,64 @@
   --z-confirm: 150;
   --z-toast: 200;
 
-  --skeleton-a: #e2e8f0;
-  --skeleton-b: #edf1f7;
+  --skeleton-a: #e8e8ec;
+  --skeleton-b: #f1f1f4;
 }
 
 html.dark {
-  --bg: #0b0e14;
-  --surface: #141a24;
-  --surface-elevated: #1d2533;
-  --surface-press: #242e3f;
-  --header-bg: rgba(11, 14, 20, 0.88);
-  --bottom-bar-bg: rgba(11, 14, 20, 0.92);
-  --seg-bg: rgba(255, 255, 255, 0.07);
-  --seg-active: #1d2533;
-  --seg-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  /* Поверхности — Obsidian Graphite (чистый нейтральный графит, без Tailwind slate-синевы) */
+  --bg: #0a0a0c;
+  --surface: #131316;
+  --surface-elevated: #1b1b20;
+  --surface-subtle: #1b1b20;
+  --surface-press: #25252c;
+  --header-bg: rgba(10, 10, 12, 0.88);
+  --bottom-bar-bg: rgba(10, 10, 12, 0.92);
+  --seg-bg: #18181d;
+  --seg-active: #25252c;
+  --seg-shadow: none;
 
-  --text: #f4f7fb;
-  --text-sec: #a9b7cc;
-  --hint: #91a1b8;
-  --hairline: #273244;
-  --card-border: rgba(255, 255, 255, 0.09);
+  /* Текст и линии */
+  --text: #f4f4f5;
+  --text-sec: #a1a1aa;
+  --hint: #8e8e98;
+  --text-muted: #71717a;
+  --hairline: #232329;
+  --border: #232329;
+  --border-strong: #32323a;
+  --card-border: #232329;
 
-  --accent: #2563eb;
+  /* Инверсный строгий монохромный CTA в тёмной теме */
+  --cta-bg: #f4f4f5;
+  --cta-text: #09090b;
+  --cta-hover: #e4e4e7;
+
+  /* Функциональный акцент */
+  --accent: #3b82f6;
   --accent-text: #ffffff;
-  --accent-soft: #172845;
+  --accent-soft: #141e33;
   --accent-tint: #60a5fa;
 
+  /* Статусы в тёмной теме */
   --need: #fbbf24;
-  --need-soft: #2b2314;
+  --need-soft: #261f10;
+  --warn: #fbbf24;
+  --warn-soft: #261f10;
   --danger: #f87171;
   --danger-solid: #ef4444;
-  --danger-soft: #2d181e;
+  --danger-soft: #2a1517;
   --success: #4ade80;
   --success-solid: #22c55e;
-  --success-soft: #122b20;
+  --success-soft: #11251a;
 
-  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
-  --skeleton-a: #151c27;
-  --skeleton-b: #1e2737;
+  --on-success-solid: #052e16;
+  --toast-accent: #52525b;
+  --brand-grad: #f4f4f5;
+  --telemost-grad: #1b1b20;
+
+  --card-shadow: none;
+  --skeleton-a: #1a1a1f;
+  --skeleton-b: #23232a;
 }
 
 * {
@@ -6247,4 +6289,472 @@ textarea:focus-visible {
   content: '';
   position: absolute;
   inset: -7px;
+}
+
+/* === PRECISION MONOCHROME · ФУНДАМЕНТ ДИЗАЙН-СИСТЕМЫ (v2.1.0) === */
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Табличные цифры для идеального выравнивания всех счётчиков, дат, времени и KPI */
+.admin-kpi-value,
+.profile-stat-val,
+.store-filter-count,
+.bottom-nav-badge,
+.stores-hdr-badge,
+.route-order-num,
+.route-progress-count,
+.auth-code-input,
+.admin-feed-time,
+.store-visit-meta,
+.detail-visit-line,
+.task-meta,
+.archive-meta,
+.lb-counter,
+.bulk-progress-label,
+.shift-summary-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 6-ступенчатая шкала типографики (с чётким отрицательным трекингом заголовков) */
+.detail-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.topbar-section-title,
+.archive-topbar-title,
+.modal h3,
+.auth-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.store-title,
+.task-card-title,
+.account-name,
+.telemost-card-title,
+.empty-title,
+.visit-finish-prompt-title,
+.route-quick-start-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+.section-label,
+.sheet-section-title,
+.picker-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Унификация 4 радиусов (--r-xs: 6, --r-sm: 10, --r-md: 14, --r-lg: 20, --r-pill: 999) */
+.card,
+.account-card,
+.telemost-card-btn,
+.admin-kpi-card,
+.settings-group,
+.profile-stats-card,
+.shift-summary-card,
+.visit-finish-prompt,
+.route-quick-start-card,
+.admin-bulk-card,
+.colleagues-route-card,
+.auth-card {
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+
+.btn,
+.btn-modal-secondary,
+.btn-modal-danger,
+.btn-confirm,
+.btn-complete-report,
+.btn-add-task-fixed,
+.btn-visit-report-fixed,
+.btn-photo-start-fixed,
+.btn-sm,
+.input,
+.textarea,
+.topbar-action-btn,
+.stores-hdr-btn,
+.icon-btn,
+.inner-segmented,
+.seg-btn,
+.photo-picker-btn,
+.route-ctrl-btn,
+.route-focus-nav-btn,
+.route-focus-cam-btn,
+.route-focus-done-btn,
+.shift-main-btn,
+.shift-route-btn,
+.shift-summary-copy-btn,
+.shift-summary-cta,
+.profile-copy-shift-btn,
+.visit-finish-cta,
+.btn-load-more-archive,
+.empty-action-btn,
+.auth-logo,
+.account-avatar,
+.telemost-card-icon,
+.fab-add-store {
+  border-radius: var(--r-sm);
+}
+
+.part-tag,
+.store-city-chip,
+.admin-role-badge,
+.route-focus-badge,
+.media-tile,
+.modal-media-item,
+.archive-thumb-wrap,
+.lb-role-badge {
+  border-radius: var(--r-xs);
+}
+
+.store-filter-pill,
+.city-pill,
+.topbar-city-btn,
+.route-focus-urgent-pill {
+  border-radius: var(--r-pill);
+}
+
+/* Главные CTA — строгий монохром (--cta-bg / --cta-text) без синих теней и градиентов */
+.btn,
+.btn-add-task-fixed,
+.fab-add-store,
+.empty-action-btn:not(.is-subtle) {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+
+.btn.is-danger {
+  background: var(--danger-solid);
+  color: var(--on-dark);
+}
+
+.fab-add-store {
+  box-shadow: 0 6px 20px rgba(9, 9, 11, 0.16);
+}
+
+html.dark .fab-add-store {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Убираем дешёвые синие/фиолетовые свечения и градиенты */
+.auth-logo {
+  width: 48px;
+  height: 48px;
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  box-shadow: none;
+}
+
+.auth-logo svg {
+  width: 24px;
+  height: 24px;
+}
+
+.account-avatar {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+}
+
+.telemost-card-icon {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.route-focus-card,
+html.dark .route-focus-card {
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--card-shadow);
+}
+
+.route-focus-done-btn,
+.shift-main-btn.is-primary,
+.visit-finish-cta {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  box-shadow: none;
+}
+
+.btn-confirm {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+}
+
+.btn-confirm.is-done {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--border);
+}
+
+/* Единая тактильная физика нажатия (100ms, scale 0.98) */
+button,
+.card.store-card,
+.route-card,
+.admin-bulk-card.is-clickable {
+  transition: transform 0.1s cubic-bezier(0.2, 0, 0, 1), background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.btn:active,
+.btn-add-task-fixed:active,
+.btn-visit-report-fixed:active,
+.btn-photo-start-fixed:active,
+.btn-confirm:active,
+.btn-complete-report:active,
+.btn-modal-secondary:active,
+.btn-modal-danger:active,
+.empty-action-btn:active,
+.route-focus-done-btn:active,
+.route-focus-nav-btn:active,
+.route-focus-cam-btn:active,
+.shift-main-btn:active,
+.shift-route-btn:active,
+.fab-add-store:active {
+  transform: scale(0.98);
+  opacity: 0.92;
+}
+
+.input,
+.textarea {
+  background: var(--surface-subtle);
+  border: 1px solid transparent;
+  font-size: 14px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.input:focus,
+.textarea:focus {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+
+/* Премиальные шторки (Bottom Sheets) — физика iOS и верхний 1px блик в темноте */
+.modal-bg {
+  background: rgba(9, 9, 11, 0.44);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+html.dark .modal-bg {
+  background: rgba(0, 0, 0, 0.68);
+}
+
+.modal {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 32px rgba(9, 9, 11, 0.12);
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html.dark .modal {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 -12px 40px rgba(0, 0, 0, 0.55);
+}
+
+.sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--border-strong);
+}
+
+/* Архитектурные скелетоны загрузки (мягкий пульс вместо шиммера) */
+@keyframes reconPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+}
+
+.skeleton-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  box-shadow: var(--card-shadow);
+}
+
+.sk-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sk-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--skeleton-a);
+  flex-shrink: 0;
+  animation: reconPulse 1.6s ease-in-out infinite;
+}
+
+.sk-line {
+  height: 12px;
+  border-radius: var(--r-xs);
+  background: var(--skeleton-a);
+  animation: reconPulse 1.6s ease-in-out infinite;
+}
+
+.sk-line.is-sub {
+  height: 10px;
+  background: var(--skeleton-b);
+}
+
+.sk-line.w-58 { width: 58%; }
+.sk-line.w-44 { width: 44%; }
+
+.sk-tags {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.sk-chip {
+  height: 20px;
+  border-radius: var(--r-xs);
+  background: var(--skeleton-b);
+  animation: reconPulse 1.6s ease-in-out infinite;
+}
+
+.sk-chip.w-28 { width: 78px; }
+.sk-chip.w-22 { width: 56px; }
+
+.sk-action {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--skeleton-b);
+  flex-shrink: 0;
+  animation: reconPulse 1.6s ease-in-out infinite;
+}
+
+/* Интеллигентные пустые состояния */
+.empty-state {
+  padding: 48px 24px;
+}
+
+.empty-icon-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.empty-icon-circle.is-success {
+  background: var(--surface);
+  color: var(--success);
+  border-color: var(--border);
+}
+
+.empty-icon-circle svg {
+  width: 24px;
+  height: 24px;
+}
+
+.empty-sub {
+  font-size: 13px;
+  color: var(--text-sec);
+  max-width: 280px;
+}
+
+/* Инверсный строгий тост с тонкой рамкой */
+.toast {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: 0 10px 30px rgba(9, 9, 11, 0.18);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+html.dark .toast {
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+
+.toast-undo-btn {
+  background: rgba(127, 127, 140, 0.22);
+  color: var(--cta-text);
+  border-radius: var(--r-xs);
+  font-weight: 600;
+}
+
+.toast-progress {
+  height: 2px;
+  background: var(--cta-text);
+  opacity: 0.35;
+}
+
+/* Деликатная 2px линия синхронизации по нижнему краю шапки вместо дёрганой точки */
+.topbar-sync-dot {
+  display: none;
+}
+
+.topbar,
+.detail-topbar {
+  overflow: hidden;
+}
+
+@keyframes topbarSyncSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+.topbar::after,
+.detail-topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 38%;
+  height: 2px;
+  background: var(--cta-bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.topbar.is-syncing::after,
+.detail-topbar.is-syncing::after {
+  opacity: 0.7;
+  animation: topbarSyncSweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
