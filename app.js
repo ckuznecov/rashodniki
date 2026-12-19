@@ -463,7 +463,7 @@ function renderCitySwitchModal() {
   if (!emulTech) {
     const isAllActive = activeCity === 'all';
     rows.push(`
-      <button type="button" class="admin-city-row ${isAllActive ? 'active' : ''}" onclick="pickTopbarCity('all')">
+      <button type="button" class="admin-city-row ${isAllActive ? 'active' : ''}" data-action="pick-topbar-city" data-city="all">
         <span class="admin-city-left">
           <span class="admin-city-name">Все города</span>
         </span>
@@ -490,7 +490,7 @@ function renderCitySwitchModal() {
     const isActive = activeCity === city;
 
     rows.push(`
-      <button type="button" class="admin-city-row ${isActive ? 'active' : ''}" data-city="${esc(city)}" onclick="pickTopbarCity(this.dataset.city)">
+      <button type="button" class="admin-city-row ${isActive ? 'active' : ''}" data-action="pick-topbar-city" data-city="${esc(city)}">
         <span class="admin-city-left">
           ${dotHtml}
           <span class="admin-city-name">${esc(city)}</span>
@@ -507,7 +507,7 @@ function renderCitySwitchModal() {
   if (!emulTech && unassignedCount > 0) {
     const isNoneActive = activeCity === '__none__';
     rows.push(`
-      <button type="button" class="admin-city-row ${isNoneActive ? 'active' : ''}" onclick="pickTopbarCity('__none__')">
+      <button type="button" class="admin-city-row ${isNoneActive ? 'active' : ''}" data-action="pick-topbar-city" data-city="__none__">
         <span class="admin-city-left">
           <span class="city-pill-dot"></span>
           <span class="admin-city-name">Без города</span>
@@ -642,7 +642,7 @@ function renderAdminView() {
     const batches = getActiveBulkBatches();
     if (!batches.length) {
       bulkListEl.innerHTML = `
-        <button type="button" class="admin-bulk-empty-btn" onclick="openBulkTaskModal()">
+        <button type="button" class="admin-bulk-empty-btn" data-action="open-bulk-task-modal">
           <span class="admin-bulk-empty-icon" aria-hidden="true">${PLUS_ICON}</span>
           <span class="admin-bulk-empty-info">
             <span class="admin-bulk-empty-title">Поставить задачу на магазины</span>
@@ -655,7 +655,7 @@ function renderAdminView() {
         const total = b.openCount + b.doneCount;
         const pct = total > 0 ? Math.round((b.doneCount / total) * 100) : 0;
         return `
-          <div class="admin-bulk-card is-clickable" onclick="openBulkDetailModal('${esc(b.batch_id)}')">
+          <div class="admin-bulk-card is-clickable" data-action="open-bulk-detail" data-batch-id="${esc(b.batch_id)}">
             <div class="bulk-batch-top">
               <div class="store-info">
                 ${b.urgent ? '<span class="status-pill is-urgent" style="margin-bottom:4px;">Срочно</span>' : ''}
@@ -947,14 +947,14 @@ function renderAdminTodayFeed(scopedStores) {
     `;
 
     if (ev.storeId) {
-      const targetTabArg = ev.id && ev.id.startsWith('done_') ? ", 'archive'" : '';
-      return `<button type="button" class="admin-feed-row is-clickable" onclick="openStoreDetail('${esc(ev.storeId)}'${targetTabArg})">${innerHtml}</button>`;
+      const targetTabAttr = ev.id && ev.id.startsWith('done_') ? ' data-store-tab="archive"' : '';
+      return `<button type="button" class="admin-feed-row is-clickable" data-action="open-store-detail" data-store-id="${esc(ev.storeId)}"${targetTabAttr}>${innerHtml}</button>`;
     }
     return `<div class="admin-feed-row">${innerHtml}</div>`;
   }).join('');
 
   const toggleBtnHtml = events.length > LIMIT
-    ? `<button type="button" class="admin-feed-more-btn" onclick="toggleAdminFeedExpanded()">
+    ? `<button type="button" class="admin-feed-more-btn" data-action="toggle-admin-feed">
          ${adminFeedExpanded ? 'Свернуть' : `Показать все (${events.length})`}
        </button>`
     : '';
@@ -1020,14 +1020,14 @@ function renderTeamModalContent() {
     } else if (u.pending && !u.blocked) {
       actionHtml = `
         <div class="team-pending-actions">
-          <button type="button" class="btn-sm btn-approve" onclick="approveUser('${esc(u.id)}')">Одобрить</button>
-          <button type="button" class="btn-sm btn-danger" onclick="toggleUserBlocked('${esc(u.id)}', true)">Отклонить</button>
+          <button type="button" class="btn-sm btn-approve" data-action="approve-user" data-user-id="${esc(u.id)}">Одобрить</button>
+          <button type="button" class="btn-sm btn-danger" data-action="toggle-user-blocked" data-user-id="${esc(u.id)}" data-blocked="1">Отклонить</button>
         </div>
       `;
     } else if (u.blocked) {
-      actionHtml = `<button type="button" class="btn-sm btn-ghost" onclick="toggleUserBlocked('${esc(u.id)}', false)">Разблокировать</button>`;
+      actionHtml = `<button type="button" class="btn-sm btn-ghost" data-action="toggle-user-blocked" data-user-id="${esc(u.id)}" data-blocked="0">Разблокировать</button>`;
     } else {
-      actionHtml = `<button type="button" class="btn-sm btn-danger" onclick="toggleUserBlocked('${esc(u.id)}', true)">Заблокировать</button>`;
+      actionHtml = `<button type="button" class="btn-sm btn-danger" data-action="toggle-user-blocked" data-user-id="${esc(u.id)}" data-blocked="1">Заблокировать</button>`;
     }
 
     const apkBadgeHtml = (!u.blocked && !u.pending && u.hasApk)
@@ -1253,14 +1253,14 @@ function renderBulkTaskModalContent() {
   if (pillsEl) {
     const cities = getAllAdminCities();
     const pills = [
-      `<button type="button" class="city-choice-btn ${bulkTaskScope === 'all' ? 'active' : ''}" onclick="selectBulkScope('all')">Все города (${state.stores.length})</button>`
+      `<button type="button" class="city-choice-btn ${bulkTaskScope === 'all' ? 'active' : ''}" data-action="select-bulk-scope" data-scope="all">Все города (${state.stores.length})</button>`
     ];
     cities.forEach(c => {
       const cnt = state.stores.filter(s => s.city === c).length;
       const key = 'city:' + c;
-      pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === key ? 'active' : ''}" data-scope="${esc(key)}" onclick="selectBulkScope(this.dataset.scope)">${esc(shortCityLabel(c))} (${cnt})</button>`);
+      pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === key ? 'active' : ''}" data-action="select-bulk-scope" data-scope="${esc(key)}">${esc(shortCityLabel(c))} (${cnt})</button>`);
     });
-    pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === 'custom' ? 'active' : ''}" onclick="selectBulkScope('custom')">Выборочно${bulkTaskScope === 'custom' ? ' (' + bulkSelectedStoreIds.size + ')' : ''}</button>`);
+    pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === 'custom' ? 'active' : ''}" data-action="select-bulk-scope" data-scope="custom">Выборочно${bulkTaskScope === 'custom' ? ' (' + bulkSelectedStoreIds.size + ')' : ''}</button>`);
     pillsEl.innerHTML = pills.join('');
   }
 
@@ -1279,7 +1279,7 @@ function renderBulkTaskModalContent() {
         const selected = bulkSelectedStoreIds.has(s.id);
         const cityChip = s.city ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '';
         return `
-          <button type="button" class="route-picker-item ${selected ? 'is-selected' : ''}" onclick="toggleBulkStore('${esc(s.id)}')">
+          <button type="button" class="route-picker-item ${selected ? 'is-selected' : ''}" data-action="toggle-bulk-store" data-store-id="${esc(s.id)}">
             <span class="route-picker-check">${selected ? CHECK_ICON : ''}</span>
             <span class="route-picker-info">
               <div class="route-picker-name">${esc(s.name)}</div>
@@ -1465,21 +1465,21 @@ function renderBulkDetailModalContent() {
             Срочно (придёт уведомление)
           </span>
           <span class="switch">
-            <input type="checkbox" id="bulkEditUrgentInput" ${sample.urgent ? 'checked' : ''} onchange="haptic('light')" />
+            <input type="checkbox" id="bulkEditUrgentInput" ${sample.urgent ? 'checked' : ''} data-change="haptic-light" />
             <span class="switch-slider"></span>
           </span>
         </label>
         <div class="bulk-detail-edit-btns">
-          <button type="button" class="btn-modal-secondary" onclick="cancelBulkDetailEdit()">Отмена</button>
-          <button type="button" class="btn" onclick="saveBulkDetailEdit()">Сохранить</button>
+          <button type="button" class="btn-modal-secondary" data-action="cancel-bulk-detail-edit">Отмена</button>
+          <button type="button" class="btn" data-action="save-bulk-detail-edit">Сохранить</button>
         </div>
       </div>
     `;
   } else {
     const actionsHtml = openList.length > 0
       ? `<div class="bulk-detail-actions">
-           <button type="button" class="btn-sm btn-ghost bulk-detail-act-btn" onclick="startBulkDetailEdit()">${EDIT_ICON}<span>Изменить</span></button>
-           <button type="button" class="btn-sm btn-danger bulk-detail-act-btn" onclick="deleteBulkTaskBatch('${esc(batchId)}')">${TRASH_ICON}<span>Удалить оставшиеся</span></button>
+           <button type="button" class="btn-sm btn-ghost bulk-detail-act-btn" data-action="start-bulk-detail-edit">${EDIT_ICON}<span>Изменить</span></button>
+           <button type="button" class="btn-sm btn-danger bulk-detail-act-btn" data-action="delete-bulk-batch" data-batch-id="${esc(batchId)}">${TRASH_ICON}<span>Удалить оставшиеся</span></button>
          </div>`
       : '';
     topBlockHtml = `
@@ -1527,7 +1527,7 @@ function renderBulkDetailModalContent() {
     }
 
     return `
-      <button type="button" class="bulk-detail-store-row ${isDone ? 'is-done' : ''}" onclick="openBulkDetailStore('${esc(t.store_id)}', '${isDone ? 'archive' : 'open'}')">
+      <button type="button" class="bulk-detail-store-row ${isDone ? 'is-done' : ''}" data-action="open-bulk-detail-store" data-store-id="${esc(t.store_id)}" data-store-tab="${isDone ? 'archive' : 'open'}">
         <span class="bulk-detail-dot ${isDone ? 'is-done' : (t.urgent ? 'is-urgent' : '')}" aria-hidden="true">${isDone ? CHECK_ICON : ''}</span>
         <span class="bulk-detail-store-info">
           <div class="bulk-detail-store-name">${esc((st && st.name) || t.store_name || 'Магазин')}</div>
@@ -2117,8 +2117,9 @@ if (!isTelegramEnv && !isCapacitorEnv) {
 // === РЕНДЕР ЭКРАНОВ ===
 
 function renderEmpty(iconKey, title, sub, isSuccess = false, action = null) {
-  const actionHtml = (action && action.text && action.onClick)
-    ? `<button type="button" class="empty-action-btn ${action.subtle ? 'is-subtle' : ''}" onclick="${action.onClick}">${action.icon || ''}<span>${esc(action.text)}</span></button>`
+  const extraAttrs = (action && action.filter) ? ` data-filter="${esc(action.filter)}"` : '';
+  const actionHtml = (action && action.text && action.action)
+    ? `<button type="button" class="empty-action-btn ${action.subtle ? 'is-subtle' : ''}" data-action="${esc(action.action)}"${extraAttrs}>${action.icon || ''}<span>${esc(action.text)}</span></button>`
     : '';
   return `
     <div class="empty-state">
@@ -2217,7 +2218,7 @@ function applyTabUI() {
 function buildCityFilterPillsHtml(sourceList, includeStatusDots, tasksByStore) {
   const cities = getAllowedCities();
   const pills = [
-    `<button type="button" class="city-pill ${state.selectedCity === 'all' ? 'active' : ''}" onclick="selectCityFilter('all')">
+    `<button type="button" class="city-pill ${state.selectedCity === 'all' ? 'active' : ''}" data-action="select-city-filter" data-city="all">
       Все <span class="city-pill-count">${sourceList.length}</span>
     </button>`
   ];
@@ -2240,7 +2241,7 @@ function buildCityFilterPillsHtml(sourceList, includeStatusDots, tasksByStore) {
       : (hasNeed ? '<span class="city-pill-dot"></span>' : '');
 
     pills.push(`
-      <button type="button" class="city-pill ${state.selectedCity === city ? 'active' : ''}" data-city="${esc(city)}" onclick="selectCityFilter(this.dataset.city)">
+      <button type="button" class="city-pill ${state.selectedCity === city ? 'active' : ''}" data-action="select-city-filter" data-city="${esc(city)}">
         ${dotHtml}${esc(shortCityLabel(city))} <span class="city-pill-count">${cityStores.length}</span>
       </button>
     `);
@@ -2249,7 +2250,7 @@ function buildCityFilterPillsHtml(sourceList, includeStatusDots, tasksByStore) {
   const unassignedCount = sourceList.filter(s => !s.city).length;
   if (unassignedCount > 0) {
     pills.push(`
-      <button type="button" class="city-pill ${state.selectedCity === '__none__' ? 'active' : ''}" onclick="selectCityFilter('__none__')">
+      <button type="button" class="city-pill ${state.selectedCity === '__none__' ? 'active' : ''}" data-action="select-city-filter" data-city="__none__">
         <span class="city-pill-dot"></span>Без города <span class="city-pill-count">${unassignedCount}</span>
       </button>
     `);
@@ -2417,7 +2418,7 @@ function renderAccessBlockedEmpty(container) {
   const me = getCurrentUser();
   if (me.accessStatus === 'blocked') {
     const logoutBtnHtml = !isTelegramEnv
-      ? '<button type="button" class="empty-action-btn" onclick="logoutAccount()">Выйти из аккаунта</button>'
+      ? '<button type="button" class="empty-action-btn" data-action="logout">Выйти из аккаунта</button>'
       : '';
     container.innerHTML = `
       <div class="empty-state">
@@ -2435,7 +2436,7 @@ function renderAccessBlockedEmpty(container) {
       'Заявка на рассмотрении',
       'Руководитель получил твой запрос. Как только доступ подтвердят, придёт уведомление в Telegram — затем нажми «Обновить»',
       false,
-      { text: 'Обновить', onClick: 'loadData(true)', subtle: true }
+      { text: 'Обновить', action: 'load-data-fresh', subtle: true }
     );
     return true;
   }
@@ -2445,7 +2446,7 @@ function renderAccessBlockedEmpty(container) {
       'Город не назначен',
       'Попроси руководителя назначить тебе город, затем нажми «Обновить»',
       false,
-      { text: 'Обновить', onClick: 'loadData(true)', subtle: true }
+      { text: 'Обновить', action: 'load-data-fresh', subtle: true }
     );
     return true;
   }
@@ -2667,12 +2668,12 @@ function renderStoreCardHtml(s, tasks) {
   const previewHtml = previewTags.length ? `<div class="store-preview">${previewTags.join('')}</div>` : '';
 
   const mapBtnHtml = hasAddress
-    ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
+    ? `<button type="button" class="map-circle-btn" data-action="open-yandex-maps" data-store-id="${esc(s.id)}" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
     : '';
   const rightHtml = mapBtnHtml ? `<div class="store-right">${mapBtnHtml}</div>` : '';
 
   return `
-    <div class="card store-card ${hasUrgent ? 'card-urgent' : ''}" onclick="openStoreDetail('${s.id}')">
+    <div class="card store-card ${hasUrgent ? 'card-urgent' : ''}" data-action="open-store-detail" data-store-id="${esc(s.id)}">
       <div class="store-info">
         <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
         ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
@@ -3335,11 +3336,11 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
   const previewHtml = buildRoutePreviewTagsHtml(sortedTasks);
 
   const navBtnHtml = hasAddress
-    ? `<button type="button" class="route-focus-nav-btn" onclick="openYandexMaps('${s.id}', event)">
+    ? `<button type="button" class="route-focus-nav-btn" data-action="open-yandex-maps" data-store-id="${esc(s.id)}">
          ${NAV_ICON}
          <span>Навигатор</span>
        </button>`
-    : `<button type="button" class="route-focus-nav-btn is-open-only" onclick="openStoreDetail('${s.id}')">
+    : `<button type="button" class="route-focus-nav-btn is-open-only" data-action="open-store-detail" data-store-id="${esc(s.id)}">
          <span>Открыть</span>
        </button>`;
 
@@ -3353,7 +3354,7 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
 
   return `
     <div class="card route-focus-card ${hasUrgent ? 'card-urgent' : ''}">
-      <div class="route-focus-head" onclick="openStoreDetail('${s.id}')">
+      <div class="route-focus-head" data-action="open-store-detail" data-store-id="${esc(s.id)}">
         <div class="route-focus-eyebrow">
           <span class="route-focus-badge">Следующая · ${stepNumber} из ${totalStops}</span>
           ${urgentPillHtml}
@@ -3366,8 +3367,8 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
       </div>
       <div class="route-focus-actions">
         ${navBtnHtml}
-        <button type="button" class="route-focus-cam-btn" onclick="triggerPhotoStart('${s.id}', event)" title="Фото-старт проблемы" aria-label="Создать проблему с фото">${CAM_ICON}</button>
-        <button type="button" class="route-focus-done-btn" onclick="completeStoreVisit('${s.id}', event)" title="Завершить посещение">
+        <button type="button" class="route-focus-cam-btn" data-action="trigger-photo-start" data-store-id="${esc(s.id)}" title="Фото-старт проблемы" aria-label="Создать проблему с фото">${CAM_ICON}</button>
+        <button type="button" class="route-focus-done-btn" data-action="complete-store-visit" data-store-id="${esc(s.id)}" title="Завершить посещение">
           ${CHECK_ICON}
           <span>Завершить</span>
         </button>
@@ -3395,7 +3396,7 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
 
   const previewHtml = buildRoutePreviewTagsHtml(sortedTasks);
   const mapBtnHtml = hasAddress
-    ? `<button type="button" class="map-circle-btn" onclick="openYandexMaps('${s.id}', event)" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
+    ? `<button type="button" class="map-circle-btn" data-action="open-yandex-maps" data-store-id="${esc(s.id)}" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
     : '';
 
   if (isDone) {
@@ -3403,7 +3404,7 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
     const doneLabel = doneTime ? `Посещение завершено в ${doneTime}` : 'Посещение завершено';
     return `
       <div class="card route-card is-done">
-        <div class="route-card-main" onclick="openStoreDetail('${s.id}')">
+        <div class="route-card-main" data-action="open-store-detail" data-store-id="${esc(s.id)}">
           <div class="route-order-num is-done" title="Посещение завершено">${CHECK_ICON}</div>
           <div class="store-info">
             <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
@@ -3411,7 +3412,7 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
             <div class="route-done-time">${esc(doneLabel)}</div>
             ${previewHtml}
           </div>
-          <button type="button" class="btn-sm btn-ghost" onclick="reopenStoreVisit('${s.id}', event)">Вернуть</button>
+          <button type="button" class="btn-sm btn-ghost" data-action="reopen-store-visit" data-store-id="${esc(s.id)}">Вернуть</button>
         </div>
       </div>
     `;
@@ -3419,21 +3420,21 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
 
   if (routeEditMode) {
     const moveBtnsHtml = activeTotal > 1
-      ? `<button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', -1, event)" ${index === 0 ? 'disabled' : ''} title="Поднять выше" aria-label="Поднять выше">${UP_ICON}</button>
-         <button type="button" class="route-ctrl-btn" onclick="moveRouteStore('${s.id}', 1, event)" ${index === activeTotal - 1 ? 'disabled' : ''} title="Опустить ниже" aria-label="Опустить ниже">${DOWN_ICON}</button>`
+      ? `<button type="button" class="route-ctrl-btn" data-action="move-route-store" data-store-id="${esc(s.id)}" data-delta="-1" ${index === 0 ? 'disabled' : ''} title="Поднять выше" aria-label="Поднять выше">${UP_ICON}</button>
+         <button type="button" class="route-ctrl-btn" data-action="move-route-store" data-store-id="${esc(s.id)}" data-delta="1" ${index === activeTotal - 1 ? 'disabled' : ''} title="Опустить ниже" aria-label="Опустить ниже">${DOWN_ICON}</button>`
       : '';
     return `
       <div class="card route-card route-edit-card ${hasUrgent ? 'card-urgent' : ''}" data-store-id="${esc(s.id)}">
         <div class="route-edit-row">
           ${activeTotal > 1 ? `<div class="route-drag-handle" title="Перетащить" aria-label="Перетащить">${GRIP_ICON}</div>` : ''}
           <div class="route-order-num">${index + 1}</div>
-          <div class="store-info" onclick="openStoreDetail('${s.id}')">
+          <div class="store-info" data-action="open-store-detail" data-store-id="${esc(s.id)}">
             <div class="store-title">${esc(s.name)}</div>
             ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
           </div>
           <div class="route-edit-actions">
             ${moveBtnsHtml}
-            <button type="button" class="route-ctrl-btn is-icon-remove" onclick="toggleStoreRoute('${s.id}', event)" title="Убрать из маршрута" aria-label="Убрать из маршрута">×</button>
+            <button type="button" class="route-ctrl-btn is-icon-remove" data-action="toggle-store-route" data-store-id="${esc(s.id)}" title="Убрать из маршрута" aria-label="Убрать из маршрута">×</button>
           </div>
         </div>
       </div>
@@ -3441,7 +3442,7 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
   }
 
   return `
-    <div class="card route-card route-upcoming-card ${hasUrgent ? 'card-urgent' : ''}" onclick="openStoreDetail('${s.id}')">
+    <div class="card route-card route-upcoming-card ${hasUrgent ? 'card-urgent' : ''}" data-action="open-store-detail" data-store-id="${esc(s.id)}">
       <div class="route-card-main">
         <div class="route-order-num">${index + 1}</div>
         <div class="store-info">
@@ -3513,11 +3514,11 @@ function renderShiftSummaryHtml(doneStops) {
       </div>
 
       <div class="shift-summary-actions">
-        <button type="button" class="shift-summary-copy-btn" onclick="copyShiftSummary()">
+        <button type="button" class="shift-summary-copy-btn" data-action="copy-shift-summary">
           ${COPY_ICON}
           <span>Скопировать итог</span>
         </button>
-        <button type="button" class="shift-summary-cta" onclick="openRoutePickerModal()">
+        <button type="button" class="shift-summary-cta" data-action="open-route-picker">
           ${PLUS_ICON}
           <span>Ещё магазин</span>
         </button>
@@ -3547,10 +3548,10 @@ function renderColleagueTechGroupHtml(techName, stops, tasksByStore, showCityOnS
 
     const rightHtml = isDone
       ? `<span class="colleague-done-pill">Пройден</span>`
-      : `<button type="button" class="btn-take-stop" onclick="toggleStoreRoute('${s.id}', event)">Забрать</button>`;
+      : `<button type="button" class="btn-take-stop" data-action="toggle-store-route" data-store-id="${esc(s.id)}">Забрать</button>`;
 
     return `
-      <div class="colleague-stop-row ${isDone ? 'is-done' : ''}" onclick="openStoreDetail('${s.id}')">
+      <div class="colleague-stop-row ${isDone ? 'is-done' : ''}" data-action="open-store-detail" data-store-id="${esc(s.id)}">
         <div class="colleague-stop-main">
           <span class="colleague-stop-dot ${dotClass}"></span>
           <div class="colleague-stop-info">
@@ -3632,7 +3633,7 @@ function renderColleaguesRouteSectionHtml(colleagueStores, tasksByStore, isTop =
   const isOpen = Boolean(colleaguesRouteExpanded);
   return `
     <div class="colleagues-section">
-      <button type="button" class="colleagues-toggle-btn ${isOpen ? 'is-open' : ''}" onclick="toggleColleaguesRoute()" aria-expanded="${isOpen ? 'true' : 'false'}">
+      <button type="button" class="colleagues-toggle-btn ${isOpen ? 'is-open' : ''}" data-action="toggle-colleagues-route" aria-expanded="${isOpen ? 'true' : 'false'}">
         <span class="colleagues-toggle-left">
           ${USER_ICON}
           <span>У коллег сегодня</span>
@@ -3688,7 +3689,7 @@ function renderRouteView() {
     routeEditMode = false;
     if (colleagueStops.length > 0) {
       container.innerHTML = `
-        <button type="button" class="route-quick-start-btn" onclick="openRoutePickerModal()">
+        <button type="button" class="route-quick-start-btn" data-action="open-route-picker">
           <span class="route-quick-start-left">
             <span class="route-quick-start-icon">${PLUS_ICON}</span>
             <span class="route-quick-start-text">
@@ -3714,7 +3715,7 @@ function renderRouteView() {
         <div class="empty-icon-circle">${EMPTY_ICONS.route}</div>
         <div class="empty-title">Маршрут на сегодня не собран</div>
         <div class="empty-sub">${esc(subText)}</div>
-        <button type="button" class="empty-action-btn" onclick="openRoutePickerModal()">
+        <button type="button" class="empty-action-btn" data-action="open-route-picker">
           ${PLUS_ICON}
           <span>Выбрать магазины</span>
         </button>
@@ -3740,14 +3741,14 @@ function renderRouteView() {
 
   const modeBtnLabel = routeEditMode ? 'Готово' : 'Порядок';
   const modeBtnHtml = activeStops.length > 1
-    ? `<button type="button" class="btn-route-mode ${routeEditMode ? 'is-active' : ''}" onclick="toggleRouteEditMode()">
+    ? `<button type="button" class="btn-route-mode ${routeEditMode ? 'is-active' : ''}" data-action="toggle-route-edit-mode">
          ${routeEditMode ? CHECK_ICON : ORDER_ICON}
          <span>${modeBtnLabel}</span>
        </button>`
     : '';
 
   const pickBtnHtml = !routeEditMode && activeStops.length > 0
-    ? `<button type="button" class="btn-route-pick-inline" onclick="openRoutePickerModal()">
+    ? `<button type="button" class="btn-route-pick-inline" data-action="open-route-picker">
          ${PLUS_ICON}
          <span>Выбрать</span>
        </button>`
@@ -3913,7 +3914,7 @@ function renderRoutePickerList() {
     tags.push(`<span class="picker-mini-tag ${visitTagClass}">${CLOCK_ICON}${esc(visit.shortLabel)}</span>`);
 
     return `
-      <button type="button" class="${itemClass}" onclick="toggleStoreRoute('${s.id}', event, true)">
+      <button type="button" class="${itemClass}" data-action="toggle-store-route" data-store-id="${esc(s.id)}" data-from-picker="1">
         <span class="route-picker-check">${checkIcon}</span>
         <span class="route-picker-info">
           <div class="route-picker-name">${esc(s.name)}</div>
@@ -4133,16 +4134,16 @@ function renderStoresFilterBar(totalCount, urgentCount, needCount, staleCount) {
   const needDot = needCount > 0 ? '<span class="city-pill-dot"></span>' : '';
 
   bar.innerHTML = `
-    <button type="button" class="store-filter-pill ${state.storesFilter === 'all' ? 'active' : ''}" onclick="selectStoresFilter('all')">
+    <button type="button" class="store-filter-pill ${state.storesFilter === 'all' ? 'active' : ''}" data-action="select-stores-filter" data-filter="all">
       Все <span class="store-filter-count">${totalCount}</span>
     </button>
-    <button type="button" class="store-filter-pill is-urgent-filter ${state.storesFilter === 'urgent' ? 'active' : ''}" onclick="selectStoresFilter('urgent')">
+    <button type="button" class="store-filter-pill is-urgent-filter ${state.storesFilter === 'urgent' ? 'active' : ''}" data-action="select-stores-filter" data-filter="urgent">
       ${urgentDot}Срочные <span class="store-filter-count">${urgentCount}</span>
     </button>
-    <button type="button" class="store-filter-pill ${state.storesFilter === 'need' ? 'active' : ''}" onclick="selectStoresFilter('need')">
+    <button type="button" class="store-filter-pill ${state.storesFilter === 'need' ? 'active' : ''}" data-action="select-stores-filter" data-filter="need">
       ${needDot}Проблемы <span class="store-filter-count">${needCount}</span>
     </button>
-    <button type="button" class="store-filter-pill ${state.storesFilter === 'stale' ? 'active' : ''}" onclick="selectStoresFilter('stale')">
+    <button type="button" class="store-filter-pill ${state.storesFilter === 'stale' ? 'active' : ''}" data-action="select-stores-filter" data-filter="stale">
       7+ дн. <span class="store-filter-count">${staleCount}</span>
     </button>
   `;
@@ -4181,7 +4182,7 @@ function renderStores() {
           <div class="empty-icon-circle">${EMPTY_ICONS.store}</div>
           <div class="empty-title">Пока нет магазинов</div>
           <div class="empty-sub">${esc(emptySub)}</div>
-          <button type="button" class="empty-action-btn" onclick="openStoreModal()">
+          <button type="button" class="empty-action-btn" data-action="open-store-modal">
             ${PLUS_ICON}
             <span>Добавить магазин</span>
           </button>
@@ -4203,7 +4204,7 @@ function renderStores() {
       'Ничего не найдено',
       `По запросу «${storesSearchQuery}» магазинов не нашлось`,
       false,
-      { text: 'Сбросить поиск', onClick: 'clearStoresSearch(true)', subtle: true }
+      { text: 'Сбросить поиск', action: 'clear-stores-search', subtle: true }
     );
     return;
   }
@@ -4241,7 +4242,8 @@ function renderStores() {
 
   const showAllAction = {
     text: queryLower ? `Показать все (${filteredStores.length})` : 'Показать все',
-    onClick: "selectStoresFilter('all')",
+    action: 'select-stores-filter',
+    filter: 'all',
     subtle: true
   };
 
@@ -4363,7 +4365,7 @@ function renderArchivedStores() {
       'Ничего не найдено',
       `По запросу «${archiveSearchQuery}» в архиве ничего нет`,
       false,
-      { text: 'Сбросить поиск', onClick: 'clearArchiveSearch(true)', subtle: true }
+      { text: 'Сбросить поиск', action: 'clear-archive-search', subtle: true }
     );
     return;
   }
@@ -4385,13 +4387,13 @@ function renderArchivedStores() {
       : '';
 
     return `
-      <div class="card store-card" onclick="openStoreDetail('${s.id}')">
+      <div class="card store-card" data-action="open-store-detail" data-store-id="${esc(s.id)}">
         <div class="store-info">
           <div class="store-title">${esc(s.name)}${noteHtml}</div>
           ${(chipHtml || hasAddr) ? `<div class="store-sub">${chipHtml}${hasAddr ? esc(s.address) : ''}</div>` : ''}
           ${metaParts.length ? `<div class="task-card-date">${esc(metaParts.join(' · '))}</div>` : ''}
         </div>
-        <button type="button" class="btn-sm btn-ghost" onclick="restoreStore('${s.id}', event)">Вернуть</button>
+        <button type="button" class="btn-sm btn-ghost" data-action="restore-store" data-store-id="${esc(s.id)}">Вернуть</button>
       </div>
     `;
   }).join('');
@@ -4460,7 +4462,7 @@ function openStoreActionsModal() {
   if (listEl) {
     const rows = [];
     rows.push(`
-      <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionEdit()">
+      <button type="button" class="settings-row settings-row-btn settings-row-interactive" data-action="store-action-edit">
         <div class="settings-row-icon is-accent" aria-hidden="true">${EDIT_ICON}</div>
         <div class="settings-row-info">
           <div class="settings-row-title">Редактировать магазин</div>
@@ -4471,7 +4473,7 @@ function openStoreActionsModal() {
     if (archived) {
       rows.push(`<div class="settings-divider"></div>`);
       rows.push(`
-        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionRestore()">
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" data-action="store-action-restore">
           <div class="settings-row-icon is-ok" aria-hidden="true">${RESTORE_ICON}</div>
           <div class="settings-row-info">
             <div class="settings-row-title">Восстановить магазин</div>
@@ -4482,7 +4484,7 @@ function openStoreActionsModal() {
       if (getCurrentUser().isAdmin) {
         rows.push(`<div class="settings-divider"></div>`);
         rows.push(`
-          <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionDelete()">
+          <button type="button" class="settings-row settings-row-btn settings-row-interactive" data-action="store-action-delete">
             <div class="settings-row-icon is-danger" aria-hidden="true">${TRASH_ICON}</div>
             <div class="settings-row-info">
               <div class="settings-row-title is-danger">Удалить магазин</div>
@@ -4494,7 +4496,7 @@ function openStoreActionsModal() {
     } else {
       rows.push(`<div class="settings-divider"></div>`);
       rows.push(`
-        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="storeActionArchive()">
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" data-action="store-action-archive">
           <div class="settings-row-icon" aria-hidden="true">${ARCHIVE_BOX_ICON}</div>
           <div class="settings-row-info">
             <div class="settings-row-title">В архив</div>
@@ -4568,7 +4570,7 @@ function renderMediaGridHtml(task) {
       : (uploadStatus === 'pending' ? '<span class="media-tile-status">↑</span>' : '');
 
     return `
-      <div class="media-tile" onclick="openMediaLightbox('${task.id}', ${idx})">
+      <div class="media-tile" data-action="open-lightbox" data-task-id="${esc(task.id)}" data-index="${idx}">
         <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="${esc(task.part)}" loading="lazy" />
         ${statusOverlay}
       </div>
@@ -4970,12 +4972,12 @@ function renderStoreDetail() {
     if (hasAddress) {
       detailSubEl.innerHTML = `
         <div class="detail-address-row">
-          <button type="button" class="detail-address-pill" onclick="openYandexMaps('${store.id}', event)" title="Открыть в Яндекс Картах">
+          <button type="button" class="detail-address-pill" data-action="open-yandex-maps" data-store-id="${esc(store.id)}" title="Открыть в Яндекс Картах">
             <span class="detail-address-pin" aria-hidden="true">${YMAP_PIN_ICON}</span>
             <span class="detail-address-text">${esc(subParts.join(' · '))}</span>
             <span class="detail-address-ext" aria-hidden="true">${EXT_ARROW_ICON}</span>
           </button>
-          <button type="button" class="detail-address-copy-btn" onclick="copyStoreAddress('${store.id}', event)" title="Скопировать адрес" aria-label="Скопировать адрес">${COPY_ICON}</button>
+          <button type="button" class="detail-address-copy-btn" data-action="copy-store-address" data-store-id="${esc(store.id)}" title="Скопировать адрес" aria-label="Скопировать адрес">${COPY_ICON}</button>
         </div>
       `;
     } else {
@@ -5039,18 +5041,18 @@ function renderStoreDetail() {
           ${CHECK_ICON}
           <span>${esc(doneText)}</span>
         </div>
-        <button type="button" class="shift-route-btn is-done" onclick="reopenStoreVisit('${store.id}')">
+        <button type="button" class="shift-route-btn is-done" data-action="reopen-store-visit" data-store-id="${esc(store.id)}">
           <span>Вернуть</span>
         </button>
       `;
       shiftBar.classList.remove('hidden');
     } else if (route.inRoute && route.isMine) {
       shiftBar.innerHTML = `
-        <button type="button" class="shift-main-btn is-primary" onclick="handleDetailVisitAction()">
+        <button type="button" class="shift-main-btn is-primary" data-action="detail-visit-action">
           ${CHECK_ICON}
           <span>Завершить посещение</span>
         </button>
-        <button type="button" class="shift-route-btn is-mine" onclick="toggleStoreRoute('${store.id}')" title="Убрать из маршрута">
+        <button type="button" class="shift-route-btn is-mine" data-action="toggle-store-route" data-store-id="${esc(store.id)}" title="Убрать из маршрута">
           ${ROUTE_ICON}
           <span>В маршруте</span>
         </button>
@@ -5077,11 +5079,11 @@ function renderStoreDetail() {
       }
 
       shiftBar.innerHTML = `
-        <button type="button" class="${visitBtnClass}" onclick="handleDetailVisitAction()">
+        <button type="button" class="${visitBtnClass}" data-action="detail-visit-action">
           ${CHECK_ICON}
           <span>${esc(visitLabel)}</span>
         </button>
-        <button type="button" class="${routeBtnClass}" onclick="toggleStoreRoute('${store.id}')" title="${esc(routeBtnTitle)}">
+        <button type="button" class="${routeBtnClass}" data-action="toggle-store-route" data-store-id="${esc(store.id)}" title="${esc(routeBtnTitle)}">
           ${routeBtnIcon}
           <span>${esc(routeBtnLabel)}</span>
         </button>
@@ -5117,9 +5119,9 @@ function renderStoreDetail() {
               <div class="visit-finish-prompt-title">Все дела закрыты</div>
               <div class="visit-finish-prompt-sub">Если осмотр закончен — можно завершить посещение</div>
             </div>
-            <button type="button" class="visit-finish-dismiss" onclick="dismissVisitFinishPrompt()" title="Скрыть" aria-label="Скрыть">×</button>
+            <button type="button" class="visit-finish-dismiss" data-action="dismiss-visit-finish" title="Скрыть" aria-label="Скрыть">×</button>
           </div>
-          <button type="button" class="visit-finish-cta" onclick="completeStoreVisit('${store.id}')">
+          <button type="button" class="visit-finish-cta" data-action="complete-store-visit" data-store-id="${esc(store.id)}">
             ${CHECK_ICON}
             <span>Завершить посещение</span>
           </button>
@@ -5146,8 +5148,8 @@ function renderStoreDetail() {
       const canEditTask = t.kind !== 'admin' || getCurrentUser().isAdmin;
       const headerActionsHtml = !archived
         ? `<div class="task-header-actions">
-             <button type="button" class="icon-btn" onclick="triggerExistingTaskMedia('${t.id}')" title="Добавить фото" aria-label="Добавить фото">${CAM_ICON}</button>
-             ${canEditTask ? `<button type="button" class="icon-btn" onclick="openEditTaskModal('${t.id}')" title="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}" aria-label="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}">${EDIT_ICON}</button>` : ''}
+             <button type="button" class="icon-btn" data-action="trigger-existing-task-media" data-task-id="${esc(t.id)}" title="Добавить фото" aria-label="Добавить фото">${CAM_ICON}</button>
+             ${canEditTask ? `<button type="button" class="icon-btn" data-action="open-edit-task" data-task-id="${esc(t.id)}" title="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}" aria-label="${t.kind === 'admin' ? 'Изменить задачу' : 'Изменить проблему'}">${EDIT_ICON}</button>` : ''}
            </div>`
         : '';
 
@@ -5162,20 +5164,20 @@ function renderStoreDetail() {
       } else if (viewers.length === 1) {
         viewersInlineHtml = `<span class="task-viewers-inline">${EYE_ICON}<span>${esc(viewers[0].name)}</span></span>`;
       } else if (expandedViewersTaskIds.has(t.id)) {
-        viewersInlineHtml = `<button type="button" class="task-viewers-btn" onclick="toggleTaskViewers('${esc(t.id)}', event)">${EYE_ICON}<span>${esc(viewers.map(v => v.name).join(', '))}</span></button>`;
+        viewersInlineHtml = `<button type="button" class="task-viewers-btn" data-action="toggle-task-viewers" data-task-id="${esc(t.id)}">${EYE_ICON}<span>${esc(viewers.map(v => v.name).join(', '))}</span></button>`;
       } else {
         const myUid = String(getCurrentUser().id || '').trim();
         const colleagues = myUid ? viewers.filter(v => String(v.id || '').trim() !== myUid) : viewers;
         const primaryViewer = colleagues.length ? colleagues[colleagues.length - 1] : viewers[0];
         const firstName = String(primaryViewer.name || '').trim().split(/\s+/)[0] || primaryViewer.name;
         const restCount = viewers.length - 1;
-        viewersInlineHtml = `<button type="button" class="task-viewers-btn" onclick="toggleTaskViewers('${esc(t.id)}', event)">${EYE_ICON}<span>${esc(firstName)} <span class="viewers-more-hint">и ещё ${restCount}</span></span></button>`;
+        viewersInlineHtml = `<button type="button" class="task-viewers-btn" data-action="toggle-task-viewers" data-task-id="${esc(t.id)}">${EYE_ICON}<span>${esc(firstName)} <span class="viewers-more-hint">и ещё ${restCount}</span></span></button>`;
       }
 
       const actionsHtml = !archived
         ? `<div class="task-actions">
-             <button type="button" class="btn-confirm" onclick="completeTask('${t.id}', this)">${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</button>
-             <button type="button" class="btn-complete-report" onclick="openCompleteReportModal('${t.id}')" title="Закрыть с фото и комментарием">${REPORT_ICON}<span>Отчёт</span></button>
+             <button type="button" class="btn-confirm" data-action="complete-task" data-task-id="${esc(t.id)}">${t.kind === 'admin' ? 'Выполнено' : 'Решено'}</button>
+             <button type="button" class="btn-complete-report" data-action="open-complete-report" data-task-id="${esc(t.id)}" title="Закрыть с фото и комментарием">${REPORT_ICON}<span>Отчёт</span></button>
            </div>`
         : '';
 
@@ -5218,7 +5220,7 @@ function renderStoreDetail() {
           ? '<span class="archive-media-role">После</span>'
           : '';
         thumbHtml = `
-          <div class="archive-thumb-wrap" onclick="openMediaLightbox('${t.id}', ${showIdx})">
+          <div class="archive-thumb-wrap" data-action="open-lightbox" data-task-id="${esc(t.id)}" data-index="${showIdx}">
             <img src="${esc(src)}" referrerpolicy="no-referrer" alt="Фото" />
             ${roleBadgeHtml}
             ${media.length > 1 ? `<span class="archive-media-count">+${media.length - 1}</span>` : ''}
@@ -5240,7 +5242,7 @@ function renderStoreDetail() {
               <div class="task-card-title" style="font-size: 15px;">${esc(reportText)}</div>
               <div class="task-card-date">${esc(metaParts.filter(Boolean).join(' · '))}</div>
             </div>
-            ${!archived ? `<button type="button" class="btn-sm btn-ghost" onclick="deleteVisitReport('${t.id}')">Удалить</button>` : ''}
+            ${!archived ? `<button type="button" class="btn-sm btn-ghost" data-action="delete-visit-report" data-task-id="${esc(t.id)}">Удалить</button>` : ''}
           </div>
         `;
       }
@@ -5259,7 +5261,7 @@ function renderStoreDetail() {
             ${resNoteHtml}
             <div class="task-card-date">${esc(metaParts.filter(Boolean).join(' · '))}</div>
           </div>
-          ${!archived ? `<button type="button" class="btn-sm btn-ghost" onclick="restoreTask('${t.id}')">Вернуть</button>` : ''}
+          ${!archived ? `<button type="button" class="btn-sm btn-ghost" data-action="restore-task" data-task-id="${esc(t.id)}">Вернуть</button>` : ''}
         </div>
       `;
     }).join('');
@@ -5268,7 +5270,7 @@ function renderStoreDetail() {
     if (missingCount > 0 && !loadedFullArchiveStoreIds.has(store.id)) {
       const isLoadingThis = loadingStoreArchiveId === store.id;
       archiveBox.innerHTML += `
-        <button type="button" class="btn-load-more-archive" onclick="loadFullStoreArchive('${esc(store.id)}')" ${isLoadingThis ? 'disabled' : ''}>
+        <button type="button" class="btn-load-more-archive" data-action="load-full-archive" data-store-id="${esc(store.id)}" ${isLoadingThis ? 'disabled' : ''}>
           ${isLoadingThis ? 'Загружаю историю...' : `Показать всю историю (ещё ${missingCount})`}
         </button>
       `;
@@ -5401,7 +5403,7 @@ function renderModalCityPicker() {
   }
 
   box.innerHTML = cities.map(c => `
-    <button type="button" class="city-choice-btn ${modalSelectedCity === c ? 'active' : ''}" data-city="${esc(c)}" onclick="pickModalCity(this.dataset.city)">
+    <button type="button" class="city-choice-btn ${modalSelectedCity === c ? 'active' : ''}" data-action="pick-modal-city" data-city="${esc(c)}">
       ${esc(c)}
     </button>
   `).join('');
@@ -5631,7 +5633,7 @@ function renderModalMediaGrid() {
     return `
       <div class="modal-media-item">
         <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="Фото" />
-        <button type="button" class="modal-media-remove" onclick="removeModalMedia(${idx})">×</button>
+        <button type="button" class="modal-media-remove" data-action="remove-modal-media" data-index="${idx}">×</button>
       </div>
     `;
   }).join('');
@@ -6072,7 +6074,7 @@ function renderCompleteMediaGrid() {
     return `
       <div class="modal-media-item">
         <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="Фото результата" />
-        <button type="button" class="modal-media-remove" onclick="removeCompleteMedia(${idx})">×</button>
+        <button type="button" class="modal-media-remove" data-action="remove-complete-media" data-index="${idx}">×</button>
       </div>
     `;
   }).join('');
@@ -6100,7 +6102,7 @@ function renderVisitReportMediaGrid() {
     return `
       <div class="modal-media-item">
         <img src="${esc(thumbSrc)}" referrerpolicy="no-referrer" alt="Фото отчёта" />
-        <button type="button" class="modal-media-remove" onclick="removeVisitReportMedia(${idx})">×</button>
+        <button type="button" class="modal-media-remove" data-action="remove-visit-report-media" data-index="${idx}">×</button>
       </div>
     `;
   }).join('');

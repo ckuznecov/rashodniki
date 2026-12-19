@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ReCon</title>
-  <link rel="stylesheet" href="style.css?v=1.9.2" />
+  <link rel="stylesheet" href="style.css?v=1.9.3" />
 </head>
 <body>
 
@@ -33,13 +33,13 @@
         maxlength="6"
         autocomplete="one-time-code"
         placeholder="000000"
-        oninput="handleAuthCodeInput(this)"
-        onkeydown="if(event.key==='Enter') submitLoginCode()"
+        data-input="auth-code"
+        data-keydown="submit-login"
       />
 
       <div class="auth-error hidden" id="authError"></div>
 
-      <button type="button" class="btn" id="authSubmitBtn" onclick="submitLoginCode()">Войти</button>
+      <button type="button" class="btn" id="authSubmitBtn" data-action="submit-login">Войти</button>
     </div>
   </div>
 
@@ -56,13 +56,13 @@
       </div>
 
       <div class="topbar-right-actions" id="topbarRightSlot">
-        <button type="button" class="topbar-action-btn is-icon-only hidden" id="storesSearchBtn" onclick="openStoresSearch()" title="Поиск" aria-label="Поиск магазинов">
+        <button type="button" class="topbar-action-btn is-icon-only hidden" id="storesSearchBtn" data-action="open-stores-search" title="Поиск" aria-label="Поиск магазинов">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7"/>
             <line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
         </button>
-        <button type="button" class="topbar-action-btn hidden" id="storesArchiveBtn" onclick="openArchiveView()" title="Архив магазинов" aria-label="Архив магазинов">
+        <button type="button" class="topbar-action-btn hidden" id="storesArchiveBtn" data-action="open-archive-view" title="Архив магазинов" aria-label="Архив магазинов">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="21 8 21 21 3 21 3 8"/>
             <rect x="1" y="3" width="22" height="5" rx="1"/>
@@ -70,7 +70,7 @@
           </svg>
           <span class="stores-hdr-badge hidden" id="storesArchiveBadge">0</span>
         </button>
-        <button type="button" class="topbar-city-btn hidden" id="topbarCityBtn" onclick="openCitySwitchModal()" aria-label="Выбрать город">
+        <button type="button" class="topbar-city-btn hidden" id="topbarCityBtn" data-action="open-city-switch" aria-label="Выбрать город">
           <span class="topbar-city-label" id="topbarCityLabel">Все</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="6 9 12 15 18 9"/>
@@ -84,7 +84,7 @@
   <!-- Шапка экрана «Архив магазинов» -->
   <div class="topbar archive-topbar hidden" id="archiveTopbar">
     <div class="archive-topbar-row">
-      <button type="button" class="detail-back-btn" id="archiveBackBtn" onclick="closeArchiveView()" aria-label="Назад">
+      <button type="button" class="detail-back-btn" id="archiveBackBtn" data-action="close-archive-view" aria-label="Назад">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
           <line x1="19" y1="12" x2="5" y2="12"/>
           <polyline points="12 19 5 12 12 5"/>
@@ -97,7 +97,7 @@
       </div>
       <div class="archive-topbar-right">
         <span class="detail-topbar-city hidden" id="archiveTopbarCity"></span>
-        <button type="button" class="stores-hdr-btn is-icon-only hidden" id="archiveSearchBtn" onclick="openArchiveSearch()" title="Поиск в архиве" aria-label="Поиск в архиве">
+        <button type="button" class="stores-hdr-btn is-icon-only hidden" id="archiveSearchBtn" data-action="open-archive-search" title="Поиск в архиве" aria-label="Поиск в архиве">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7"/>
             <line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -110,7 +110,7 @@
 
   <!-- Шапка со стрелкой «Назад» для экрана магазина (видна в APK и браузере) -->
   <div class="detail-topbar hidden" id="detailTopbar">
-    <button type="button" class="detail-back-btn" onclick="closeStoreDetail()" aria-label="Назад">
+    <button type="button" class="detail-back-btn" data-action="close-store-detail" aria-label="Назад">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
         <line x1="19" y1="12" x2="5" y2="12"/>
         <polyline points="12 19 5 12 12 5"/>
@@ -151,12 +151,12 @@
             maxlength="100"
             autocomplete="off"
             placeholder="Магазин, адрес или проблема..."
-            oninput="handleStoresSearchInput(this)"
-            onkeydown="if(event.key==='Escape') closeStoresSearch()"
+            data-input="stores-search"
+            data-keydown="close-stores-search"
           />
-          <button type="button" class="inline-search-clear hidden" id="storesSearchClearBtn" onclick="clearStoresSearch(true)" aria-label="Очистить">×</button>
+          <button type="button" class="inline-search-clear hidden" id="storesSearchClearBtn" data-action="clear-stores-search" aria-label="Очистить">×</button>
         </div>
-        <button type="button" class="inline-search-cancel" onclick="closeStoresSearch()">Отмена</button>
+        <button type="button" class="inline-search-cancel" data-action="close-stores-search">Отмена</button>
       </div>
     </div>
     <div class="stores-filter-bar hidden" id="storesFilterBar"></div>
@@ -164,7 +164,7 @@
   </div>
 
   <!-- Кнопка «Добавить магазин» под большой палец -->
-  <button type="button" class="fab-add-store hidden" id="storesFabBtn" onclick="openStoreModal()" title="Добавить магазин" aria-label="Добавить магазин">
+  <button type="button" class="fab-add-store hidden" id="storesFabBtn" data-action="open-store-modal" title="Добавить магазин" aria-label="Добавить магазин">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <line x1="12" y1="5" x2="12" y2="19"/>
       <line x1="5" y1="12" x2="19" y2="12"/>
@@ -180,15 +180,15 @@
   <div class="container has-bottom-nav hidden" id="viewAdmin">
     <!-- Сводка по выбранному городу -->
     <div class="admin-kpi-grid" id="adminKpiGrid">
-      <button type="button" class="admin-kpi-card" onclick="openAdminKpiTarget('urgent')">
+      <button type="button" class="admin-kpi-card" data-action="open-admin-kpi" data-target="urgent">
         <span class="admin-kpi-value is-urgent" id="adminKpiUrgent">0</span>
         <span class="admin-kpi-label">Срочные</span>
       </button>
-      <button type="button" class="admin-kpi-card" onclick="openAdminKpiTarget('route')">
+      <button type="button" class="admin-kpi-card" data-action="open-admin-kpi" data-target="route">
         <span class="admin-kpi-value is-accent" id="adminKpiRoute">0</span>
         <span class="admin-kpi-label" id="adminKpiRouteSub">В поле</span>
       </button>
-      <button type="button" class="admin-kpi-card" onclick="openAdminKpiTarget('stale')">
+      <button type="button" class="admin-kpi-card" data-action="open-admin-kpi" data-target="stale">
         <span class="admin-kpi-value is-warn" id="adminKpiStale">0</span>
         <span class="admin-kpi-label">7+ дней</span>
       </button>
@@ -199,8 +199,8 @@
       <div class="sheet-section-label">Режим интерфейса</div>
       <div class="admin-context-card">
         <div class="admin-role-segmented">
-          <button type="button" class="admin-role-btn active" id="adminModeBtn" onclick="setAdminViewMode('admin')">Админ</button>
-          <button type="button" class="admin-role-btn" id="techModeBtn" onclick="setAdminViewMode('technician')">СПВ</button>
+          <button type="button" class="admin-role-btn active" id="adminModeBtn" data-action="set-admin-mode" data-mode="admin">Админ</button>
+          <button type="button" class="admin-role-btn" id="techModeBtn" data-action="set-admin-mode" data-mode="technician">СПВ</button>
         </div>
         <div class="admin-role-hint" id="adminRoleHint">Полный обзор всех городов и распределения команды</div>
       </div>
@@ -210,7 +210,7 @@
     <div class="sheet-section">
       <div class="admin-section-row">
         <div class="sheet-section-label">Задачи по магазинам</div>
-        <button type="button" class="admin-inline-cta" onclick="openBulkTaskModal()">
+        <button type="button" class="admin-inline-cta" data-action="open-bulk-task-modal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="12" y1="5" x2="12" y2="19"/>
             <line x1="5" y1="12" x2="19" y2="12"/>
@@ -225,7 +225,7 @@
     <div class="sheet-section">
       <div class="sheet-section-label">Команда</div>
       <div class="settings-group profile-settings-group">
-        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="openTeamModal()">
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" data-action="open-team-modal">
           <div class="settings-row-icon is-accent" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -272,7 +272,7 @@
       </div>
     </div>
 
-    <button type="button" class="telemost-card-btn" id="profileTelemostBtn" onclick="openYandexTelemost()">
+    <button type="button" class="telemost-card-btn" id="profileTelemostBtn" data-action="open-telemost">
       <span class="telemost-card-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="23 7 16 12 23 17 23 7"/>
@@ -304,7 +304,7 @@
           <span class="profile-stat-label" id="statFreshSub">Актуально</span>
         </div>
       </div>
-      <button type="button" class="profile-copy-shift-btn hidden" id="profileCopyShiftBtn" onclick="copyShiftSummary()">
+      <button type="button" class="profile-copy-shift-btn hidden" id="profileCopyShiftBtn" data-action="copy-shift-summary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
@@ -317,9 +317,9 @@
       <div class="sheet-section-label">Оформление</div>
       <div class="admin-context-card">
         <div class="theme-segmented" id="themeSegmented">
-          <button type="button" class="theme-seg-btn active" id="themeBtnAuto" onclick="pickThemePref('auto')">Авто</button>
-          <button type="button" class="theme-seg-btn" id="themeBtnLight" onclick="pickThemePref('light')">Светлая</button>
-          <button type="button" class="theme-seg-btn" id="themeBtnDark" onclick="pickThemePref('dark')">Тёмная</button>
+          <button type="button" class="theme-seg-btn active" id="themeBtnAuto" data-action="pick-theme" data-theme="auto">Авто</button>
+          <button type="button" class="theme-seg-btn" id="themeBtnLight" data-action="pick-theme" data-theme="light">Светлая</button>
+          <button type="button" class="theme-seg-btn" id="themeBtnDark" data-action="pick-theme" data-theme="dark">Тёмная</button>
         </div>
         <div class="admin-role-hint" id="themeHint">Подстраивается под тему телефона</div>
       </div>
@@ -338,7 +338,7 @@
             <div class="settings-row-title" id="profileSyncTitle">Данные актуальны</div>
             <div class="settings-row-sub" id="profileSyncSub">Очередь пуста</div>
           </div>
-          <button type="button" class="btn-sm btn-ghost" id="profileSyncBtn" onclick="refreshFromProfile()">Обновить</button>
+          <button type="button" class="btn-sm btn-ghost" id="profileSyncBtn" data-action="refresh-profile">Обновить</button>
         </div>
       </div>
     </div>
@@ -360,7 +360,7 @@
           <span class="settings-pill is-ok hidden" id="pushStatusBadge">
             <span class="settings-pill-dot"></span>Активны
           </span>
-          <button type="button" class="btn-sm btn-push-enable hidden" id="pushEnableBtn" onclick="enablePushFromModal()">Включить</button>
+          <button type="button" class="btn-sm btn-push-enable hidden" id="pushEnableBtn" data-action="enable-push">Включить</button>
         </div>
 
         <div class="settings-divider hidden" id="notifyDivider"></div>
@@ -377,7 +377,7 @@
             <div class="settings-row-sub" id="tgNotifySub">Только push-уведомления в приложении</div>
           </div>
           <span class="switch switch-accent">
-            <input type="checkbox" id="tgNotifyInput" onchange="toggleTgNotify(this)" />
+            <input type="checkbox" id="tgNotifyInput" data-change="toggle-tg-notify" />
             <span class="switch-slider"></span>
           </span>
         </label>
@@ -387,7 +387,7 @@
     <div class="sheet-section" id="profileHelpSection">
       <div class="sheet-section-label">Справка</div>
       <div class="settings-group profile-settings-group">
-        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="openOnboardingModal(true)">
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" data-action="open-onboarding">
           <div class="settings-row-icon is-accent" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"/>
@@ -407,10 +407,10 @@
     </div>
 
     <div class="profile-logout-wrap hidden" id="accountLogoutWrap">
-      <button type="button" class="btn-modal-danger" onclick="logoutAccount()">Выйти из аккаунта</button>
+      <button type="button" class="btn-modal-danger" data-action="logout">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.9.2</div>
+    <div class="account-version">ReCon · v1.9.3</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -428,12 +428,12 @@
           maxlength="100"
           autocomplete="off"
           placeholder="Поиск в архиве..."
-          oninput="handleArchiveSearchInput(this)"
-          onkeydown="if(event.key==='Escape') closeArchiveSearch()"
+          data-input="archive-search"
+          data-keydown="close-archive-search"
         />
-        <button type="button" class="inline-search-clear hidden" id="archiveSearchClearBtn" onclick="clearArchiveSearch(true)" aria-label="Очистить">×</button>
+        <button type="button" class="inline-search-clear hidden" id="archiveSearchClearBtn" data-action="clear-archive-search" aria-label="Очистить">×</button>
       </div>
-      <button type="button" class="inline-search-cancel" onclick="closeArchiveSearch()">Отмена</button>
+      <button type="button" class="inline-search-cancel" data-action="close-archive-search">Отмена</button>
     </div>
     <div id="archivedStoresList"></div>
   </div>
@@ -448,7 +448,7 @@
           <div class="detail-title" id="detailName"></div>
           <div class="detail-visit-line hidden" id="detailVisitLine"></div>
         </div>
-        <button type="button" class="detail-edit-icon-btn" id="detailMoreBtn" onclick="openStoreActionsModal()" title="Действия с магазином" aria-label="Действия с магазином">
+        <button type="button" class="detail-edit-icon-btn" id="detailMoreBtn" data-action="open-store-actions" title="Действия с магазином" aria-label="Действия с магазином">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <circle cx="5" cy="12" r="1.9"/>
             <circle cx="12" cy="12" r="1.9"/>
@@ -461,7 +461,7 @@
       <div class="detail-address" id="detailSub"></div>
 
       <!-- Постоянная заметка по магазину -->
-      <div class="store-note-box hidden" id="detailStoreNote" onclick="toggleDetailStoreNote()">
+      <div class="store-note-box hidden" id="detailStoreNote" data-action="toggle-detail-note">
         <svg class="store-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
           <polyline points="14 2 14 8 20 8"/>
@@ -482,8 +482,8 @@
 
     <!-- Переключатель внутри магазина -->
     <div class="inner-segmented">
-      <button class="seg-btn active" id="storeTabOpen" onclick="switchStoreTab('open')">Активные (0)</button>
-      <button class="seg-btn" id="storeTabArchive" onclick="switchStoreTab('archive')">История (0)</button>
+      <button class="seg-btn active" id="storeTabOpen" data-action="switch-store-tab" data-tab="open">Активные (0)</button>
+      <button class="seg-btn" id="storeTabArchive" data-action="switch-store-tab" data-tab="archive">История (0)</button>
     </div>
 
     <!-- Активные замены магазина -->
@@ -500,7 +500,7 @@
 
   <!-- Нижняя панель навигации: Маршрут | Магазины | Профиль -->
   <nav class="main-bottom-nav" id="mainBottomNav" aria-label="Навигация">
-    <button type="button" class="bottom-nav-btn" id="tabRoute" onclick="switchTab('route')" aria-label="Маршрут">
+    <button type="button" class="bottom-nav-btn" id="tabRoute" data-action="switch-tab" data-tab="route" aria-label="Маршрут">
       <span class="bottom-nav-icon-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="6" cy="19" r="2.6"/>
@@ -512,7 +512,7 @@
       <span class="bottom-nav-label">Маршрут</span>
     </button>
 
-    <button type="button" class="bottom-nav-btn active" id="tabStores" onclick="switchTab('stores')" aria-label="Магазины">
+    <button type="button" class="bottom-nav-btn active" id="tabStores" data-action="switch-tab" data-tab="stores" aria-label="Магазины">
       <span class="bottom-nav-icon-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 9l2-4h14l2 4"/>
@@ -523,7 +523,7 @@
       <span class="bottom-nav-label">Магазины</span>
     </button>
 
-    <button type="button" class="bottom-nav-btn hidden" id="tabAdmin" onclick="switchTab('admin')" aria-label="Управление">
+    <button type="button" class="bottom-nav-btn hidden" id="tabAdmin" data-action="switch-tab" data-tab="admin" aria-label="Управление">
       <span class="bottom-nav-icon-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="7" height="7" rx="1.5"/>
@@ -536,7 +536,7 @@
       <span class="bottom-nav-label">Управление</span>
     </button>
 
-    <button type="button" class="bottom-nav-btn" id="tabProfile" onclick="switchTab('profile')" aria-label="Профиль">
+    <button type="button" class="bottom-nav-btn" id="tabProfile" data-action="switch-tab" data-tab="profile" aria-label="Профиль">
       <span class="bottom-nav-icon-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -551,21 +551,21 @@
   <!-- Закреплённая нижняя панель внутри магазина: [Проблема] [Отчёт] [Фото-старт] -->
   <div class="detail-bottom-bar hidden" id="detailBottomBar">
     <div class="detail-bottom-row">
-      <button type="button" class="btn-add-task-fixed" onclick="openAddTaskModal()">
+      <button type="button" class="btn-add-task-fixed" data-action="open-add-task">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="12" y1="5" x2="12" y2="19"/>
           <line x1="5" y1="12" x2="19" y2="12"/>
         </svg>
         <span>Проблема</span>
       </button>
-      <button type="button" class="btn-visit-report-fixed" onclick="openVisitReportModal()">
+      <button type="button" class="btn-visit-report-fixed" data-action="open-visit-report">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 11l3 3L22 4"/>
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
         </svg>
         <span>Отчёт</span>
       </button>
-      <button type="button" class="btn-photo-start-fixed" onclick="triggerPhotoStart()" title="Фото-старт проблемы" aria-label="Создать проблему с фото">
+      <button type="button" class="btn-photo-start-fixed" data-action="trigger-photo-start" title="Фото-старт проблемы" aria-label="Создать проблему с фото">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
           <circle cx="12" cy="13" r="4"/>
@@ -575,38 +575,38 @@
   </div>
 
   <!-- Единые скрытые input: камера (capture) и галерея (несколько / одно фото) -->
-  <input type="file" id="unifiedCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleUnifiedMediaInputChange(event)" />
-  <input type="file" id="unifiedGalleryMultiInput" accept="image/*" multiple class="hidden" onchange="handleUnifiedMediaInputChange(event)" />
-  <input type="file" id="unifiedGallerySingleInput" accept="image/*" class="hidden" onchange="handleUnifiedMediaInputChange(event)" />
+  <input type="file" id="unifiedCameraInput" accept="image/*" capture="environment" class="hidden" data-change="unified-media" />
+  <input type="file" id="unifiedGalleryMultiInput" accept="image/*" multiple class="hidden" data-change="unified-media" />
+  <input type="file" id="unifiedGallerySingleInput" accept="image/*" class="hidden" data-change="unified-media" />
 
   <!-- Шторка: новый / редактирование магазина -->
-  <div class="modal-bg" id="storeModal" onclick="closeModal('storeModal', event)">
-    <div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="storeModal" data-backdrop-close="modal">
+    <div class="modal">
       <div class="sheet-handle"></div>
       <h3 id="storeModalTitle">Новый магазин</h3>
-      <input class="input" id="storeNameInput" type="text" maxlength="80" enterkeyhint="next" placeholder="Название магазина *" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('storeAddrInput')?.focus();}" />
+      <input class="input" id="storeNameInput" type="text" maxlength="80" enterkeyhint="next" placeholder="Название магазина *" data-keydown="focus-next" data-focus-target="storeAddrInput" />
       <div class="city-picker-wrap hidden" id="storeCityWrap">
         <div class="city-picker-label">Город</div>
         <div class="city-picker-pills" id="storeCityPills"></div>
       </div>
-      <input class="input" id="storeAddrInput" type="text" maxlength="160" enterkeyhint="next" placeholder="Адрес (необязательно)" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('storeNoteInput')?.focus();}" />
+      <input class="input" id="storeAddrInput" type="text" maxlength="160" enterkeyhint="next" placeholder="Адрес (необязательно)" data-keydown="focus-next" data-focus-target="storeNoteInput" />
       <textarea class="input textarea" id="storeNoteInput" rows="3" maxlength="600" placeholder="Постоянная заметка (вход, где база, код двери, контакты...)"></textarea>
-      <button class="btn" id="saveStoreBtn" onclick="saveStore()">Сохранить</button>
+      <button class="btn" id="saveStoreBtn" data-action="save-store">Сохранить</button>
 
       <div class="modal-divider-wrap hidden" id="modalArchiveWrap">
-        <button type="button" class="btn-modal-secondary" onclick="archiveCurrentStore()">В архив</button>
+        <button type="button" class="btn-modal-secondary" data-action="archive-current-store">В архив</button>
       </div>
     </div>
   </div>
 
   <!-- Шторка: добавить / редактировать расходник (несколько фото) -->
-  <div class="modal-bg" id="taskModal" onclick="closeModal('taskModal', event)">
-    <div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="taskModal" data-backdrop-close="modal">
+    <div class="modal">
       <div class="sheet-handle"></div>
       <h3 id="taskModalTitle">Новая проблема</h3>
       <div class="task-modal-store-sub hidden" id="taskModalStoreSub"></div>
-      <input class="input" id="partInput" type="text" maxlength="140" enterkeyhint="next" placeholder="Что случилось или что нужно? *" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('noteInput')?.focus();}" />
-      <input class="input" id="noteInput" type="text" maxlength="300" enterkeyhint="done" placeholder="Комментарий (необязательно)" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTask();}" />
+      <input class="input" id="partInput" type="text" maxlength="140" enterkeyhint="next" placeholder="Что случилось или что нужно? *" data-keydown="focus-next" data-focus-target="noteInput" />
+      <input class="input" id="noteInput" type="text" maxlength="300" enterkeyhint="done" placeholder="Комментарий (необязательно)" data-keydown="save-task-enter" />
 
       <label class="urgent-toggle">
         <span class="urgent-toggle-label">
@@ -614,7 +614,7 @@
           Срочно
         </span>
         <span class="switch">
-          <input type="checkbox" id="urgentInput" onchange="haptic('light')" />
+          <input type="checkbox" id="urgentInput" data-change="haptic-light" />
           <span class="switch-slider"></span>
         </span>
       </label>
@@ -622,27 +622,27 @@
       <div class="modal-media-grid hidden" id="taskMediaGrid"></div>
 
       <div class="photo-picker-split">
-        <button type="button" class="photo-picker-btn is-camera" onclick="pickMedia('task', 'camera')">
+        <button type="button" class="photo-picker-btn is-camera" data-action="pick-media" data-kind="task" data-source="camera">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           <span>Сделать фото</span>
         </button>
-        <button type="button" class="photo-picker-btn" onclick="pickMedia('task', 'gallery')">
+        <button type="button" class="photo-picker-btn" data-action="pick-media" data-kind="task" data-source="gallery">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           <span>Из галереи</span>
         </button>
       </div>
 
-      <button class="btn" id="saveTaskBtn" onclick="saveTask()">Добавить</button>
+      <button class="btn" id="saveTaskBtn" data-action="save-task">Добавить</button>
 
       <div class="modal-divider-wrap hidden" id="modalDeleteTaskWrap">
-        <button type="button" class="btn-modal-danger" id="deleteTaskBtn" onclick="deleteCurrentTask()">Удалить проблему</button>
+        <button type="button" class="btn-modal-danger" id="deleteTaskBtn" data-action="delete-current-task">Удалить проблему</button>
       </div>
     </div>
   </div>
 
   <!-- Шторка: выбор магазинов в маршрут на сегодня -->
-  <div class="modal-bg" id="routePickerModal" onclick="closeModal('routePickerModal', event)">
-    <div class="modal modal-picker" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="routePickerModal" data-backdrop-close="modal">
+    <div class="modal modal-picker">
       <div class="sheet-handle"></div>
       <div class="picker-header">
         <h3>Маршрут на сегодня</h3>
@@ -654,18 +654,18 @@
         type="search"
         maxlength="100"
         placeholder="Поиск магазина или адреса..."
-        oninput="handleRoutePickerSearch(this)"
+        data-input="route-picker-search"
       />
       <div class="route-picker-list" id="routePickerList"></div>
       <div class="picker-footer">
-        <button type="button" class="btn" onclick="closeModal('routePickerModal')">Готово</button>
+        <button type="button" class="btn" data-action="close-modal" data-modal-id="routePickerModal">Готово</button>
       </div>
     </div>
   </div>
 
   <!-- Шторка быстрого выбора города (открывается по чипу в шапке) -->
-  <div class="modal-bg" id="citySwitchModal" onclick="closeModal('citySwitchModal', event)">
-    <div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="citySwitchModal" data-backdrop-close="modal">
+    <div class="modal">
       <div class="sheet-handle"></div>
       <h3>Город</h3>
       <div class="settings-group" id="citySwitchList"></div>
@@ -673,8 +673,8 @@
   </div>
 
   <!-- Шторка админа: управление командой и блокировка -->
-  <div class="modal-bg" id="teamModal" onclick="closeModal('teamModal', event)">
-    <div class="modal modal-picker" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="teamModal" data-backdrop-close="modal">
+    <div class="modal modal-picker">
       <div class="sheet-handle"></div>
       <div class="picker-header">
         <h3>Команда</h3>
@@ -682,20 +682,20 @@
       </div>
       <div class="route-picker-list" id="teamModalList"></div>
       <div class="picker-footer">
-        <button type="button" class="btn" onclick="closeModal('teamModal')">Закрыть</button>
+        <button type="button" class="btn" data-action="close-modal" data-modal-id="teamModal">Закрыть</button>
       </div>
     </div>
   </div>
 
   <!-- Шторка админа: новая массовая задача -->
-  <div class="modal-bg" id="bulkTaskModal" onclick="closeModal('bulkTaskModal', event)">
-    <div class="modal modal-picker" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="bulkTaskModal" data-backdrop-close="modal">
+    <div class="modal modal-picker">
       <div class="sheet-handle"></div>
       <h3>Новая задача</h3>
 
       <div id="bulkCreateView" class="bulk-scroll-body">
-        <input class="input" id="bulkPartInput" type="text" maxlength="140" enterkeyhint="next" placeholder="Что нужно сделать? *" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('bulkNoteInput')?.focus();}" />
-        <input class="input" id="bulkNoteInput" type="text" maxlength="300" enterkeyhint="done" placeholder="Комментарий (необязательно)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" />
+        <input class="input" id="bulkPartInput" type="text" maxlength="140" enterkeyhint="next" placeholder="Что нужно сделать? *" data-keydown="focus-next" data-focus-target="bulkNoteInput" />
+        <input class="input" id="bulkNoteInput" type="text" maxlength="300" enterkeyhint="done" placeholder="Комментарий (необязательно)" data-keydown="blur-enter" />
 
         <label class="urgent-toggle">
           <span class="urgent-toggle-label">
@@ -703,22 +703,22 @@
             Срочно (придёт уведомление)
           </span>
           <span class="switch">
-            <input type="checkbox" id="bulkUrgentInput" onchange="haptic('light')" />
+            <input type="checkbox" id="bulkUrgentInput" data-change="haptic-light" />
             <span class="switch-slider"></span>
           </span>
         </label>
 
         <div class="bulk-photo-preview hidden" id="bulkPhotoPreview">
           <img id="bulkPhotoImg" src="" alt="Фото" />
-          <button type="button" class="modal-media-remove" onclick="clearBulkPhoto()" aria-label="Удалить фото">×</button>
+          <button type="button" class="modal-media-remove" data-action="clear-bulk-photo" aria-label="Удалить фото">×</button>
         </div>
 
         <div class="photo-picker-split">
-          <button type="button" class="photo-picker-btn is-camera" onclick="pickMedia('bulk', 'camera')">
+          <button type="button" class="photo-picker-btn is-camera" data-action="pick-media" data-kind="bulk" data-source="camera">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             <span>Сделать фото</span>
           </button>
-          <button type="button" class="photo-picker-btn" onclick="pickMedia('bulk', 'gallery')">
+          <button type="button" class="photo-picker-btn" data-action="pick-media" data-kind="bulk" data-source="gallery">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
             <span>Из галереи</span>
           </button>
@@ -731,14 +731,14 @@
       </div>
 
       <div class="picker-footer" id="bulkCreateFooter">
-        <button type="button" class="btn" id="bulkSubmitBtn" onclick="submitBulkTask()">Поставить задачу</button>
+        <button type="button" class="btn" id="bulkSubmitBtn" data-action="submit-bulk-task">Поставить задачу</button>
       </div>
     </div>
   </div>
 
   <!-- Шторка админа: детализация и правка массовой задачи -->
-  <div class="modal-bg" id="bulkDetailModal" onclick="closeModal('bulkDetailModal', event)">
-    <div class="modal modal-picker" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="bulkDetailModal" data-backdrop-close="modal">
+    <div class="modal modal-picker">
       <div class="sheet-handle"></div>
       <div class="picker-header">
         <h3 id="bulkDetailTitle">Задача по магазинам</h3>
@@ -746,19 +746,19 @@
       </div>
       <div class="bulk-scroll-body" id="bulkDetailBody"></div>
       <div class="picker-footer" id="bulkDetailFooter">
-        <button type="button" class="btn" onclick="closeModal('bulkDetailModal')">Закрыть</button>
+        <button type="button" class="btn" data-action="close-modal" data-modal-id="bulkDetailModal">Закрыть</button>
       </div>
     </div>
   </div>
 
   <!-- Шторка выбора источника фото: Камера или Галерея -->
-  <div class="modal-bg" id="photoSourceModal" onclick="closePhotoSourceModal(event)">
-    <div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="photoSourceModal" data-backdrop-close="photo-source">
+    <div class="modal">
       <div class="sheet-handle"></div>
       <h3 id="photoSourceTitle">Добавить фото</h3>
       <div class="photo-source-sub hidden" id="photoSourceSub"></div>
       <div class="settings-group">
-        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="choosePhotoSource('camera')">
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" data-action="choose-photo-source" data-source="camera">
           <div class="settings-row-icon is-accent" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
           <div class="settings-row-info">
             <div class="settings-row-title">Сделать фото</div>
@@ -769,7 +769,7 @@
           </svg>
         </button>
         <div class="settings-divider"></div>
-        <button type="button" class="settings-row settings-row-btn settings-row-interactive" onclick="choosePhotoSource('gallery')">
+        <button type="button" class="settings-row settings-row-btn settings-row-interactive" data-action="choose-photo-source" data-source="gallery">
           <div class="settings-row-icon is-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
           <div class="settings-row-info">
             <div class="settings-row-title">Выбрать из галереи</div>
@@ -781,26 +781,26 @@
         </button>
       </div>
       <div class="modal-divider-wrap">
-        <button type="button" class="btn-modal-secondary" onclick="closePhotoSourceModal()">Отмена</button>
+        <button type="button" class="btn-modal-secondary" data-action="close-photo-source">Отмена</button>
       </div>
     </div>
   </div>
 
   <!-- Шторка действий с магазином (меню «⋯») -->
-  <div class="modal-bg" id="storeActionsModal" onclick="closeModal('storeActionsModal', event)">
-    <div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="storeActionsModal" data-backdrop-close="modal">
+    <div class="modal">
       <div class="sheet-handle"></div>
       <h3 id="storeActionsTitle">Магазин</h3>
       <div class="settings-group" id="storeActionsList"></div>
       <div class="modal-divider-wrap">
-        <button type="button" class="btn-modal-secondary" onclick="closeModal('storeActionsModal')">Отмена</button>
+        <button type="button" class="btn-modal-secondary" data-action="close-modal" data-modal-id="storeActionsModal">Отмена</button>
       </div>
     </div>
   </div>
 
   <!-- Шторка: отчёт о проделанной работе / посещении магазина -->
-  <div class="modal-bg" id="visitReportModal" onclick="requestCloseModal('visitReportModal', event)">
-    <div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="visitReportModal" data-backdrop-close="modal">
+    <div class="modal">
       <div class="sheet-handle"></div>
       <h3>Отчёт о посещении</h3>
       <div class="complete-report-task-name" id="visitReportStoreName"></div>
@@ -815,11 +815,11 @@
       <div class="modal-media-grid hidden" id="visitReportMediaGrid"></div>
 
       <div class="photo-picker-split">
-        <button type="button" class="photo-picker-btn is-camera" onclick="pickMedia('visitReport', 'camera')">
+        <button type="button" class="photo-picker-btn is-camera" data-action="pick-media" data-kind="visitReport" data-source="camera">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           <span>Сделать фото</span>
         </button>
-        <button type="button" class="photo-picker-btn" onclick="pickMedia('visitReport', 'gallery')">
+        <button type="button" class="photo-picker-btn" data-action="pick-media" data-kind="visitReport" data-source="gallery">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           <span>Из галереи</span>
         </button>
@@ -828,18 +828,18 @@
       <label class="urgent-toggle visit-report-route-toggle hidden" id="visitReportCompleteRouteWrap">
         <span class="urgent-toggle-label">Завершить посещение по маршруту</span>
         <span class="switch switch-accent">
-          <input type="checkbox" id="visitReportCompleteRouteInput" checked onchange="haptic('light')" />
+          <input type="checkbox" id="visitReportCompleteRouteInput" checked data-change="haptic-light" />
           <span class="switch-slider"></span>
         </span>
       </label>
 
-      <button type="button" class="btn" id="visitReportSubmitBtn" onclick="submitVisitReport()">Сохранить отчёт</button>
+      <button type="button" class="btn" id="visitReportSubmitBtn" data-action="submit-visit-report">Сохранить отчёт</button>
     </div>
   </div>
 
   <!-- Шторка: закрыть проблему/задачу с фото и комментарием -->
-  <div class="modal-bg" id="completeReportModal" onclick="closeModal('completeReportModal', event)">
-    <div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="completeReportModal" data-backdrop-close="modal">
+    <div class="modal">
       <div class="sheet-handle"></div>
       <h3 id="completeReportTitle">Закрыть с отчётом</h3>
       <div class="complete-report-task-name" id="completeReportTaskName"></div>
@@ -855,45 +855,45 @@
       <div class="modal-media-grid hidden" id="completeMediaGrid"></div>
 
       <div class="photo-picker-split">
-        <button type="button" class="photo-picker-btn is-camera" onclick="pickMedia('complete', 'camera')">
+        <button type="button" class="photo-picker-btn is-camera" data-action="pick-media" data-kind="complete" data-source="camera">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           <span>Сделать фото</span>
         </button>
-        <button type="button" class="photo-picker-btn" onclick="pickMedia('complete', 'gallery')">
+        <button type="button" class="photo-picker-btn" data-action="pick-media" data-kind="complete" data-source="gallery">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           <span>Из галереи</span>
         </button>
       </div>
 
-      <button type="button" class="btn" id="completeReportSubmitBtn" onclick="submitCompleteReport()">Решено</button>
+      <button type="button" class="btn" id="completeReportSubmitBtn" data-action="submit-complete-report">Решено</button>
     </div>
   </div>
 
   <!-- Шторка короткого онбординга для новых сотрудников (3 слайда) -->
-  <div class="modal-bg" id="onboardingModal" onclick="closeOnboardingModal(event)">
-    <div class="modal modal-onboarding" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="onboardingModal" data-backdrop-close="onboarding">
+    <div class="modal modal-onboarding">
       <div class="sheet-handle"></div>
       <div class="onb-top-row">
         <span class="onb-step-pill" id="onbStepPill">1 из 3</span>
-        <button type="button" class="onb-skip-btn" onclick="finishOnboarding()">Пропустить</button>
+        <button type="button" class="onb-skip-btn" data-action="finish-onboarding">Пропустить</button>
       </div>
       <div class="onb-slide-body" id="onbSlideBody"></div>
       <div class="onb-dots" id="onbDots"></div>
       <div class="onb-actions">
-        <button type="button" class="btn-modal-secondary hidden" id="onbPrevBtn" onclick="stepOnboarding(-1)">Назад</button>
-        <button type="button" class="btn" id="onbNextBtn" onclick="stepOnboarding(1)">Далее</button>
+        <button type="button" class="btn-modal-secondary hidden" id="onbPrevBtn" data-action="step-onboarding" data-delta="-1">Назад</button>
+        <button type="button" class="btn" id="onbNextBtn" data-action="step-onboarding" data-delta="1">Далее</button>
       </div>
     </div>
   </div>
 
   <!-- Шторка подтверждения (вместо системного confirm в APK) -->
-  <div class="modal-bg" id="confirmModal" onclick="closeConfirmModal(event)">
-    <div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-bg" id="confirmModal" data-backdrop-close="confirm">
+    <div class="modal">
       <div class="sheet-handle"></div>
       <div class="confirm-message" id="confirmMessage"></div>
       <div class="confirm-actions">
-        <button type="button" class="btn-modal-secondary" onclick="closeConfirmModal()">Отмена</button>
-        <button type="button" class="btn" id="confirmOkBtn" onclick="acceptConfirmModal()">Подтвердить</button>
+        <button type="button" class="btn-modal-secondary" data-action="close-confirm">Отмена</button>
+        <button type="button" class="btn" id="confirmOkBtn" data-action="accept-confirm">Подтвердить</button>
       </div>
     </div>
   </div>
@@ -904,7 +904,7 @@
       <div class="lb-counter hidden" id="lbCounter">1 / 1</div>
       <div class="lb-role-badge hidden" id="lbRoleBadge"></div>
     </div>
-    <button type="button" class="lightbox-delete hidden" id="lbDeleteBtn" onclick="deleteCurrentLightboxMedia()" title="Удалить фото" aria-label="Удалить фото">
+    <button type="button" class="lightbox-delete hidden" id="lbDeleteBtn" data-action="lb-delete" title="Удалить фото" aria-label="Удалить фото">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="3 6 5 6 21 6"/>
         <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
@@ -912,19 +912,19 @@
         <path d="M14 11v6"/>
       </svg>
     </button>
-    <button type="button" class="lightbox-close" onclick="closeLightbox()" aria-label="Закрыть">×</button>
+    <button type="button" class="lightbox-close" data-action="lb-close" aria-label="Закрыть">×</button>
 
-    <button type="button" class="lb-nav-btn prev hidden" id="lbPrevBtn" onclick="stepLightboxSlide(-1)" aria-label="Назад">‹</button>
-    <button type="button" class="lb-nav-btn next hidden" id="lbNextBtn" onclick="stepLightboxSlide(1)" aria-label="Вперёд">›</button>
+    <button type="button" class="lb-nav-btn prev hidden" id="lbPrevBtn" data-action="lb-step-slide" data-delta="-1" aria-label="Назад">‹</button>
+    <button type="button" class="lb-nav-btn next hidden" id="lbNextBtn" data-action="lb-step-slide" data-delta="1" aria-label="Вперёд">›</button>
 
     <div class="lightbox-stage" id="lightboxStage">
       <img id="lightboxImg" src="" referrerpolicy="no-referrer" alt="Фото" />
     </div>
 
-    <div class="lightbox-controls" id="lbZoomControls" onclick="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-      <button type="button" class="lb-btn" onclick="stepLightboxZoom(-0.75)" aria-label="Уменьшить">−</button>
-      <button type="button" class="lb-btn lb-zoom-label" id="lbZoomLabel" onclick="resetLightboxZoom(true)">100%</button>
-      <button type="button" class="lb-btn" onclick="stepLightboxZoom(0.75)" aria-label="Увеличить">+</button>
+    <div class="lightbox-controls" id="lbZoomControls">
+      <button type="button" class="lb-btn" data-action="lb-zoom" data-delta="-0.75" aria-label="Уменьшить">−</button>
+      <button type="button" class="lb-btn lb-zoom-label" id="lbZoomLabel" data-action="lb-zoom-reset">100%</button>
+      <button type="button" class="lb-btn" data-action="lb-zoom" data-delta="0.75" aria-label="Увеличить">+</button>
     </div>
   </div>
 
@@ -932,8 +932,8 @@
 
   <script>
     (function () {
-      var ver = '1.9.2';
-      var appScripts = ['sync.js?v=' + ver, 'lightbox.js?v=' + ver, 'app.js?v=' + ver];
+      var ver = '1.9.3';
+      var appScripts = ['sync.js?v=' + ver, 'lightbox.js?v=' + ver, 'app.js?v=' + ver, 'events.js?v=' + ver];
       var booted = false;
       function bootApp() {
         if (booted) return;

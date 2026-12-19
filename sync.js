@@ -402,10 +402,10 @@ function showToast(msg, options = {}) {
     btn.type = 'button';
     btn.className = 'toast-undo-btn';
     btn.textContent = options.actionText;
-    btn.onclick = () => {
+    btn.addEventListener('click', () => {
       hideToast();
       options.onAction();
-    };
+    });
     el.appendChild(btn);
 
     const progress = document.createElement('span');
@@ -1192,8 +1192,8 @@ function renderOutboxBanner() {
         <div class="outbox-sub">${esc(failedItem.label)}</div>
       </div>
       <div class="outbox-actions">
-        <button type="button" class="btn-retry" onclick="retryOutbox()">Повторить</button>
-        <button type="button" class="btn-discard" onclick="discardOutbox()" title="Отменить" aria-label="Отменить">×</button>
+        <button type="button" class="btn-retry" data-action="retry-outbox">Повторить</button>
+        <button type="button" class="btn-discard" data-action="discard-outbox" title="Отменить" aria-label="Отменить">×</button>
       </div>
     `;
   } else {
@@ -1548,7 +1548,7 @@ async function loadData(forceFresh = false, options = {}) {
         'Не удалось загрузить данные',
         'Проверь интернет и попробуй снова',
         false,
-        { text: 'Повторить', onClick: 'loadData(true)' }
+        { text: 'Повторить', action: 'load-data-fresh' }
       );
     } else if (!silent) {
       showToast('Слабый сигнал — показаны сохранённые данные');
@@ -1646,7 +1646,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=1.9.2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.9.3').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
