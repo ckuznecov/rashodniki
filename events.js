@@ -1,4 +1,25 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v1.9.11) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.0.0) ===
+
+import {
+  closeConfirmModal, closeSheetModal, flushAllPendingCompletions, flushOutbox,
+  getActiveTodayIso, haptic, hasPendingCompletions, isCapacitorEnv,
+  isTelegramEnv, loadData, needsStandaloneLogin, normalizeStore,
+  saveCache, showToast, startAutoSync, state,
+  stopAutoSync, syncRuntime, triggerResumeSync
+} from './sync.js?v=2.0.0';
+import {
+  PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, isModalDirty,
+  ui
+} from './ui-state.js?v=2.0.0';
+import { closeLightbox } from './lightbox.js?v=2.0.0';
+import { finishOnboarding, markOnboardingDone } from './profile.js?v=2.0.0';
+import { flushPendingRouteReorder, isRouteDragActive } from './route.js?v=2.0.0';
+import { closePhotoSourceModal } from './tasks.js?v=2.0.0';
+import {
+  closeArchiveSearch, closeArchiveView, closeModal, closeStoresSearch,
+  renderAll, requestCloseModal
+} from './stores.js?v=2.0.0';
+import { closeStoreDetail } from './store-detail.js?v=2.0.0';
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;
@@ -216,4 +237,399 @@ function initGlobalEventDelegation(actions) {
   });
 }
 
-export { initGlobalEventDelegation };
+// === СИСТЕМНАЯ КНОПКА «НАЗАД» (ANDROID / CAPACITOR / TELEGRAM) ===
+
+function handleSystemBack() {
+  if (document.getElementById('confirmModal')?.classList.contains('open')) {
+    closeConfirmModal();
+    return;
+  }
+  if (document.getElementById('photoSourceModal')?.classList.contains('open')) {
+    closePhotoSourceModal();
+    return;
+  }
+  if (document.getElementById('onboardingModal')?.classList.contains('open')) {
+    finishOnboarding();
+    return;
+  }
+  if (document.getElementById('bulkDetailModal')?.classList.contains('open')) {
+    requestCloseModal('bulkDetailModal');
+    return;
+  }
+  if (document.getElementById('bulkTaskModal')?.classList.contains('open')) {
+    requestCloseModal('bulkTaskModal');
+    return;
+  }
+  if (document.getElementById('teamModal')?.classList.contains('open')) {
+    closeModal('teamModal');
+    return;
+  }
+  if (document.getElementById('citySwitchModal')?.classList.contains('open')) {
+    closeModal('citySwitchModal');
+    return;
+  }
+  if (document.getElementById('routePickerModal')?.classList.contains('open')) {
+    closeModal('routePickerModal');
+    return;
+  }
+  if (document.getElementById('photoLightbox')?.classList.contains('open')) {
+    closeLightbox();
+    return;
+  }
+  if (document.getElementById('visitReportModal')?.classList.contains('open')) {
+    requestCloseModal('visitReportModal');
+    return;
+  }
+  if (document.getElementById('completeReportModal')?.classList.contains('open')) {
+    requestCloseModal('completeReportModal');
+    return;
+  }
+  if (document.getElementById('taskModal')?.classList.contains('open')) {
+    requestCloseModal('taskModal');
+    return;
+  }
+  if (document.getElementById('storeActionsModal')?.classList.contains('open')) {
+    closeModal('storeActionsModal');
+    return;
+  }
+  if (document.getElementById('storeModal')?.classList.contains('open')) {
+    requestCloseModal('storeModal');
+    return;
+  }
+  if (state.selectedStoreId) {
+    closeStoreDetail();
+    return;
+  }
+  if (state.tab === 'stores' && !state.selectedStoreId && ui.storesSearchOpen) {
+    closeStoresSearch();
+    return;
+  }
+  if (state.tab === 'archive' && !state.selectedStoreId && ui.archiveSearchOpen) {
+    closeArchiveSearch();
+    return;
+  }
+  if (state.tab === 'archive' && !needsStandaloneLogin()) {
+    closeArchiveView();
+    return;
+  }
+
+  if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.exitApp) {
+    const now = Date.now();
+    if (now - ui.lastExitBackTs < 2000) {
+      flushAllPendingCompletions();
+      window.Capacitor.Plugins.App.exitApp();
+    } else {
+      ui.lastExitBackTs = now;
+      showToast('Нажми «Назад» ещё раз для выхода', { duration: 2000 });
+    }
+  }
+}
+
+if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.addListener) {
+  window.Capacitor.Plugins.App.addListener('backButton', () => {
+    handleSystemBack();
+  });
+}
+
+if (!isTelegramEnv && !isCapacitorEnv) {
+  window.addEventListener('popstate', () => {
+    if (state.selectedStoreId) {
+      closeStoreDetail(true);
+    } else if (state.tab === 'archive') {
+      closeArchiveView(true);
+    }
+  });
+}
+
+// === PULL-TO-REFRESH (ПОТЯНУТЬ ВНИЗ ДЛЯ ОБНОВЛЕНИЯ) ===
+
+const ptr = {
+  startY: 0,
+  pulling: false,
+  ready: false,
+  refreshing: false,
+  threshold: 64
+};
+
+const ptrWrap = document.getElementById('ptrWrap');
+
+const ptrIcon = document.getElementById('ptrIcon');
+
+const ptrText = document.getElementById('ptrText');
+
+document.addEventListener('touchstart', e => {
+  if (ptr.refreshing || isRouteDragActive() || isAnyOverlayOpen() || e.touches.length !== 1) return;
+  if (window.scrollY <= 1) {
+    ptr.startY = e.touches[0].clientY;
+    ptr.pulling = true;
+    ptr.ready = false;
+  }
+}, { passive: true });
+
+document.addEventListener('touchmove', e => {
+  if (!ptr.pulling || ptr.refreshing || e.touches.length !== 1) return;
+  if (window.scrollY > 1) {
+    ptr.pulling = false;
+    ptrWrap.className = 'ptr-wrap';
+    ptrWrap.style.height = '0px';
+    return;
+  }
+
+  const dy = e.touches[0].clientY - ptr.startY;
+  if (dy <= 6) {
+    ptrWrap.style.height = '0px';
+    ptrWrap.classList.remove('is-visible', 'is-ready');
+    return;
+  }
+
+  const damped = Math.min(82, Math.pow(dy, 0.85));
+  ptrWrap.classList.add('is-pulling', 'is-visible');
+  ptrWrap.style.height = `${damped}px`;
+  ptrIcon.innerHTML = PTR_ARROW_SVG;
+
+  const nowReady = damped >= ptr.threshold;
+  if (nowReady !== ptr.ready) {
+    ptr.ready = nowReady;
+    ptrWrap.classList.toggle('is-ready', nowReady);
+    ptrText.textContent = nowReady ? 'Отпусти, чтобы обновить' : 'Потяни для обновления';
+    if (nowReady) haptic('light');
+  }
+}, { passive: true });
+
+document.addEventListener('touchend', async () => {
+  if (!ptr.pulling) return;
+  ptr.pulling = false;
+  ptrWrap.classList.remove('is-pulling');
+
+  if (ptr.ready) {
+    ptr.ready = false;
+    ptr.refreshing = true;
+    ptrWrap.classList.remove('is-ready');
+    ptrWrap.classList.add('is-visible', 'is-refreshing');
+    ptrWrap.style.height = '54px';
+    ptrIcon.innerHTML = PTR_SPIN_SVG;
+    ptrText.textContent = 'Обновляю...';
+
+    try {
+      flushPendingRouteReorder();
+      if (hasPendingCompletions()) flushAllPendingCompletions();
+      if (syncRuntime.outbox.length > 0) {
+        await flushOutbox(true);
+      } else {
+        await loadData(true);
+      }
+    } finally {
+      setTimeout(() => {
+        ptr.refreshing = false;
+        ptrWrap.className = 'ptr-wrap';
+        ptrWrap.style.height = '0px';
+        ptrIcon.innerHTML = PTR_ARROW_SVG;
+        ptrText.textContent = 'Потяни для обновления';
+      }, 260);
+    }
+  } else {
+    ptrWrap.className = 'ptr-wrap';
+    ptrWrap.style.height = '0px';
+  }
+});
+
+// === СВАЙП ВНИЗ ДЛЯ ЗАКРЫТИЯ ШТОРОК И ЖИЗНЕННЫЙ ЦИКЛ ПРИЛОЖЕНИЯ ===
+
+function initModalSwipeToClose() {
+  const modalBgs = document.querySelectorAll('.modal-bg');
+  if (!modalBgs.length) return;
+
+  modalBgs.forEach(bg => {
+    const modal = bg.querySelector('.modal');
+    if (!modal) return;
+
+    // Запрет прокрутки фона при касании затемнённой области
+    bg.addEventListener('touchmove', e => {
+      if (bg.classList.contains('open') && e.target === bg) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    let startX = 0;
+    let startY = 0;
+    let currentDy = 0;
+    let startTime = 0;
+    let tracking = false;
+    let dragging = false;
+    let startedOnHandle = false;
+
+    modal.addEventListener('touchstart', e => {
+      if (!bg.classList.contains('open') || e.touches.length !== 1) return;
+
+      const target = e.target;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        tracking = false;
+        return;
+      }
+      const innerList = target && target.closest('.route-picker-list, .bulk-scroll-body');
+      if (innerList && innerList.scrollTop > 1) {
+        tracking = false;
+        return;
+      }
+
+      const touch = e.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+      currentDy = 0;
+      startTime = Date.now();
+      startedOnHandle = Boolean(target && target.closest('.sheet-handle, h3'));
+      tracking = true;
+      dragging = false;
+    }, { passive: true });
+
+    modal.addEventListener('touchmove', e => {
+      if (!tracking || !bg.classList.contains('open') || e.touches.length !== 1) return;
+
+      const touch = e.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+
+      if (!dragging) {
+        const innerList = e.target && e.target.closest('.route-picker-list, .bulk-scroll-body');
+        const canInnerScroll = Boolean(innerList && innerList.scrollHeight > innerList.clientHeight + 2);
+        const canModalScroll = canInnerScroll || modal.scrollHeight > modal.clientHeight + 2;
+        if (!canModalScroll && dy < -6 && Math.abs(dy) > Math.abs(dx)) {
+          e.preventDefault();
+          return;
+        }
+
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          tracking = false;
+          return;
+        }
+
+        const atTop = modal.scrollTop <= 1 && (!innerList || innerList.scrollTop <= 1);
+        if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.15 && (atTop || startedOnHandle)) {
+          dragging = true;
+          modal.classList.add('is-dragging');
+          bg.classList.add('is-dragging');
+        } else {
+          return;
+        }
+      }
+
+      e.preventDefault();
+      currentDy = Math.max(0, dy);
+      modal.style.transform = `translateY(${currentDy}px)`;
+
+      const modalH = Math.max(220, modal.offsetHeight || 320);
+      const progress = Math.min(1, currentDy / modalH);
+      const alpha = (0.56 * (1 - progress * 0.72)).toFixed(3);
+      bg.style.background = `rgba(8, 12, 20, ${alpha})`;
+    }, { passive: false });
+
+    const finishDrag = () => {
+      if (!tracking) return;
+      tracking = false;
+
+      if (!dragging) return;
+      dragging = false;
+
+      modal.classList.remove('is-dragging');
+      bg.classList.remove('is-dragging');
+
+      const elapsed = Math.max(1, Date.now() - startTime);
+      const velocity = currentDy / elapsed;
+      const modalH = modal.offsetHeight || 320;
+      const shouldClose = currentDy > 78 || (currentDy > 34 && velocity > 0.38) || currentDy > modalH * 0.26;
+
+      if (shouldClose) {
+        haptic('light');
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+
+        if (bg.id === 'confirmModal') {
+          modal.style.transform = 'translateY(100%)';
+          closeConfirmModal(null, true);
+        } else if (bg.id === 'onboardingModal') {
+          modal.style.transform = 'translateY(100%)';
+          markOnboardingDone();
+          closeSheetModal('onboardingModal', true);
+        } else if (bg.id === 'photoSourceModal') {
+          modal.style.transform = 'translateY(100%)';
+          ui.photoSourcePendingTarget = null;
+          closeSheetModal('photoSourceModal', true);
+        } else if (isModalDirty(bg.id)) {
+          modal.style.transform = '';
+          bg.style.background = '';
+          requestCloseModal(bg.id, false);
+        } else {
+          modal.style.transform = 'translateY(100%)';
+          closeModal(bg.id, null, true);
+        }
+      } else {
+        modal.style.transform = '';
+        bg.style.background = '';
+      }
+
+      currentDy = 0;
+    };
+
+    modal.addEventListener('touchend', finishDrag, { passive: true });
+    modal.addEventListener('touchcancel', finishDrag, { passive: true });
+  });
+}
+
+function handleAppActiveState(isActive) {
+  if (!isActive) {
+    stopAutoSync();
+    return;
+  }
+  if (needsStandaloneLogin()) return;
+  if (syncRuntime.hasRenderedData) {
+    const todayIso = getActiveTodayIso();
+    const hasExpired = state.stores.some(s => s.route_date && s.route_date !== todayIso);
+    if (hasExpired) {
+      state.stores = state.stores.map(normalizeStore);
+      saveCache();
+      renderAll();
+    }
+  }
+  startAutoSync();
+  triggerResumeSync();
+}
+
+document.addEventListener('visibilitychange', () => {
+  handleAppActiveState(document.visibilityState === 'visible');
+});
+
+if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.addListener) {
+  window.Capacitor.Plugins.App.addListener('appStateChange', stateObj => {
+    handleAppActiveState(Boolean(stateObj && stateObj.isActive));
+  });
+}
+
+function initViewportKeyboardSync() {
+  const applyVvh = () => {
+    const vv = window.visualViewport;
+    const h = vv ? Math.min(window.innerHeight || vv.height, vv.height) : window.innerHeight;
+    if (h && h > 160) {
+      document.documentElement.style.setProperty('--vvh', `${Math.round(h)}px`);
+    }
+  };
+  applyVvh();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', applyVvh);
+  }
+  window.addEventListener('resize', applyVvh);
+
+  document.addEventListener('focusin', e => {
+    const el = e.target;
+    if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+    if (!el.closest('.modal')) return;
+    setTimeout(() => {
+      applyVvh();
+      try {
+        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } catch (_) {}
+    }, 260);
+  });
+}
+
+export { handleSystemBack, initGlobalEventDelegation, initModalSwipeToClose, initViewportKeyboardSync };
