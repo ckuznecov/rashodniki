@@ -13,7 +13,7 @@ const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Кра
 const DEFAULT_TELEMOST_URL = 'https://telemost.yandex.ru/j/30674825430836';
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от глобальных функций app.js (v1.9.10)
+// Реестр UI-колбэков для отвязки sync.js от глобальных функций app.js (v1.9.11)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -1652,7 +1652,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=1.9.10').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.9.11').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();

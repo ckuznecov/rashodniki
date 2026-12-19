@@ -1,4 +1,4 @@
-// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v1.9.10) ===
+// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v1.9.11) ===
 
 import {
   canSwitchCities, commitPendingVisitCompletion, confirmDialog, esc,
@@ -7,7 +7,7 @@ import {
   isStoreInRouteToday, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, pendingVisitCompletions, queueAction, saveCache,
   shortCityLabel, showToast, state
-} from './sync.js?v=1.9.10';
+} from './sync.js?v=1.9.11';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, COPY_ICON,
   DOWN_ICON, EMPTY_ICONS, GRIP_ICON, NAV_ICON,
@@ -15,9 +15,9 @@ import {
   USER_ICON, YMAP_PIN_ICON, extractTimeShort, getTodayDatePrefixRu,
   getTodayUtcMs, getUserInitials, isActionDebounced, parseStoreDateParts,
   promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=1.9.10';
-import { pluralStores } from './admin.js?v=1.9.10';
-import { getFilteredStores, renderAccessBlockedEmpty, renderAll, renderStoreDetail } from './app.js?v=1.9.10';
+} from './ui-state.js?v=1.9.11';
+import { pluralStores } from './admin.js?v=1.9.11';
+import { getFilteredStores, renderAccessBlockedEmpty, renderAll, renderStoreDetail } from './app.js?v=1.9.11';
 
 // === БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ И УМНЫЙ СТАРТ ===
 

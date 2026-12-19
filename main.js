@@ -1,4 +1,4 @@
-// === ТОЧКА ВХОДА И СВЯЗЫВАНИЕ МОДУЛЕЙ ReCon (v1.9.10) ===
+// === ТОЧКА ВХОДА И СВЯЗЫВАНИЕ МОДУЛЕЙ ReCon (v1.9.11) ===
 
 import {
   acceptConfirmModal, closeConfirmModal, discardOutbox, flushOutbox,
@@ -6,50 +6,52 @@ import {
   loadData, loadOutbox, needsStandaloneLogin, openYandexMaps,
   openYandexTelemost, registerUiHooks, renderOutboxBanner, retryOutbox,
   startAutoSync, syncRuntime
-} from './sync.js?v=1.9.10';
-import { renderEmpty, renderSkeletons } from './ui-state.js?v=1.9.10';
+} from './sync.js?v=1.9.11';
+import { renderEmpty, renderSkeletons } from './ui-state.js?v=1.9.11';
 import {
   closeLightbox, deleteCurrentLightboxMedia, openMediaLightbox, registerLightboxHooks,
   resetLightboxZoom, stepLightboxSlide, stepLightboxZoom
-} from './lightbox.js?v=1.9.10';
+} from './lightbox.js?v=1.9.11';
 import {
   closeOnboardingModal, copyShiftSummary, copyStoreAddress, enablePushFromModal,
   finishOnboarding, handleAuthCodeInput, hideAuthScreen, logoutAccount,
   maybeShowOnboarding, openOnboardingModal, pickThemePref, refreshFromProfile,
   renderProfileSyncStatus, renderPushStatusInModal, renderThemeSwitcher, showAuthScreen,
   stepOnboarding, submitLoginCode, toggleTgNotify
-} from './profile.js?v=1.9.10';
+} from './profile.js?v=1.9.11';
 import {
   approveUser, cancelBulkDetailEdit, clearBulkPhoto, deleteBulkTaskBatch,
   openAdminKpiTarget, openBulkDetailModal, openBulkDetailStore, openBulkTaskModal,
   openCitySwitchModal, openTeamModal, pickTopbarCity, saveBulkDetailEdit,
   selectBulkScope, setAdminViewMode, startBulkDetailEdit, submitBulkTask,
   toggleAdminFeedExpanded, toggleBulkStore, toggleUserBlocked
-} from './admin.js?v=1.9.10';
+} from './admin.js?v=1.9.11';
 import {
   applySmartStartTab, completeStoreVisit, dismissVisitFinishPrompt, flushPendingRoutePicker,
   flushPendingRouteReorder, handleRoutePickerSearch, isRoutePickerOpen, moveRouteStore,
   openRoutePickerModal, reopenStoreVisit, toggleColleaguesRoute, toggleRouteEditMode,
   toggleStoreRoute
-} from './route.js?v=1.9.10';
+} from './route.js?v=1.9.11';
 import {
-  applyTabUI, archiveCurrentStore, canDeleteTaskMediaItem, choosePhotoSource,
-  clearArchiveSearch, clearStoresSearch, closeArchiveSearch, closeArchiveView,
-  closeModal, closePhotoSourceModal, closeStoreDetail, closeStoresSearch,
-  completeTask, deleteCurrentTask, deleteTaskSingleMedia, deleteVisitReport,
-  handleArchiveSearchInput, handleDetailVisitAction, handleStoresSearchInput, handleSystemBack,
-  handleUnifiedMediaInputChange, initModalSwipeToClose, initViewportKeyboardSync, loadFullStoreArchive,
-  openAddTaskModal, openArchiveSearch, openArchiveView, openCompleteReportModal,
-  openEditTaskModal, openStoreActionsModal, openStoreDetail, openStoreModal,
-  openStoresSearch, openVisitReportModal, pickMedia, pickModalCity,
-  removeCompleteMedia, removeModalMedia, removeVisitReportMedia, renderAll,
-  renderStoreDetail, restoreStore, restoreTask, saveStore,
-  saveTask, selectCityFilter, selectStoresFilter, storeActionArchive,
-  storeActionDelete, storeActionEdit, storeActionRestore, submitCompleteReport,
-  submitVisitReport, switchStoreTab, switchTab, toggleDetailStoreNote,
-  toggleTaskViewers, triggerExistingTaskMedia, triggerPhotoStart
-} from './app.js?v=1.9.10';
-import { initGlobalEventDelegation } from './events.js?v=1.9.10';
+  choosePhotoSource, closePhotoSourceModal, completeTask, deleteCurrentTask,
+  deleteVisitReport, handleUnifiedMediaInputChange, openAddTaskModal, openCompleteReportModal,
+  openEditTaskModal, openVisitReportModal, pickMedia, removeCompleteMedia,
+  removeModalMedia, removeVisitReportMedia, restoreTask, saveTask,
+  submitCompleteReport, submitVisitReport, triggerExistingTaskMedia, triggerPhotoStart
+} from './tasks.js?v=1.9.11';
+import {
+  applyTabUI, archiveCurrentStore, canDeleteTaskMediaItem, clearArchiveSearch,
+  clearStoresSearch, closeArchiveSearch, closeArchiveView, closeModal,
+  closeStoreDetail, closeStoresSearch, deleteTaskSingleMedia, handleArchiveSearchInput,
+  handleDetailVisitAction, handleStoresSearchInput, handleSystemBack, initModalSwipeToClose,
+  initViewportKeyboardSync, loadFullStoreArchive, openArchiveSearch, openArchiveView,
+  openStoreActionsModal, openStoreDetail, openStoreModal, openStoresSearch,
+  pickModalCity, renderAll, renderStoreDetail, restoreStore,
+  saveStore, selectCityFilter, selectStoresFilter, storeActionArchive,
+  storeActionDelete, storeActionEdit, storeActionRestore, switchStoreTab,
+  switchTab, toggleDetailStoreNote, toggleTaskViewers
+} from './app.js?v=1.9.11';
+import { initGlobalEventDelegation } from './events.js?v=1.9.11';
 
 // 1. Связываем UI-хуки для sync.js и lightbox.js
 registerUiHooks({
