@@ -1,15 +1,15 @@
-// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.1.6) ===
+// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.2.0) ===
 
 import {
-  API_URL, canSwitchCities, esc, fetchWithTimeout,
-  findAnyStore, getAuthPayloadFields, getCurrentUser, getMediaOutboxStatus,
-  getTaskMedia, getTaskOutboxStatus, handleServerAuthRequired, haptic,
-  isCapacitorEnv, isStoreArchived, isTelegramEnv, loadedFullArchiveStoreIds,
-  localThumbUrls, markStoreTasksViewed, normalizeTask, openSheetModal,
-  pendingCompletions, queueAction, saveCache, saveOutbox,
-  shortCityLabel, showToast, state, syncRuntime,
-  tg
-} from './sync.js?v=2.1.6';
+  API_URL, canSwitchCities, cleanupLocalThumbUrls, esc,
+  fetchWithTimeout, findAnyStore, getAuthPayloadFields, getCurrentUser,
+  getMediaOutboxStatus, getTaskMedia, getTaskOutboxStatus, handleServerAuthRequired,
+  haptic, isCapacitorEnv, isStoreArchived, isTelegramEnv,
+  loadedFullArchiveStoreIds, localThumbUrls, markStoreTasksViewed, needsStandaloneLogin,
+  normalizeTask, openSheetModal, pendingCompletions, queueAction,
+  removeUnsentMediaFromOutbox, saveCache, shortCityLabel, showToast,
+  state, syncRuntime, tg
+} from './sync.js?v=2.2.0';
 import {
   ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
   COPY_ICON, EDIT_ICON, EXT_ARROW_ICON, EYE_ICON,
@@ -17,13 +17,13 @@ import {
   USER_ICON, YMAP_PIN_ICON, expandedViewersTaskIds, extractTimeShort,
   isActionDebounced, isVisitReportTask, promptCompleteVisitStoreIds, renderEmpty,
   ui
-} from './ui-state.js?v=2.1.6';
-import { completeStoreVisit, getStoreRouteMeta, getStoreVisitInfo, markStoreVisit } from './route.js?v=2.1.6';
+} from './ui-state.js?v=2.2.0';
+import { completeStoreVisit, getStoreRouteMeta, getStoreVisitInfo, markStoreVisit } from './route.js?v=2.2.0';
 import {
   applyTabUI, archiveCurrentStore, closeModal, deleteStorePermanently,
   openEditStoreModal, renderActiveTabView, renderAll, renderCityFilterBar,
   renderNavBadges, restoreStore
-} from './stores.js?v=2.1.6';
+} from './stores.js?v=2.2.0';
 
 function toggleTaskViewers(taskId, e) {
   if (e) e.stopPropagation();
@@ -586,8 +586,9 @@ function renderStoreDetail() {
 }
 
 async function loadFullStoreArchive(storeId) {
-  if (!storeId || ui.loadingStoreArchiveId) return;
+  if (!storeId || ui.loadingStoreArchiveId || needsStandaloneLogin()) return;
   haptic('light');
+  const epoch = syncRuntime.sessionEpoch;
   ui.loadingStoreArchiveId = storeId;
   renderStoreDetail();
 
@@ -606,6 +607,7 @@ async function loadFullStoreArchive(storeId) {
       })
     }, 18000);
     const data = await res.json();
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     if (data && data.auth_required) {
       handleServerAuthRequired(data.error);
       return;
@@ -622,10 +624,13 @@ async function loadFullStoreArchive(storeId) {
       showToast((data && data.error) ? data.error : 'Не удалось загрузить историю');
     }
   } catch (_) {
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     showToast('Нет связи — не удалось загрузить историю');
   } finally {
     ui.loadingStoreArchiveId = null;
-    if (state.selectedStoreId === storeId) renderStoreDetail();
+    if (epoch === syncRuntime.sessionEpoch && !needsStandaloneLogin() && state.selectedStoreId === storeId) {
+      renderStoreDetail();
+    }
   }
 }
 
@@ -652,11 +657,8 @@ function deleteTaskSingleMedia(taskId, mediaId) {
   task.photo_url = nextMedia.length ? nextMedia[0].url : '';
   delete localThumbUrls[mediaId];
 
-  // Если фото ещё ждёт отправки в outbox — убираем прямо из очереди
-  const outIdx = syncRuntime.outbox.findIndex(item => item.payload && item.payload.action === 'addTaskMedia' && String(item.payload.media_id) === String(mediaId));
-  if (outIdx !== -1) {
-    syncRuntime.outbox.splice(outIdx, 1);
-    saveOutbox();
+  // Если фото ещё ждёт отправки в outbox и не в полёте — снимаем по qid без отправки на сервер
+  if (removeUnsentMediaFromOutbox(mediaId)) {
     saveCache();
     renderAll();
     showToast('Фото удалено');
@@ -677,6 +679,7 @@ function deleteTaskSingleMedia(taskId, mediaId) {
     }
   }
 
+  cleanupLocalThumbUrls();
   saveCache();
   renderAll();
   showToast('Фото удалено');

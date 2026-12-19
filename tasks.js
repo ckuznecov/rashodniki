@@ -1,20 +1,20 @@
-// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.1.6) ===
+// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.2.0) ===
 
 import {
-  MAX_TASK_MEDIA, closeSheetModal, commitPendingCompletion, confirmDialog,
-  esc, findAnyStore, getCurrentUser, getTaskMedia,
-  haptic, hideToast, isStoreArchived, localThumbUrls,
-  makeId, nowLocalStr, offlineToast, openSheetModal,
-  pendingCompletions, preparePhotoFiles, queueAction, saveCache,
-  showToast, state
-} from './sync.js?v=2.1.6';
+  MAX_TASK_MEDIA, cancelUnsentTaskInOutbox, cleanupLocalThumbUrls, closeSheetModal,
+  commitPendingCompletion, confirmDialog, esc, findAnyStore,
+  getCurrentUser, getTaskMedia, haptic, hideToast,
+  isStoreArchived, localThumbUrls, makeId, nowLocalStr,
+  offlineToast, openSheetModal, pendingCompletions, preparePhotoFiles,
+  queueAction, saveCache, showToast, state
+} from './sync.js?v=2.2.0';
 import {
   captureModalSnapshot, completingTaskIds, isActionDebounced, promptCompleteVisitStoreIds,
   ui, withMediaCompressingLock
-} from './ui-state.js?v=2.1.6';
-import { handleBulkPhotoFiles } from './admin.js?v=2.1.6';
-import { getStoreRouteMeta } from './route.js?v=2.1.6';
-import { closeModal, renderAll } from './stores.js?v=2.1.6';
+} from './ui-state.js?v=2.2.0';
+import { handleBulkPhotoFiles } from './admin.js?v=2.2.0';
+import { getStoreRouteMeta } from './route.js?v=2.2.0';
+import { closeModal, renderAll } from './stores.js?v=2.2.0';
 
 // === ЕДИНЫЙ ВЫБОР ФОТО (КАМЕРА / ГАЛЕРЕЯ) И ФОТО-СТАРТ ===
 
@@ -141,7 +141,7 @@ async function handlePhotoStartFiles(targetStoreId, files) {
 
   const takeCount = Math.min(files.length, MAX_TASK_MEDIA);
   showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
-  const added = await preparePhotoFiles(files, MAX_TASK_MEDIA);
+  const added = await withMediaCompressingLock(null, () => preparePhotoFiles(files, MAX_TASK_MEDIA));
   if (!added.length) return;
 
   openAddTaskModal({ storeId: sid, initialMedia: added });
@@ -363,10 +363,16 @@ function deleteCurrentTask() {
     ui.editingTaskId = null;
     ui.modalMediaItems = [];
     state.openTasks = state.openTasks.filter(t => t.id !== taskId);
+    const canceledLocally = cancelUnsentTaskInOutbox(taskId);
+    if (!canceledLocally) {
+      cleanupLocalThumbUrls();
+    }
     saveCache();
     renderAll();
     showToast(isTask ? 'Задача удалена' : 'Проблема удалена');
-    queueAction({ action: 'deleteTask', task_id: taskId }, `Удаление: ${task ? task.part : (isTask ? 'задача' : 'проблема')}`);
+    if (!canceledLocally) {
+      queueAction({ action: 'deleteTask', task_id: taskId }, `Удаление: ${task ? task.part : (isTask ? 'задача' : 'проблема')}`);
+    }
   }, { okText: 'Удалить', danger: true });
 }
 
@@ -396,7 +402,7 @@ async function handleExistingTaskMediaFiles(taskId, files) {
 
   const takeCount = Math.min(files.length, remaining);
   showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
-  const added = await preparePhotoFiles(files, remaining);
+  const added = await withMediaCompressingLock(null, () => preparePhotoFiles(files, remaining));
   if (!added.length) return;
 
   const task = state.openTasks.find(t => t.id === taskId);
@@ -705,10 +711,16 @@ function deleteVisitReport(reportId) {
         state.archiveTotals[report.store_id]--;
       }
     }
+    const canceledLocally = cancelUnsentTaskInOutbox(reportId);
+    if (!canceledLocally) {
+      cleanupLocalThumbUrls();
+    }
     saveCache();
     renderAll();
     showToast('Отчёт удалён');
-    queueAction({ action: 'deleteTask', task_id: reportId }, 'Удаление отчёта');
+    if (!canceledLocally) {
+      queueAction({ action: 'deleteTask', task_id: reportId }, 'Удаление отчёта');
+    }
   }, { okText: 'Удалить', danger: true });
 }
 

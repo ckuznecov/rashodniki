@@ -46,7 +46,7 @@
     html, body { background: #f6f6f7; }
     html.dark, html.dark body { background: #0a0a0c; }
   </style>
-  <link rel="stylesheet" href="style.css?v=2.1.6" />
+  <link rel="stylesheet" href="style.css?v=2.2.0" />
 </head>
 <body>
 
@@ -91,7 +91,6 @@
       <div class="topbar-section-left">
         <div class="topbar-title-line">
           <span class="topbar-section-title" id="topbarBrandTitle">Магазины</span>
-          <span class="topbar-sync-dot" id="syncDot" aria-hidden="true"></span>
           <button type="button" class="topbar-city-btn hidden" id="topbarCityBtn" data-action="open-city-switch" aria-label="Выбрать город">
             <span class="topbar-city-label" id="topbarCityLabel">Все</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -467,7 +466,7 @@
       <button type="button" class="btn-modal-danger" data-action="logout">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v2.1.6</div>
+    <div class="account-version">ReCon · v2.2.0</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -989,7 +988,7 @@
 
   <script>
     (function () {
-      var ver = '2.1.6';
+      var ver = '2.2.0';
       var booted = false;
       function bootApp() {
         if (booted) return;

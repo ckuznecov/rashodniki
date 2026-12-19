@@ -986,7 +986,7 @@ body {
   transform: scale(0.99);
 }
 
-.btn:disabled { opacity: 0.6; }
+.btn:disabled { opacity: 0.52; cursor: not-allowed; pointer-events: none; }
 
 .modal-divider-wrap {
   margin-top: 12px;
@@ -5519,8 +5519,6 @@ html.dark .toast { box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); }
 }
 
 /* Деликатная 2px линия синхронизации по нижнему краю шапки вместо дёрганой точки */
-
-.topbar-sync-dot { display: none; }
 
 .topbar, .detail-topbar {
   overflow: hidden;

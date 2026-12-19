@@ -1,4 +1,4 @@
-// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.1.6) ===
+// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.2.0) ===
 
 import {
   DEFAULT_CITIES, canSwitchCities, closeSheetModal, confirmDialog,
@@ -8,24 +8,25 @@ import {
   makeId, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, queueAction, renderOutboxBanner, saveCache,
   shortCityLabel, showToast, state, tg
-} from './sync.js?v=2.1.6';
+} from './sync.js?v=2.2.0';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, EMPTY_ICONS,
-  NOTE_ICON, formatStoreTitleHtml, PLUS_ICON, ROUTE_ICON, USER_ICON,
-  YMAP_PIN_ICON, captureModalSnapshot, dirtyViews, isActionDebounced,
-  isModalDirty, isPriorityTask, markAllViewsDirty, modalInitialSnapshots,
-  renderEmpty, resetSearchQueries, ui
-} from './ui-state.js?v=2.1.6';
-import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.1.6';
+  NOTE_ICON, PLUS_ICON, ROUTE_ICON, USER_ICON,
+  YMAP_PIN_ICON, captureModalSnapshot, debounce, dirtyViews,
+  formatStoreTitleHtml, isActionDebounced, isModalDirty, isPriorityTask,
+  markAllViewsDirty, modalInitialSnapshots, renderEmpty, resetSearchQueries,
+  ui
+} from './ui-state.js?v=2.2.0';
+import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.2.0';
 import {
   renderAdminView, renderBulkDetailModalContent, renderBulkTaskModalContent, renderCitySwitchModal,
   renderTeamModalContent, updateTopbarBrandUI
-} from './admin.js?v=2.1.6';
+} from './admin.js?v=2.2.0';
 import {
   compareStoresByVisitStaleness, flushPendingRoutePicker, flushPendingRouteReorder, getMyRouteStoresRaw,
   getStoreRouteMeta, getStoreVisitInfo, renderRoutePickerList, renderRouteView
-} from './route.js?v=2.1.6';
-import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.1.6';
+} from './route.js?v=2.2.0';
+import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.2.0';
 
 // === НАВИГАЦИЯ, ФИЛЬТР ГОРОДОВ И ТОЧЕЧНЫЙ РЕНДЕР ===
 
@@ -81,10 +82,6 @@ function closeArchiveView(fromPopState = false) {
   if (!isTelegramEnv && !isCapacitorEnv && !fromPopState && history.state && history.state.view === 'archive') {
     try { history.back(); } catch (_) {}
   }
-}
-
-function openAccountModal() {
-  switchTab('profile');
 }
 
 function applyTabUI() {
@@ -529,8 +526,11 @@ function openStoresSearch() {
   }
 }
 
+const debouncedRenderStores = debounce(() => renderStores(), 140);
+
 function closeStoresSearch() {
   haptic('light');
+  debouncedRenderStores.cancel();
   ui.storesSearchOpen = false;
   ui.storesSearchQuery = '';
   const input = document.getElementById('storesSearchInput');
@@ -543,6 +543,7 @@ function closeStoresSearch() {
 
 function clearStoresSearch(keepFocus = false) {
   haptic('light');
+  debouncedRenderStores.cancel();
   ui.storesSearchQuery = '';
   const input = document.getElementById('storesSearchInput');
   if (input) {
@@ -554,7 +555,9 @@ function clearStoresSearch(keepFocus = false) {
 
 function handleStoresSearchInput(el) {
   ui.storesSearchQuery = String(el?.value || '').trim();
-  renderStores();
+  const clearBtnEl = document.getElementById('storesSearchClearBtn');
+  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !ui.storesSearchQuery);
+  debouncedRenderStores();
 }
 
 function syncStoresSearchUI(cityStoreCount) {
@@ -588,8 +591,11 @@ function openArchiveSearch() {
   }
 }
 
+const debouncedRenderArchivedStores = debounce(() => renderArchivedStores(), 140);
+
 function closeArchiveSearch() {
   haptic('light');
+  debouncedRenderArchivedStores.cancel();
   ui.archiveSearchOpen = false;
   ui.archiveSearchQuery = '';
   const input = document.getElementById('archiveSearchInput');
@@ -602,6 +608,7 @@ function closeArchiveSearch() {
 
 function clearArchiveSearch(keepFocus = false) {
   haptic('light');
+  debouncedRenderArchivedStores.cancel();
   ui.archiveSearchQuery = '';
   const input = document.getElementById('archiveSearchInput');
   if (input) {
@@ -613,7 +620,9 @@ function clearArchiveSearch(keepFocus = false) {
 
 function handleArchiveSearchInput(el) {
   ui.archiveSearchQuery = String(el?.value || '').trim();
-  renderArchivedStores();
+  const clearBtnEl = document.getElementById('archiveSearchClearBtn');
+  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !ui.archiveSearchQuery);
+  debouncedRenderArchivedStores();
 }
 
 function syncArchiveSearchUI(archivedCount) {
@@ -1040,6 +1049,13 @@ function openEditStoreModal() {
   openSheetModal('storeModal');
 }
 
+function cleanupModalStateOnClose(modalId) {
+  delete modalInitialSnapshots[modalId];
+  if (modalId === 'bulkDetailModal') {
+    ui.bulkDetailEditing = false;
+  }
+}
+
 function requestCloseModal(modalId, fromSwipe = false) {
   if (isModalDirty(modalId)) {
     const bg = document.getElementById(modalId);
@@ -1047,12 +1063,12 @@ function requestCloseModal(modalId, fromSwipe = false) {
     if (bg) bg.style.background = '';
     if (modal) modal.style.transform = '';
     confirmDialog('Закрыть без сохранения изменений?', () => {
-      delete modalInitialSnapshots[modalId];
+      cleanupModalStateOnClose(modalId);
       closeSheetModal(modalId, false);
     }, { okText: 'Закрыть', danger: true });
     return;
   }
-  delete modalInitialSnapshots[modalId];
+  cleanupModalStateOnClose(modalId);
   closeSheetModal(modalId, fromSwipe);
   if (modalId === 'routePickerModal') {
     flushPendingRoutePicker();
@@ -1069,7 +1085,7 @@ function closeModal(modalId, e, fromSwipe = false) {
     requestCloseModal(modalId, true);
     return;
   }
-  delete modalInitialSnapshots[modalId];
+  cleanupModalStateOnClose(modalId);
   closeSheetModal(modalId, false);
   if (modalId === 'routePickerModal') {
     flushPendingRoutePicker();

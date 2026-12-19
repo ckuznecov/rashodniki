@@ -1,27 +1,28 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.6) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.2.0) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
-  clearAdminPrefs, clearAllPendingTimers, clearPushTokenOnServer, closeSheetModal,
-  confirmDialog, esc, fetchWithTimeout, findAnyStore,
-  flushAllPendingCompletions, flushOutbox, formatAddressWithCity, getAuthPayloadFields,
-  getCurrentUser, getPushPlugin, getSavedAuthToken, getThemePref,
-  handleServerAuthRequired, haptic, hasPendingCompletions, hideToast,
-  initPushNotifications, isCapacitorEnv, isRealAdmin, isTelegramEnv,
-  loadData, loadedFullArchiveStoreIds, localThumbUrls, needsStandaloneLogin,
-  openSheetModal, saveCache, saveOutbox, sentViewTaskIds,
-  setSavedAuthToken, setSavedAuthUserId, setThemePref, showToast,
-  startAutoSync, state, stopAutoSync, syncRuntime
-} from './sync.js?v=2.1.6';
+  bumpSessionEpoch, cleanupLocalThumbUrls, clearAdminPrefs, clearAllPendingTimers,
+  clearPushTokenOnServer, closeSheetModal, confirmDialog, esc,
+  fetchWithTimeout, findAnyStore, flushAllPendingCompletions, flushOutbox,
+  formatAddressWithCity, getAuthPayloadFields, getCurrentUser, getPushPlugin,
+  getSavedAuthToken, getThemePref, handleServerAuthRequired, haptic,
+  hasPendingCompletions, hasValidTelemostUrl, hideToast, initPushNotifications,
+  isCapacitorEnv, isRealAdmin, isTelegramEnv, loadData,
+  loadedFullArchiveStoreIds, localThumbUrls, needsStandaloneLogin, openSheetModal,
+  saveCache, saveOutbox, sentViewTaskIds, setSavedAuthToken,
+  setSavedAuthUserId, setThemePref, showToast, startAutoSync,
+  state, stopAutoSync, syncRuntime
+} from './sync.js?v=2.2.0';
 import {
   ADMIN_GRID_ICON, CAM_ICON, CHECK_ICON, EMPTY_ICONS,
   PTR_SPIN_SVG, ROUTE_ICON, STORE_ICON, WIFI_OFF_ICON,
   completingTaskIds, expandedViewersTaskIds, extractTimeShort, getTodayDatePrefixRu,
   getTodayUtcMs, getUserInitials, isAnyOverlayOpen, isVisitReportTask,
   markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.1.6';
-import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.6';
-import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.6';
+} from './ui-state.js?v=2.2.0';
+import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.2.0';
+import { applyTabUI, getFilteredStores } from './stores.js?v=2.2.0';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
@@ -94,14 +95,17 @@ async function submitLoginCode() {
   btn.disabled = true;
   btn.textContent = 'Проверяю...';
 
+  const epoch = syncRuntime.sessionEpoch;
   try {
     const res = await fetchWithTimeout(API_URL, {
       method: 'POST',
       body: JSON.stringify({ action: 'loginByCode', code, is_apk: isCapacitorEnv })
     }, 15000);
     const data = await res.json();
+    if (epoch !== syncRuntime.sessionEpoch) return;
 
     if (data && data.ok && data.user_id) {
+      bumpSessionEpoch();
       setSavedAuthUserId(data.user_id);
       if (data.session_token) setSavedAuthToken(data.session_token);
       hideAuthScreen();
@@ -241,6 +245,7 @@ async function toggleTgNotify(checkboxEl) {
   saveCache();
   renderTgNotifyInModal();
 
+  const epoch = syncRuntime.sessionEpoch;
   try {
     const res = await fetchWithTimeout(API_URL, {
       method: 'POST',
@@ -252,6 +257,7 @@ async function toggleTgNotify(checkboxEl) {
       })
     }, 12000);
     const data = await res.json();
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     if (data && data.auth_required) {
       state.currentUser.tgNotify = prev;
       saveCache();
@@ -270,12 +276,15 @@ async function toggleTgNotify(checkboxEl) {
       showToast((data && data.error) ? data.error : 'Не удалось сохранить настройку');
     }
   } catch (_) {
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     state.currentUser.tgNotify = prev;
     saveCache();
     showToast('Нет связи — не удалось сохранить настройку');
   } finally {
     ui.tgNotifySaving = false;
-    renderTgNotifyInModal();
+    if (epoch === syncRuntime.sessionEpoch && !needsStandaloneLogin()) {
+      renderTgNotifyInModal();
+    }
   }
 }
 
@@ -396,6 +405,7 @@ function renderProfileView() {
       : '4 слайда: магазины, маршрут, отчёты и офлайн';
   }
 
+  syncProfileQuickSectionVisibility();
   renderProfileStats();
   renderThemeSwitcher();
   renderProfileSyncStatus();
@@ -435,13 +445,16 @@ function logoutAccount() {
   confirmDialog(msg, async () => {
     const prevUid = getCurrentUser().id;
     const prevTok = getSavedAuthToken();
+    bumpSessionEpoch();
     stopAutoSync();
     clearAllPendingTimers();
     hideToast();
     syncRuntime.outbox = [];
     await saveOutbox();
     state.dataVer = '';
+    state.telemostUrl = '';
     syncRuntime.lastSyncCompletedAt = 0;
+    cleanupLocalThumbUrls();
     clearPushTokenOnServer(prevUid, prevTok);
     clearAdminPrefs();
     setSavedAuthToken('');
@@ -667,16 +680,29 @@ function copyShiftSummary() {
   copyTextToClipboard(lines.join('\n'), 'Итог дня скопирован');
 }
 
+function syncProfileQuickSectionVisibility(hasTodayCopy = null) {
+  const sectionEl = document.getElementById('profileQuickSection');
+  const telemostBtn = document.getElementById('profileTelemostBtn');
+  const copyBtnEl = document.getElementById('profileCopyShiftBtn');
+  const quickDivEl = document.getElementById('profileQuickDivider');
+  const showTelemost = hasValidTelemostUrl();
+  const showCopy = hasTodayCopy !== null
+    ? Boolean(hasTodayCopy)
+    : Boolean(copyBtnEl && !copyBtnEl.classList.contains('hidden'));
+
+  if (telemostBtn) telemostBtn.classList.toggle('hidden', !showTelemost);
+  if (copyBtnEl && hasTodayCopy !== null) copyBtnEl.classList.toggle('hidden', !showCopy);
+  if (quickDivEl) quickDivEl.classList.toggle('hidden', !(showTelemost && showCopy));
+  if (sectionEl) sectionEl.classList.toggle('hidden', !(showTelemost || showCopy));
+}
+
 function renderProfileStats() {
   const sec = document.getElementById('profileStatsSection');
   if (!sec) return;
   const me = getCurrentUser();
-  const copyBtnEl = document.getElementById('profileCopyShiftBtn');
-  const quickDivEl = document.getElementById('profileQuickDivider');
   if (me.accessStatus !== 'ok') {
     sec.classList.add('hidden');
-    if (copyBtnEl) copyBtnEl.classList.add('hidden');
-    if (quickDivEl) quickDivEl.classList.add('hidden');
+    syncProfileQuickSectionVisibility(false);
     return;
   }
 
@@ -730,15 +756,12 @@ function renderProfileStats() {
   }
 
   const copyTxt = document.getElementById('profileCopyShiftText');
-  if (copyBtnEl && copyTxt) {
-    const todayInfo = buildTodayShiftSummaryData();
-    const hasToday = todayInfo.stores.length > 0 || todayInfo.tasks.length > 0;
-    copyBtnEl.classList.toggle('hidden', !hasToday);
-    if (quickDivEl) quickDivEl.classList.toggle('hidden', !hasToday);
-    if (hasToday) {
-      copyTxt.textContent = 'Скопировать итог дня';
-    }
+  const todayInfo = buildTodayShiftSummaryData();
+  const hasToday = todayInfo.stores.length > 0 || todayInfo.tasks.length > 0;
+  if (copyTxt && hasToday) {
+    copyTxt.textContent = 'Скопировать итог дня';
   }
+  syncProfileQuickSectionVisibility(hasToday);
 
   sec.classList.remove('hidden');
 }

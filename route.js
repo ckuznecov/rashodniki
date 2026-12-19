@@ -1,4 +1,4 @@
-// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.1.6) ===
+// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.2.0) ===
 
 import {
   canSwitchCities, commitPendingVisitCompletion, confirmDialog, esc,
@@ -7,18 +7,18 @@ import {
   isStoreInRouteToday, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, pendingVisitCompletions, queueAction, saveCache,
   shortCityLabel, showToast, state
-} from './sync.js?v=2.1.6';
+} from './sync.js?v=2.2.0';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, COPY_ICON,
   DOWN_ICON, EMPTY_ICONS, GRIP_ICON, NAV_ICON,
-  NOTE_ICON, formatStoreTitleHtml, ORDER_ICON, PLUS_ICON, UP_ICON,
-  USER_ICON, YMAP_PIN_ICON, extractTimeShort, getTodayDatePrefixRu,
-  getTodayUtcMs, getUserInitials, isActionDebounced, parseStoreDateParts,
-  promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.1.6';
-import { pluralStores } from './admin.js?v=2.1.6';
-import { getFilteredStores, renderAccessBlockedEmpty, renderAll } from './stores.js?v=2.1.6';
-import { renderStoreDetail } from './store-detail.js?v=2.1.6';
+  NOTE_ICON, ORDER_ICON, PLUS_ICON, UP_ICON,
+  USER_ICON, YMAP_PIN_ICON, debounce, extractTimeShort,
+  formatStoreTitleHtml, getTodayDatePrefixRu, getTodayUtcMs, getUserInitials,
+  isActionDebounced, parseStoreDateParts, promptCompleteVisitStoreIds, ui
+} from './ui-state.js?v=2.2.0';
+import { pluralStores } from './admin.js?v=2.2.0';
+import { getFilteredStores, renderAccessBlockedEmpty, renderAll } from './stores.js?v=2.2.0';
+import { renderStoreDetail } from './store-detail.js?v=2.2.0';
 
 // === БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ И УМНЫЙ СТАРТ ===
 
@@ -1296,14 +1296,17 @@ function openRoutePickerModal() {
   ui.routePickerInitialMine = new Set(getMyRouteStoresRaw().map(s => String(s.id)));
   ui.routePickerQuery = '';
   const searchEl = document.getElementById('routePickerSearch');
+  debouncedRenderRoutePickerList.cancel();
   if (searchEl) searchEl.value = '';
   renderRoutePickerList();
   openSheetModal('routePickerModal');
 }
 
+const debouncedRenderRoutePickerList = debounce(() => renderRoutePickerList(), 140);
+
 function handleRoutePickerSearch(el) {
   ui.routePickerQuery = String(el?.value || '').trim().toLowerCase();
-  renderRoutePickerList();
+  debouncedRenderRoutePickerList();
 }
 
 function renderRoutePickerList() {

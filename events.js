@@ -1,4 +1,4 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.1.6) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.2.0) ===
 
 import {
   closeConfirmModal, closeSheetModal, flushAllPendingCompletions, flushOutbox,
@@ -6,20 +6,20 @@ import {
   isTelegramEnv, loadData, needsStandaloneLogin, normalizeStore,
   saveCache, showToast, startAutoSync, state,
   stopAutoSync, syncRuntime, triggerResumeSync
-} from './sync.js?v=2.1.6';
+} from './sync.js?v=2.2.0';
 import {
   PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, isModalDirty,
   ui
-} from './ui-state.js?v=2.1.6';
-import { closeLightbox } from './lightbox.js?v=2.1.6';
-import { finishOnboarding, markOnboardingDone } from './profile.js?v=2.1.6';
-import { flushPendingRouteReorder, isRouteDragActive } from './route.js?v=2.1.6';
-import { closePhotoSourceModal } from './tasks.js?v=2.1.6';
+} from './ui-state.js?v=2.2.0';
+import { closeLightbox } from './lightbox.js?v=2.2.0';
+import { finishOnboarding, markOnboardingDone } from './profile.js?v=2.2.0';
+import { flushPendingRouteReorder, isRouteDragActive, renderRouteView } from './route.js?v=2.2.0';
+import { closePhotoSourceModal } from './tasks.js?v=2.2.0';
 import {
   closeArchiveSearch, closeArchiveView, closeModal, closeStoresSearch,
   renderAll, requestCloseModal
-} from './stores.js?v=2.1.6';
-import { closeStoreDetail } from './store-detail.js?v=2.1.6';
+} from './stores.js?v=2.2.0';
+import { closeStoreDetail } from './store-detail.js?v=2.2.0';
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;
@@ -70,7 +70,7 @@ function initGlobalEventDelegation(actions) {
       case 'close-archive-view': a.closeArchiveView?.(); break;
       case 'open-store-detail': a.openStoreDetail?.(d.storeId, d.storeTab || undefined); break;
       case 'close-store-detail': a.closeStoreDetail?.(); break;
-      case 'close-modal': a.closeModal?.(d.modalId); break;
+      case 'close-modal': a.requestCloseModal?.(d.modalId); break;
 
       // Поиск и фильтры
       case 'open-stores-search': a.openStoresSearch?.(); break;
@@ -306,6 +306,12 @@ function handleSystemBack() {
   }
   if (state.tab === 'archive' && !state.selectedStoreId && ui.archiveSearchOpen) {
     closeArchiveSearch();
+    return;
+  }
+  if (state.tab === 'route' && !state.selectedStoreId && ui.routeEditMode) {
+    ui.routeEditMode = false;
+    flushPendingRouteReorder();
+    renderRouteView();
     return;
   }
   if (state.tab === 'archive' && !needsStandaloneLogin()) {
@@ -578,6 +584,7 @@ function initModalSwipeToClose() {
 
 function handleAppActiveState(isActive) {
   if (!isActive) {
+    flushAllPendingCompletions();
     stopAutoSync();
     return;
   }

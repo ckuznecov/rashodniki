@@ -1,20 +1,20 @@
-const CACHE_NAME = 'recon-shell-v2.1.6';
-const NET_TIMEOUT_MS = 2500;
+const CACHE_NAME = 'recon-shell-v2.2.0';
+const NAV_NET_TIMEOUT_MS = 1200;
 const SHELL_URLS = [
   './',
   './index.html',
-  './style.css?v=2.1.6',
-  './sync.js?v=2.1.6',
-  './ui-state.js?v=2.1.6',
-  './lightbox.js?v=2.1.6',
-  './profile.js?v=2.1.6',
-  './admin.js?v=2.1.6',
-  './route.js?v=2.1.6',
-  './tasks.js?v=2.1.6',
-  './stores.js?v=2.1.6',
-  './store-detail.js?v=2.1.6',
-  './events.js?v=2.1.6',
-  './main.js?v=2.1.6'
+  './style.css?v=2.2.0',
+  './sync.js?v=2.2.0',
+  './ui-state.js?v=2.2.0',
+  './lightbox.js?v=2.2.0',
+  './profile.js?v=2.2.0',
+  './admin.js?v=2.2.0',
+  './route.js?v=2.2.0',
+  './tasks.js?v=2.2.0',
+  './stores.js?v=2.2.0',
+  './store-detail.js?v=2.2.0',
+  './events.js?v=2.2.0',
+  './main.js?v=2.2.0'
 ];
 
 self.addEventListener('install', event => {
@@ -55,6 +55,27 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Версионированные ассеты (?v=...) неизменяемы — отдаём Cache-First мгновенно
+  const isVersionedAsset = url.searchParams.has('v') && req.mode !== 'navigate';
+  if (isVersionedAsset) {
+    event.respondWith((async () => {
+      const cached = await caches.match(req);
+      if (cached) return cached;
+      try {
+        const netRes = await fetch(req);
+        if (netRes && netRes.ok) {
+          const copy = netRes.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, copy)).catch(() => {});
+        }
+        return netRes;
+      } catch (_) {
+        return new Response('', { status: 503, statusText: 'Offline' });
+      }
+    })());
+    return;
+  }
+
+  // Навигация и index.html — Network-First с коротким таймаутом 1200 мс и фоновым обновлением
   event.respondWith((async () => {
     const cachedPromise = matchCachedFallback(req);
     const networkPromise = fetch(req, { cache: 'no-cache' })
@@ -68,7 +89,7 @@ self.addEventListener('fetch', event => {
       .catch(() => null);
 
     const timeoutPromise = new Promise(resolve => {
-      setTimeout(() => resolve('__timeout__'), NET_TIMEOUT_MS);
+      setTimeout(() => resolve('__timeout__'), NAV_NET_TIMEOUT_MS);
     });
 
     const race = await Promise.race([networkPromise, timeoutPromise]);
@@ -78,12 +99,10 @@ self.addEventListener('fetch', event => {
 
     const cached = await cachedPromise;
     if (cached) {
-      // Отдаём кэш мгновенно, но даём сетевому запросу дозаписать кэш в фоне
       event.waitUntil(networkPromise.catch(() => {}));
       return cached;
     }
 
-    // Если кэша ещё нет (самый первый запуск) — дожидаемся сети
     const netRes = await networkPromise;
     if (netRes) return netRes;
     return new Response('', { status: 503, statusText: 'Offline' });

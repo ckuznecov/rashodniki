@@ -1,6 +1,6 @@
-// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.1.6) ===
+// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.2.0) ===
 
-import { esc, getActiveTodayIso, needsStandaloneLogin } from './sync.js?v=2.1.6';
+import { esc, getActiveTodayIso, needsStandaloneLogin } from './sync.js?v=2.2.0';
 
 const YMAP_PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
@@ -112,26 +112,52 @@ function isPriorityTask(t) {
 
 async function withMediaCompressingLock(submitBtnId, asyncWork) {
   const btn = submitBtnId ? document.getElementById(submitBtnId) : null;
-  let prevText = '';
-  let lockedBtn = false;
-  if (btn && !btn.dataset.origLabel) {
-    prevText = btn.textContent;
-    btn.dataset.origLabel = prevText;
-    btn.disabled = true;
-    btn.textContent = 'Сжимаю фото...';
-    lockedBtn = true;
+  if (btn) {
+    const prevCount = Number(btn.dataset.compressLocks || 0);
+    if (prevCount === 0) {
+      btn.dataset.origLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Сжимаю фото...';
+    }
+    btn.dataset.compressLocks = String(prevCount + 1);
   }
   ui.mediaCompressingCount++;
   try {
     return await asyncWork();
   } finally {
     ui.mediaCompressingCount = Math.max(0, ui.mediaCompressingCount - 1);
-    if (lockedBtn && btn) {
-      btn.disabled = false;
-      btn.textContent = btn.dataset.origLabel || prevText;
-      delete btn.dataset.origLabel;
+    if (btn) {
+      const nextCount = Math.max(0, Number(btn.dataset.compressLocks || 1) - 1);
+      if (nextCount === 0) {
+        btn.disabled = false;
+        if (btn.dataset.origLabel !== undefined) {
+          btn.textContent = btn.dataset.origLabel;
+          delete btn.dataset.origLabel;
+        }
+        delete btn.dataset.compressLocks;
+      } else {
+        btn.dataset.compressLocks = String(nextCount);
+      }
     }
   }
+}
+
+function debounce(fn, delayMs = 140) {
+  let timer = null;
+  const wrapped = (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      fn(...args);
+    }, delayMs);
+  };
+  wrapped.cancel = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+  return wrapped;
 }
 
 function isActionDebounced(key, windowMs = 500) {
@@ -373,10 +399,10 @@ export {
   PTR_ARROW_SVG, PTR_SPIN_SVG, REPORT_ICON, RESTORE_ICON,
   ROUTE_ICON, STORE_ICON, TRASH_ICON, UP_ICON,
   USER_ICON, WIFI_OFF_ICON, YMAP_PIN_ICON, captureModalSnapshot,
-  completingTaskIds, dirtyViews, expandedViewersTaskIds, extractTimeShort,
-  formatStoreTitleHtml, getTodayDatePrefixRu, getTodayUtcMs, getUserInitials,
-  isActionDebounced, isAnyOverlayOpen, isModalDirty, isPriorityTask,
-  isVisitReportTask, markAllViewsDirty, modalInitialSnapshots, parseStoreDateParts,
-  promptCompleteVisitStoreIds, renderEmpty, renderSkeletons, resetSearchQueries,
-  ui, withMediaCompressingLock
+  completingTaskIds, debounce, dirtyViews, expandedViewersTaskIds,
+  extractTimeShort, formatStoreTitleHtml, getTodayDatePrefixRu, getTodayUtcMs,
+  getUserInitials, isActionDebounced, isAnyOverlayOpen, isModalDirty,
+  isPriorityTask, isVisitReportTask, markAllViewsDirty, modalInitialSnapshots,
+  parseStoreDateParts, promptCompleteVisitStoreIds, renderEmpty, renderSkeletons,
+  resetSearchQueries, ui, withMediaCompressingLock
 };
