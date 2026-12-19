@@ -1,4 +1,4 @@
-// === ОСНОВНАЯ ЛОГИКА ЭКРАНОВ И МОДАЛОК ReCon (v1.9.5) ===
+// === ОСНОВНАЯ ЛОГИКА ЭКРАНОВ И МОДАЛОК ReCon (v1.9.6) ===
 
 function toggleColleaguesRoute() {
   haptic('light');
@@ -6589,57 +6589,3 @@ function initViewportKeyboardSync() {
     }, 260);
   });
 }
-
-// Регистрация UI-хуков для sync.js и lightbox.js (подготовка к ES-модулям, v1.9.5)
-registerUiHooks({
-  showAuthScreen,
-  renderThemeSwitcher,
-  handleSystemBack,
-  renderProfileSyncStatus,
-  isRoutePickerOpen,
-  flushPendingRoutePicker,
-  flushPendingRouteReorder,
-  applySmartStartTab,
-  applyTabUI,
-  renderAll,
-  maybeShowOnboarding,
-  openStoreDetail,
-  renderStoreDetail,
-  renderSkeletons,
-  renderEmpty,
-  renderPushStatusInModal
-});
-
-registerLightboxHooks({
-  canDeleteTaskMediaItem,
-  deleteTaskSingleMedia
-});
-
-// Запуск приложения
-(async function initApp() {
-  initViewportKeyboardSync();
-  initModalSwipeToClose();
-  await loadOutbox();
-  if (needsStandaloneLogin()) {
-    if (hasLegacyStandaloneSession()) {
-      if (syncRuntime.outbox.length > 0) {
-        await flushOutbox(true, { allowLegacyMigration: true });
-      }
-      showAuthScreen('Обновление безопасности ReCon — запроси новый код командой /code в боте');
-    } else {
-      showAuthScreen();
-    }
-    return;
-  }
-
-  hideAuthScreen();
-  loadCache();
-  renderOutboxBanner();
-  if (syncRuntime.outbox.length > 0) {
-    flushOutbox(true);
-  } else {
-    loadData(false);
-  }
-  startAutoSync();
-  initPushNotifications(false);
-})();

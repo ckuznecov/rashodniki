@@ -1652,7 +1652,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=1.9.5').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.9.6').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
