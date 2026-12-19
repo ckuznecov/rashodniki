@@ -1,14 +1,14 @@
-const CACHE_NAME = 'recon-shell-v1.9.4';
+const CACHE_NAME = 'recon-shell-v1.9.5';
 const NET_TIMEOUT_MS = 2500;
 const SHELL_URLS = [
   './',
   './index.html',
-  './style.css?v=1.9.4',
-  './sync.js?v=1.9.4',
-  './ui-state.js?v=1.9.4',
-  './lightbox.js?v=1.9.4',
-  './app.js?v=1.9.4',
-  './events.js?v=1.9.4'
+  './style.css?v=1.9.5',
+  './sync.js?v=1.9.5',
+  './ui-state.js?v=1.9.5',
+  './lightbox.js?v=1.9.5',
+  './app.js?v=1.9.5',
+  './events.js?v=1.9.5'
 ];
 
 self.addEventListener('install', event => {

@@ -1,4 +1,4 @@
-// === ОСНОВНАЯ ЛОГИКА ЭКРАНОВ И МОДАЛОК ReCon (v1.9.4) ===
+// === ОСНОВНАЯ ЛОГИКА ЭКРАНОВ И МОДАЛОК ReCon (v1.9.5) ===
 
 function toggleColleaguesRoute() {
   haptic('light');
@@ -141,7 +141,7 @@ async function submitLoginCode() {
       if (data.session_token) setSavedAuthToken(data.session_token);
       hideAuthScreen();
       applyServerData(data);
-      if (outbox.length > 0) flushOutbox(true);
+      if (syncRuntime.outbox.length > 0) flushOutbox(true);
       startAutoSync();
       initPushNotifications(false);
       showToast('Вход выполнен');
@@ -1397,8 +1397,8 @@ function renderPushStatusInModal() {
   if (iconEl) iconEl.className = 'settings-row-icon';
   if (badgeEl) badgeEl.classList.add('hidden');
 
-  if (pushPermissionState === 'granted' && currentPushToken) {
-    if (lastSyncedPushKey) {
+  if (syncRuntime.pushPermissionState === 'granted' && syncRuntime.currentPushToken) {
+    if (syncRuntime.lastSyncedPushKey) {
       textEl.textContent = 'Срочные проблемы и сводки в 09:00';
       if (iconEl) iconEl.classList.add('is-ok');
       if (badgeEl) badgeEl.classList.remove('hidden');
@@ -1408,13 +1408,13 @@ function renderPushStatusInModal() {
       if (iconEl) iconEl.classList.add('is-accent');
     }
     btn.classList.add('hidden');
-  } else if (pushPermissionState === 'denied') {
+  } else if (syncRuntime.pushPermissionState === 'denied') {
     textEl.textContent = 'Отключены в настройках Android';
     textEl.classList.add('is-warn');
     if (iconEl) iconEl.classList.add('is-warn');
     btn.classList.remove('hidden');
     btn.textContent = 'Проверить';
-  } else if (pushPermissionState === 'error') {
+  } else if (syncRuntime.pushPermissionState === 'error') {
     textEl.textContent = 'Не удалось подключить уведомления';
     textEl.classList.add('is-warn');
     if (iconEl) iconEl.classList.add('is-warn');
@@ -1528,7 +1528,7 @@ function renderProfileSyncStatus() {
   const btnEl = document.getElementById('profileSyncBtn');
   const queueDot = document.getElementById('profileQueueDot');
 
-  const failedItems = outbox.filter(i => i.failed);
+  const failedItems = syncRuntime.outbox.filter(i => i.failed);
   const hasFailed = failedItems.length > 0;
   const isOffline = navigator.onLine === false;
 
@@ -1542,11 +1542,11 @@ function renderProfileSyncStatus() {
   subEl.className = 'settings-row-sub';
   btnEl.disabled = false;
 
-  if (isFlushing || isLoadingData) {
+  if (syncRuntime.isFlushing || syncRuntime.isLoadingData) {
     iconEl.classList.add('is-accent', 'is-spinning');
     iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
-    titleEl.textContent = isFlushing ? `Отправка (${outbox.length})...` : 'Обновление данных...';
-    subEl.textContent = isFlushing && outbox[0] ? outbox[0].label : 'Связь с сервером';
+    titleEl.textContent = syncRuntime.isFlushing ? `Отправка (${syncRuntime.outbox.length})...` : 'Обновление данных...';
+    subEl.textContent = syncRuntime.isFlushing && syncRuntime.outbox[0] ? syncRuntime.outbox[0].label : 'Связь с сервером';
     btnEl.textContent = 'Ждите...';
     btnEl.disabled = true;
     return;
@@ -1555,7 +1555,7 @@ function renderProfileSyncStatus() {
   if (hasFailed) {
     iconEl.classList.add('is-warn');
     iconEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-    titleEl.textContent = `В очереди: ${outbox.length}`;
+    titleEl.textContent = `В очереди: ${syncRuntime.outbox.length}`;
     subEl.textContent = `${failedItems[0].label} · ${failedItems[0].error || 'нет связи'}`;
     subEl.classList.add('is-warn');
     btnEl.textContent = 'Повторить';
@@ -1572,18 +1572,18 @@ function renderProfileSyncStatus() {
     return;
   }
 
-  if (outbox.length > 0) {
+  if (syncRuntime.outbox.length > 0) {
     iconEl.classList.add('is-accent');
     iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
-    titleEl.textContent = `В очереди: ${outbox.length}`;
-    subEl.textContent = outbox[0].label || 'Ожидает отправки';
+    titleEl.textContent = `В очереди: ${syncRuntime.outbox.length}`;
+    subEl.textContent = syncRuntime.outbox[0].label || 'Ожидает отправки';
     btnEl.textContent = 'Отправить';
     return;
   }
 
   iconEl.classList.add('is-ok');
   iconEl.innerHTML = CHECK_ICON;
-  const timeStr = formatSyncTimeShort(lastSyncCompletedAt);
+  const timeStr = formatSyncTimeShort(syncRuntime.lastSyncCompletedAt);
   titleEl.textContent = 'Данные актуальны';
   subEl.textContent = timeStr ? `Последняя синхронизация в ${timeStr}` : 'Очередь отправки пуста';
   btnEl.textContent = 'Обновить';
@@ -1593,7 +1593,7 @@ async function refreshFromProfile() {
   haptic('light');
   flushPendingRouteReorder();
   if (hasPendingCompletions()) flushAllPendingCompletions();
-  if (outbox.length > 0) {
+  if (syncRuntime.outbox.length > 0) {
     await flushOutbox(true);
   } else {
     await loadData(true);
@@ -1711,7 +1711,7 @@ function openAccountModal() {
 
 function logoutAccount() {
   flushAllPendingCompletions();
-  const unsentCount = outbox.length;
+  const unsentCount = syncRuntime.outbox.length;
   const msg = unsentCount > 0
     ? `Есть неотправленные изменения (${unsentCount}). Если выйти сейчас, они не сохранятся на сервере.`
     : 'Выйти из аккаунта на этом устройстве?';
@@ -1723,10 +1723,10 @@ function logoutAccount() {
     stopAutoSync();
     clearAllPendingTimers();
     hideToast();
-    outbox = [];
+    syncRuntime.outbox = [];
     await saveOutbox();
     state.dataVer = '';
-    lastSyncCompletedAt = 0;
+    syncRuntime.lastSyncCompletedAt = 0;
     clearPushTokenOnServer(prevUid, prevTok);
     clearAdminPrefs();
     setSavedAuthToken('');
@@ -1787,7 +1787,7 @@ function logoutAccount() {
       tgNotify: false
     };
     markAllViewsDirty();
-    hasRenderedData = false;
+    syncRuntime.hasRenderedData = false;
     showAuthScreen();
   }, { okText, danger: true });
 }
@@ -5085,9 +5085,9 @@ function deleteTaskSingleMedia(taskId, mediaId) {
   delete localThumbUrls[mediaId];
 
   // Если фото ещё ждёт отправки в outbox — убираем прямо из очереди
-  const outIdx = outbox.findIndex(item => item.payload && item.payload.action === 'addTaskMedia' && String(item.payload.media_id) === String(mediaId));
+  const outIdx = syncRuntime.outbox.findIndex(item => item.payload && item.payload.action === 'addTaskMedia' && String(item.payload.media_id) === String(mediaId));
   if (outIdx !== -1) {
-    outbox.splice(outIdx, 1);
+    syncRuntime.outbox.splice(outIdx, 1);
     saveOutbox();
     saveCache();
     renderAll();
@@ -6371,7 +6371,7 @@ document.addEventListener('touchend', async () => {
     try {
       flushPendingRouteReorder();
       if (hasPendingCompletions()) flushAllPendingCompletions();
-      if (outbox.length > 0) {
+      if (syncRuntime.outbox.length > 0) {
         await flushOutbox(true);
       } else {
         await loadData(true);
@@ -6540,7 +6540,7 @@ function handleAppActiveState(isActive) {
     return;
   }
   if (needsStandaloneLogin()) return;
-  if (hasRenderedData) {
+  if (syncRuntime.hasRenderedData) {
     const todayIso = getActiveTodayIso();
     const hasExpired = state.stores.some(s => s.route_date && s.route_date !== todayIso);
     if (hasExpired) {
@@ -6590,6 +6590,31 @@ function initViewportKeyboardSync() {
   });
 }
 
+// Регистрация UI-хуков для sync.js и lightbox.js (подготовка к ES-модулям, v1.9.5)
+registerUiHooks({
+  showAuthScreen,
+  renderThemeSwitcher,
+  handleSystemBack,
+  renderProfileSyncStatus,
+  isRoutePickerOpen,
+  flushPendingRoutePicker,
+  flushPendingRouteReorder,
+  applySmartStartTab,
+  applyTabUI,
+  renderAll,
+  maybeShowOnboarding,
+  openStoreDetail,
+  renderStoreDetail,
+  renderSkeletons,
+  renderEmpty,
+  renderPushStatusInModal
+});
+
+registerLightboxHooks({
+  canDeleteTaskMediaItem,
+  deleteTaskSingleMedia
+});
+
 // Запуск приложения
 (async function initApp() {
   initViewportKeyboardSync();
@@ -6597,7 +6622,7 @@ function initViewportKeyboardSync() {
   await loadOutbox();
   if (needsStandaloneLogin()) {
     if (hasLegacyStandaloneSession()) {
-      if (outbox.length > 0) {
+      if (syncRuntime.outbox.length > 0) {
         await flushOutbox(true, { allowLegacyMigration: true });
       }
       showAuthScreen('Обновление безопасности ReCon — запроси новый код командой /code в боте');
@@ -6610,7 +6635,7 @@ function initViewportKeyboardSync() {
   hideAuthScreen();
   loadCache();
   renderOutboxBanner();
-  if (outbox.length > 0) {
+  if (syncRuntime.outbox.length > 0) {
     flushOutbox(true);
   } else {
     loadData(false);

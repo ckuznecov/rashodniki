@@ -13,6 +13,13 @@ const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Кра
 const DEFAULT_TELEMOST_URL = 'https://telemost.yandex.ru/j/30674825430836';
 const MAX_TASK_MEDIA = 5;
 
+// Реестр UI-колбэков для отвязки sync.js от глобальных функций app.js (v1.9.5)
+const uiHooks = {};
+
+function registerUiHooks(hooks) {
+  Object.assign(uiHooks, hooks || {});
+}
+
 function offlineToast(onlineMsg) {
   return (navigator && navigator.onLine === false)
     ? 'Сохранено в очередь — уйдёт при сети'
@@ -76,9 +83,7 @@ function handleServerAuthRequired(errMsg) {
   }
   stopAutoSync();
   setSavedAuthToken('');
-  if (typeof showAuthScreen === 'function') {
-    showAuthScreen(errMsg || 'Сессия истекла — запроси новый код командой /code в боте');
-  }
+  uiHooks.showAuthScreen?.(errMsg || 'Сессия истекла — запроси новый код командой /code в боте');
 }
 
 function getThemePref() {
@@ -94,7 +99,7 @@ function setThemePref(pref) {
   const clean = (pref === 'light' || pref === 'dark') ? pref : 'auto';
   try { localStorage.setItem(THEME_PREF_KEY, clean); } catch (_) {}
   applyTheme();
-  if (typeof renderThemeSwitcher === 'function') renderThemeSwitcher();
+  uiHooks.renderThemeSwitcher?.();
 }
 
 function applyTheme() {
@@ -134,13 +139,11 @@ if (tg) {
   try { tg.disableVerticalSwipes?.(); } catch (_) {}
   tg.onEvent('themeChanged', applyTheme);
   tg.BackButton.onClick(() => {
-    if (typeof handleSystemBack === 'function') {
-      handleSystemBack();
-    }
+    uiHooks.handleSystemBack?.();
   });
 }
 
-let state = {
+const state = {
   stores: [],
   archivedStores: [],
   openTasks: [],
@@ -172,11 +175,16 @@ let state = {
   telemostUrl: DEFAULT_TELEMOST_URL
 };
 
-let hasRenderedData = false;
-let outbox = [];
-let isFlushing = false;
-let isLoadingData = false;
-let lastSyncCompletedAt = 0;
+const syncRuntime = {
+  hasRenderedData: false,
+  outbox: [],
+  isFlushing: false,
+  isLoadingData: false,
+  lastSyncCompletedAt: 0,
+  currentPushToken: '',
+  lastSyncedPushKey: '',
+  pushPermissionState: 'unknown'
+};
 let autoSyncTimer = null;
 const AUTO_SYNC_INTERVAL_MS = 60000;
 const RESUME_SYNC_COOLDOWN_MS = 25000;
@@ -422,7 +430,7 @@ function showToast(msg, options = {}) {
 function setSyncing(isSyncing) {
   const dot = document.getElementById('syncDot');
   if (dot) dot.classList.toggle('is-syncing', isSyncing);
-  if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
+  uiHooks.renderProfileSyncStatus?.();
 }
 
 function syncBodyModalLock() {
@@ -692,18 +700,14 @@ function clearAllPendingTimers() {
 }
 
 function hasPendingLocalEdits() {
-  return hasPendingCompletions() || (typeof isRoutePickerOpen === 'function' && isRoutePickerOpen());
+  return hasPendingCompletions() || Boolean(uiHooks.isRoutePickerOpen?.());
 }
 
 function flushAllPendingCompletions() {
   Object.keys(pendingCompletions).forEach(id => commitPendingCompletion(id));
   Object.keys(pendingVisitCompletions).forEach(id => commitPendingVisitCompletion(id));
-  if (typeof flushPendingRoutePicker === 'function') {
-    flushPendingRoutePicker();
-  }
-  if (typeof flushPendingRouteReorder === 'function') {
-    flushPendingRouteReorder();
-  }
+  uiHooks.flushPendingRoutePicker?.();
+  uiHooks.flushPendingRouteReorder?.();
 }
 
 window.addEventListener('pagehide', flushAllPendingCompletions);
@@ -737,7 +741,7 @@ async function saveOutbox() {
     const db = await openOutboxDB();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(OUTBOX_STORE_NAME, 'readwrite');
-      tx.objectStore(OUTBOX_STORE_NAME).put({ key: 'items', items: outbox });
+      tx.objectStore(OUTBOX_STORE_NAME).put({ key: 'items', items: syncRuntime.outbox });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
@@ -746,7 +750,7 @@ async function saveOutbox() {
   } catch (err) {
     console.warn('ReCon saveOutbox error:', err);
     const now = Date.now();
-    if (outbox.length > 0 && now - lastOutboxSaveWarnAt > 5000) {
+    if (syncRuntime.outbox.length > 0 && now - lastOutboxSaveWarnAt > 5000) {
       lastOutboxSaveWarnAt = now;
       showToast('Не удалось сохранить в память телефона — освободи место и не закрывай приложение до отправки', { duration: 5500 });
     }
@@ -763,9 +767,9 @@ async function loadOutbox() {
       req.onsuccess = () => resolve(req.result ? req.result.items : []);
       req.onerror = () => reject(req.error);
     });
-    if (Array.isArray(items)) outbox = items;
+    if (Array.isArray(items)) syncRuntime.outbox = items;
   } catch (_) {
-    outbox = [];
+    syncRuntime.outbox = [];
   }
 }
 
@@ -840,10 +844,10 @@ function loadCache() {
     state.archiveTotals = (parsed.archiveTotals && typeof parsed.archiveTotals === 'object') ? parsed.archiveTotals : {};
     applyAdminPrefsIfNeeded();
     sanitizeSelectedCity();
-    hasRenderedData = true;
-    if (typeof applySmartStartTab === 'function') applySmartStartTab('cache');
-    applyTabUI();
-    renderAll();
+    syncRuntime.hasRenderedData = true;
+    uiHooks.applySmartStartTab?.('cache');
+    uiHooks.applyTabUI?.();
+    uiHooks.renderAll?.();
     return true;
   } catch (_) {
     return false;
@@ -854,7 +858,7 @@ function cleanupLocalThumbUrls() {
   const keys = Object.keys(localThumbUrls);
   if (!keys.length) return;
   const keepIds = new Set();
-  outbox.forEach(item => {
+  syncRuntime.outbox.forEach(item => {
     if (item && item.payload && item.payload.media_id) {
       keepIds.add(String(item.payload.media_id));
     }
@@ -906,7 +910,7 @@ function applyServerData(data) {
   if (typeof data.telemostUrl === 'string' && data.telemostUrl.trim()) {
     state.telemostUrl = data.telemostUrl.trim();
   }
-  lastSyncCompletedAt = Date.now();
+  syncRuntime.lastSyncCompletedAt = Date.now();
   if (data.currentUser && typeof data.currentUser === 'object') {
     state.currentUser = data.currentUser;
   }
@@ -932,7 +936,7 @@ function applyServerData(data) {
   sanitizeSelectedCity();
   cleanupLocalThumbUrls();
 
-  hasRenderedData = true;
+  syncRuntime.hasRenderedData = true;
   if (state.currentUser && state.currentUser.accessStatus === 'blocked') {
     state.stores = [];
     state.archivedStores = [];
@@ -943,22 +947,22 @@ function applyServerData(data) {
     state.team = [];
     state.selectedStoreId = null;
     state.dataVer = '';
-    outbox = [];
+    syncRuntime.outbox = [];
     saveOutbox();
     try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
   } else {
     saveCache();
   }
-  if (typeof applySmartStartTab === 'function') applySmartStartTab('server');
-  applyTabUI();
-  renderAll();
+  uiHooks.applySmartStartTab?.('server');
+  uiHooks.applyTabUI?.();
+  uiHooks.renderAll?.();
   syncApkPresence();
-  if (typeof maybeShowOnboarding === 'function') maybeShowOnboarding();
+  uiHooks.maybeShowOnboarding?.();
 
-  if (pendingPushStoreId && findAnyStore(pendingPushStoreId) && typeof openStoreDetail === 'function') {
+  if (pendingPushStoreId && findAnyStore(pendingPushStoreId) && uiHooks.openStoreDetail) {
     const targetId = pendingPushStoreId;
     pendingPushStoreId = null;
-    openStoreDetail(targetId);
+    uiHooks.openStoreDetail(targetId);
   }
 }
 
@@ -1028,7 +1032,7 @@ function markStoreTasksViewed(storeId) {
   if (!me.id || me.accessStatus !== 'ok' || !storeId || isStoreArchived(storeId)) return;
 
   const pendingNewTaskIds = new Set(
-    outbox
+    syncRuntime.outbox
       .filter(item => item.payload && item.payload.action === 'addTask' && item.payload.id)
       .map(item => String(item.payload.id))
   );
@@ -1052,7 +1056,7 @@ function markStoreTasksViewed(storeId) {
   });
 
   saveCache();
-  renderAll();
+  uiHooks.renderAll?.();
 
   fetchWithTimeout(API_URL, {
     method: 'POST',
@@ -1074,7 +1078,7 @@ function markStoreTasksViewed(storeId) {
             state.dataVer = String(data.ver).trim();
             saveCache();
           }
-        } else if (outbox.length === 0 && !hasPendingCompletions()) {
+        } else if (syncRuntime.outbox.length === 0 && !hasPendingCompletions()) {
           applyServerData(data);
         }
       }
@@ -1119,7 +1123,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 18000) {
 }
 
 function getTaskOutboxStatus(taskId) {
-  const matches = outbox.filter(item =>
+  const matches = syncRuntime.outbox.filter(item =>
     item.payload && (item.payload.id === taskId || item.payload.task_id === taskId)
   );
   if (!matches.length) return null;
@@ -1128,7 +1132,7 @@ function getTaskOutboxStatus(taskId) {
 }
 
 function getMediaOutboxStatus(mediaId) {
-  const match = outbox.find(item => item.payload && item.payload.media_id === mediaId);
+  const match = syncRuntime.outbox.find(item => item.payload && item.payload.media_id === mediaId);
   if (!match) return null;
   return match.failed ? 'failed' : 'pending';
 }
@@ -1147,7 +1151,7 @@ function showOutboxSavedCapsule() {
 }
 
 function renderOutboxBanner() {
-  if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
+  uiHooks.renderProfileSyncStatus?.();
   const bar = document.getElementById('outboxBanner');
   if (!bar) return;
 
@@ -1159,7 +1163,7 @@ function renderOutboxBanner() {
     return;
   }
 
-  if (!outbox.length) {
+  if (!syncRuntime.outbox.length) {
     if (outboxSavedVisible) {
       bar.className = 'outbox-bar sync-capsule is-saved';
       bar.innerHTML = `
@@ -1178,9 +1182,9 @@ function renderOutboxBanner() {
   outboxSavedVisible = false;
   clearTimeout(outboxSavedTimer);
 
-  const failedItem = outbox.find(i => i.failed);
+  const failedItem = syncRuntime.outbox.find(i => i.failed);
   if (failedItem) {
-    const countText = outbox.length > 1 ? ` (${outbox.length})` : '';
+    const countText = syncRuntime.outbox.length > 1 ? ` (${syncRuntime.outbox.length})` : '';
     const errReason = failedItem.error || 'нет связи';
     bar.className = 'outbox-bar sync-capsule is-failed';
     bar.innerHTML = `
@@ -1197,8 +1201,8 @@ function renderOutboxBanner() {
       </div>
     `;
   } else {
-    const current = outbox[0];
-    const countPart = outbox.length > 1 ? ` (${outbox.length})` : '';
+    const current = syncRuntime.outbox[0];
+    const countPart = syncRuntime.outbox.length > 1 ? ` (${syncRuntime.outbox.length})` : '';
     bar.className = 'outbox-bar sync-capsule is-syncing';
     bar.innerHTML = `
       <span class="sync-capsule-icon is-spin" aria-hidden="true">
@@ -1219,7 +1223,7 @@ function queueAction(payload, label) {
     user_id: payload.user_id || me.id,
     user_name: payload.user_name || me.name
   };
-  outbox.push({
+  syncRuntime.outbox.push({
     qid: makeId('q'),
     label: label || 'Сохранение',
     payload: enriched,
@@ -1238,36 +1242,36 @@ function isOutboxPhotoItem(item) {
 async function flushOutbox(forceRetry = false, options = {}) {
   const allowLegacyMigration = Boolean(options && options.allowLegacyMigration);
   const authBlocked = needsStandaloneLogin() && !(allowLegacyMigration && hasLegacyStandaloneSession());
-  if (isFlushing || !outbox.length || authBlocked) {
+  if (syncRuntime.isFlushing || !syncRuntime.outbox.length || authBlocked) {
     renderOutboxBanner();
     return;
   }
 
   if (forceRetry) {
-    outbox.forEach(item => { item.failed = false; item.error = ''; });
-  } else if (outbox[0].failed) {
+    syncRuntime.outbox.forEach(item => { item.failed = false; item.error = ''; });
+  } else if (syncRuntime.outbox[0].failed) {
     renderOutboxBanner();
     return;
   }
 
-  isFlushing = true;
+  syncRuntime.isFlushing = true;
   setSyncing(true);
   renderOutboxBanner();
 
   let lastServerData = null;
   let sentAnything = false;
 
-  while (outbox.length > 0) {
+  while (syncRuntime.outbox.length > 0) {
     const me = getCurrentUser();
-    const first = outbox[0];
+    const first = syncRuntime.outbox[0];
     const firstHasPhoto = isOutboxPhotoItem(first);
 
     // Склеиваем подряд идущие лёгкие действия (без фото) в один пакетный запрос
     let batchItems = [first];
     if (!firstHasPhoto) {
-      for (let i = 1; i < outbox.length && batchItems.length < 20; i++) {
-        if (isOutboxPhotoItem(outbox[i])) break;
-        batchItems.push(outbox[i]);
+      for (let i = 1; i < syncRuntime.outbox.length && batchItems.length < 20; i++) {
+        if (isOutboxPhotoItem(syncRuntime.outbox[i])) break;
+        batchItems.push(syncRuntime.outbox[i]);
       }
     }
 
@@ -1279,7 +1283,7 @@ async function flushOutbox(forceRetry = false, options = {}) {
     });
     renderOutboxBanner();
 
-    const hasMoreAfter = outbox.length > batchItems.length;
+    const hasMoreAfter = syncRuntime.outbox.length > batchItems.length;
     const timeoutMs = firstHasPhoto ? 35000 : 15000;
     let reqPayload;
 
@@ -1320,31 +1324,31 @@ async function flushOutbox(forceRetry = false, options = {}) {
 
       const data = await res.json();
       if (data && data.ok) {
-        outbox.splice(0, batchItems.length);
+        syncRuntime.outbox.splice(0, batchItems.length);
         sentAnything = true;
         if (data.fast) {
           state.dataVer = typeof data.ver === 'string' ? data.ver.trim() : '';
-          lastSyncCompletedAt = Date.now();
+          syncRuntime.lastSyncCompletedAt = Date.now();
           saveCache();
         } else if (!data.no_data && Array.isArray(data.stores)) {
           lastServerData = data;
         }
         await saveOutbox();
-        if (state.selectedStoreId) renderStoreDetail();
+        if (state.selectedStoreId) uiHooks.renderStoreDetail?.();
       } else if (data && data.auth_required) {
-        isFlushing = false;
+        syncRuntime.isFlushing = false;
         setSyncing(false);
         handleServerAuthRequired(data.error);
         return;
       } else {
         const applied = Math.min(batchItems.length, Math.max(0, Number(data && data.appliedCount) || 0));
         if (applied > 0) {
-          outbox.splice(0, applied);
+          syncRuntime.outbox.splice(0, applied);
           sentAnything = true;
           state.dataVer = '';
           saveCache();
         }
-        const failedTarget = outbox[0];
+        const failedTarget = syncRuntime.outbox[0];
         const errMsg = (data && data.error) ? data.error : 'Ошибка сервера';
         if (failedTarget) {
           failedTarget.failed = true;
@@ -1365,21 +1369,21 @@ async function flushOutbox(forceRetry = false, options = {}) {
     }
   }
 
-  isFlushing = false;
+  syncRuntime.isFlushing = false;
   setSyncing(false);
 
-  if (outbox.length === 0 && !hasPendingLocalEdits()) {
+  if (syncRuntime.outbox.length === 0 && !hasPendingLocalEdits()) {
     if (lastServerData) {
       applyServerData(lastServerData);
     } else {
-      renderAll();
+      uiHooks.renderAll?.();
     }
     if (sentAnything) {
       showOutboxSavedCapsule();
       return;
     }
   } else {
-    renderAll();
+    uiHooks.renderAll?.();
   }
 
   renderOutboxBanner();
@@ -1397,7 +1401,7 @@ function getDependentOutboxQids(targetItem) {
   const createdTaskId = (act === 'addTask' && targetItem.payload.id) ? String(targetItem.payload.id) : '';
   if (!createdTaskId) return deps;
 
-  outbox.forEach(item => {
+  syncRuntime.outbox.forEach(item => {
     if (!item || item.qid === targetItem.qid || !item.payload) return;
     const subAct = item.payload.action;
     if (
@@ -1411,14 +1415,14 @@ function getDependentOutboxQids(targetItem) {
 }
 
 function discardOutbox() {
-  if (!outbox.length) return;
-  const failedIdx = outbox.findIndex(i => i.failed);
+  if (!syncRuntime.outbox.length) return;
+  const failedIdx = syncRuntime.outbox.findIndex(i => i.failed);
   const targetIdx = failedIdx !== -1 ? failedIdx : 0;
-  const target = outbox[targetIdx];
+  const target = syncRuntime.outbox[targetIdx];
   const targetLabel = (target && target.label) ? `«${target.label}»` : 'это изменение';
   const depQids = getDependentOutboxQids(target);
   const removeTotal = 1 + depQids.length;
-  const restCount = Math.max(0, outbox.length - removeTotal);
+  const restCount = Math.max(0, syncRuntime.outbox.length - removeTotal);
   const depSuffix = depQids.length > 0 ? ` (вместе со связанными фото/действиями: ${depQids.length})` : '';
 
   const msg = restCount > 0
@@ -1429,13 +1433,13 @@ function discardOutbox() {
     haptic('medium');
     const removeSet = new Set(target ? [target.qid, ...getDependentOutboxQids(target)] : []);
     if (removeSet.size > 0) {
-      outbox = outbox.filter(i => !removeSet.has(i.qid));
-    } else if (targetIdx >= 0 && targetIdx < outbox.length) {
-      outbox.splice(targetIdx, 1);
+      syncRuntime.outbox = syncRuntime.outbox.filter(i => !removeSet.has(i.qid));
+    } else if (targetIdx >= 0 && targetIdx < syncRuntime.outbox.length) {
+      syncRuntime.outbox.splice(targetIdx, 1);
     }
     await saveOutbox();
     renderOutboxBanner();
-    if (outbox.length > 0) {
+    if (syncRuntime.outbox.length > 0) {
       flushOutbox(true);
     } else {
       loadData(true);
@@ -1444,9 +1448,9 @@ function discardOutbox() {
 }
 
 window.addEventListener('online', () => {
-  if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
+  uiHooks.renderProfileSyncStatus?.();
   if (needsStandaloneLogin()) return;
-  if (outbox.length > 0) {
+  if (syncRuntime.outbox.length > 0) {
     flushOutbox(true);
   } else {
     loadData(false, { silent: true });
@@ -1454,7 +1458,7 @@ window.addEventListener('online', () => {
 });
 
 window.addEventListener('offline', () => {
-  if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
+  uiHooks.renderProfileSyncStatus?.();
 });
 
 function stopAutoSync() {
@@ -1471,7 +1475,7 @@ function startAutoSync() {
   autoSyncTimer = setInterval(() => {
     if (document.visibilityState !== 'visible' || needsStandaloneLogin()) return;
     if (navigator.onLine === false) return;
-    if (isFlushing || isLoadingData || outbox.length > 0 || hasPendingLocalEdits()) return;
+    if (syncRuntime.isFlushing || syncRuntime.isLoadingData || syncRuntime.outbox.length > 0 || hasPendingLocalEdits()) return;
     loadData(false, { silent: true });
   }, AUTO_SYNC_INTERVAL_MS);
 }
@@ -1479,13 +1483,13 @@ function startAutoSync() {
 function triggerResumeSync() {
   if (needsStandaloneLogin()) return;
   if (navigator.onLine === false) return;
-  if (outbox.length > 0) {
+  if (syncRuntime.outbox.length > 0) {
     flushOutbox(true);
     return;
   }
-  if (isFlushing || isLoadingData || hasPendingLocalEdits()) return;
-  const elapsed = Date.now() - lastSyncCompletedAt;
-  if (!hasRenderedData || elapsed >= RESUME_SYNC_COOLDOWN_MS) {
+  if (syncRuntime.isFlushing || syncRuntime.isLoadingData || hasPendingLocalEdits()) return;
+  const elapsed = Date.now() - syncRuntime.lastSyncCompletedAt;
+  if (!syncRuntime.hasRenderedData || elapsed >= RESUME_SYNC_COOLDOWN_MS) {
     loadData(false, { silent: true });
   }
 }
@@ -1499,16 +1503,16 @@ async function loadData(forceFresh = false, options = {}) {
     else return;
   }
 
-  if (outbox.length > 0) {
+  if (syncRuntime.outbox.length > 0) {
     if (forceFresh) await flushOutbox(true);
     return;
   }
 
-  if (isLoadingData) return;
-  isLoadingData = true;
+  if (syncRuntime.isLoadingData) return;
+  syncRuntime.isLoadingData = true;
 
-  if (!hasRenderedData) {
-    document.getElementById('storesList').innerHTML = renderSkeletons();
+  if (!syncRuntime.hasRenderedData) {
+    document.getElementById('storesList').innerHTML = uiHooks.renderSkeletons ? uiHooks.renderSkeletons() : '';
   }
   setSyncing(true);
   try {
@@ -1520,7 +1524,7 @@ async function loadData(forceFresh = false, options = {}) {
     const reqPayload = {
       action: 'getData',
       ...authFields,
-      ...(forceFresh ? { fresh: true } : (hasRenderedData && state.dataVer ? { ver: state.dataVer } : {}))
+      ...(forceFresh ? { fresh: true } : (syncRuntime.hasRenderedData && state.dataVer ? { ver: state.dataVer } : {}))
     };
 
     const res = await fetchWithTimeout(API_URL, {
@@ -1532,29 +1536,31 @@ async function loadData(forceFresh = false, options = {}) {
       handleServerAuthRequired(data.error);
       return;
     }
-    if (data && data.ok && outbox.length === 0 && !hasPendingLocalEdits()) {
+    if (data && data.ok && syncRuntime.outbox.length === 0 && !hasPendingLocalEdits()) {
       if (data.unchanged) {
         if (data.ver) state.dataVer = String(data.ver).trim();
-        lastSyncCompletedAt = Date.now();
-        if (typeof renderProfileSyncStatus === 'function') renderProfileSyncStatus();
+        syncRuntime.lastSyncCompletedAt = Date.now();
+        uiHooks.renderProfileSyncStatus?.();
       } else {
         applyServerData(data);
       }
     }
   } catch (e) {
-    if (!hasRenderedData) {
-      document.getElementById('storesList').innerHTML = renderEmpty(
-        'wifi',
-        'Не удалось загрузить данные',
-        'Проверь интернет и попробуй снова',
-        false,
-        { text: 'Повторить', action: 'load-data-fresh' }
-      );
+    if (!syncRuntime.hasRenderedData) {
+      document.getElementById('storesList').innerHTML = uiHooks.renderEmpty
+        ? uiHooks.renderEmpty(
+          'wifi',
+          'Не удалось загрузить данные',
+          'Проверь интернет и попробуй снова',
+          false,
+          { text: 'Повторить', action: 'load-data-fresh' }
+        )
+        : '';
     } else if (!silent) {
       showToast('Слабый сигнал — показаны сохранённые данные');
     }
   } finally {
-    isLoadingData = false;
+    syncRuntime.isLoadingData = false;
     setSyncing(false);
   }
 }
@@ -1646,7 +1652,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=1.9.4').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.9.5').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
@@ -1658,9 +1664,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 // === НАТИВНЫЕ ANDROID PUSH-УВЕДОМЛЕНИЯ (FIREBASE FCM) ===
 
 let pushListenersBound = false;
-let currentPushToken = '';
-let lastSyncedPushKey = '';
-let pushPermissionState = 'unknown';
 let pendingPushStoreId = null;
 let lastMarkedApkUserId = '';
 
@@ -1674,7 +1677,7 @@ async function sendPushTokenToServer(token) {
   if (!me.id || !cleanToken || needsStandaloneLogin()) return;
 
   const key = `${me.id}:${cleanToken}`;
-  if (lastSyncedPushKey === key) return;
+  if (syncRuntime.lastSyncedPushKey === key) return;
 
   try {
     const res = await fetchWithTimeout(API_URL, {
@@ -1688,8 +1691,8 @@ async function sendPushTokenToServer(token) {
     }, 12000);
     const data = await res.json();
     if (data && data.ok) {
-      lastSyncedPushKey = key;
-      if (typeof renderPushStatusInModal === 'function') renderPushStatusInModal();
+      syncRuntime.lastSyncedPushKey = key;
+      uiHooks.renderPushStatusInModal?.();
     }
   } catch (_) {}
 }
@@ -1698,7 +1701,7 @@ function clearPushTokenOnServer(userId, sessionToken) {
   const uid = String(userId || '').trim();
   const tok = String(sessionToken || '').trim();
   if (isTelegramEnv || (!uid && !tok)) return;
-  lastSyncedPushKey = '';
+  syncRuntime.lastSyncedPushKey = '';
   lastMarkedApkUserId = '';
   fetchWithTimeout(API_URL, {
     method: 'POST',
@@ -1742,16 +1745,16 @@ function bindPushListeners(Push) {
   Push.addListener('registration', tokenObj => {
     const tok = tokenObj && tokenObj.value ? String(tokenObj.value) : '';
     if (tok) {
-      currentPushToken = tok;
-      pushPermissionState = 'granted';
+      syncRuntime.currentPushToken = tok;
+      syncRuntime.pushPermissionState = 'granted';
       sendPushTokenToServer(tok);
-      if (typeof renderPushStatusInModal === 'function') renderPushStatusInModal();
+      uiHooks.renderPushStatusInModal?.();
     }
   });
 
   Push.addListener('registrationError', () => {
-    pushPermissionState = 'error';
-    if (typeof renderPushStatusInModal === 'function') renderPushStatusInModal();
+    syncRuntime.pushPermissionState = 'error';
+    uiHooks.renderPushStatusInModal?.();
   });
 
   Push.addListener('pushNotificationReceived', notification => {
@@ -1779,9 +1782,9 @@ function bindPushListeners(Push) {
     const storeId = data.store_id ? String(data.store_id).trim() : '';
     if (storeId) {
       pendingPushStoreId = storeId;
-      if (findAnyStore(storeId) && typeof openStoreDetail === 'function') {
+      if (findAnyStore(storeId) && uiHooks.openStoreDetail) {
         pendingPushStoreId = null;
-        openStoreDetail(storeId);
+        uiHooks.openStoreDetail(storeId);
       }
     }
     loadData(true);
@@ -1801,19 +1804,17 @@ async function initPushNotifications(forcePrompt = false) {
     if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale' || (forcePrompt && perm.receive !== 'granted')) {
       perm = await Push.requestPermissions();
     }
-    pushPermissionState = perm.receive || 'unknown';
+    syncRuntime.pushPermissionState = perm.receive || 'unknown';
 
     if (perm.receive === 'granted') {
       await Push.register();
-      if (currentPushToken) sendPushTokenToServer(currentPushToken);
+      if (syncRuntime.currentPushToken) sendPushTokenToServer(syncRuntime.currentPushToken);
     }
   } catch (_) {
-    pushPermissionState = 'error';
+    syncRuntime.pushPermissionState = 'error';
   }
 
-  if (typeof renderPushStatusInModal === 'function') {
-    renderPushStatusInModal();
-  }
+  uiHooks.renderPushStatusInModal?.();
 }
 function syncApkPresence() {
   if (!isCapacitorEnv || needsStandaloneLogin()) return;

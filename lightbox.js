@@ -1,5 +1,12 @@
 // === ГАЛЕРЕЯ LIGHTBOX (ФОТО С ЗУМОМ, БЕЙДЖАМИ «ДО/ПОСЛЕ» И СВАЙПОМ ЗАКРЫТИЯ) ===
 
+// Реестр колбэков для отвязки lightbox.js от глобальных функций app.js (v1.9.5)
+const lightboxHooks = {};
+
+function registerLightboxHooks(hooks) {
+  Object.assign(lightboxHooks, hooks || {});
+}
+
 const lb = {
   taskId: '',
   items: [],
@@ -84,9 +91,7 @@ function renderLightboxSlide() {
   }
 
   if (lbDeleteBtn) {
-    const canDel = typeof canDeleteTaskMediaItem === 'function'
-      ? canDeleteTaskMediaItem(lb.taskId, item)
-      : false;
+    const canDel = Boolean(lightboxHooks.canDeleteTaskMediaItem?.(lb.taskId, item));
     lbDeleteBtn.classList.toggle('hidden', !canDel);
   }
 
@@ -96,14 +101,12 @@ function renderLightboxSlide() {
 function deleteCurrentLightboxMedia() {
   const item = lb.items[lb.index];
   if (!item || !lb.taskId) return;
-  if (typeof canDeleteTaskMediaItem === 'function' && !canDeleteTaskMediaItem(lb.taskId, item)) return;
+  if (lightboxHooks.canDeleteTaskMediaItem && !lightboxHooks.canDeleteTaskMediaItem(lb.taskId, item)) return;
   haptic('light');
   const taskId = lb.taskId;
   const mediaId = item.id;
   confirmDialog('Удалить это фото? Остальные фото и текст сохранятся.', () => {
-    if (typeof deleteTaskSingleMedia === 'function') {
-      deleteTaskSingleMedia(taskId, mediaId);
-    }
+    lightboxHooks.deleteTaskSingleMedia?.(taskId, mediaId);
     lb.items = lb.items.filter(m => String(m.id) !== String(mediaId));
     if (!lb.items.length) {
       closeLightbox();
