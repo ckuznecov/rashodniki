@@ -13,7 +13,7 @@ const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Кра
 const DEFAULT_TELEMOST_URL = 'https://telemost.yandex.ru/j/30674825430836';
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.1.4)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.1.5)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -108,9 +108,12 @@ function applyTheme() {
     ? tg.colorScheme === 'dark'
     : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const isDark = pref === 'dark' ? true : (pref === 'light' ? false : sysDark);
-  document.documentElement.classList.toggle('dark', isDark);
-
   const bgHex = isDark ? '#0A0A0C' : '#F6F6F7';
+  const rootEl = document.documentElement;
+  rootEl.classList.toggle('dark', isDark);
+  rootEl.style.backgroundColor = bgHex;
+  rootEl.style.colorScheme = isDark ? 'dark' : 'light';
+  document.getElementById('metaThemeColor')?.setAttribute('content', bgHex);
   try {
     tg?.setHeaderColor(bgHex);
     tg?.setBackgroundColor(bgHex);
@@ -1654,7 +1657,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.1.4').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.1.5').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();

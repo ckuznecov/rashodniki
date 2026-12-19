@@ -3,8 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" id="metaThemeColor" content="#f6f6f7" />
   <title>ReCon</title>
-  <link rel="stylesheet" href="style.css?v=2.1.4" />
+  <script>
+    (function () {
+      var pref = 'auto';
+      try {
+        var v = String(localStorage.getItem('recon_theme_pref_v1') || 'auto').trim();
+        if (v === 'light' || v === 'dark') pref = v;
+      } catch (_) {}
+      var sysDark = false;
+      try {
+        var tgDark = null;
+        var rawTg = '';
+        if (location.hash && location.hash.indexOf('tgWebAppThemeParams=') !== -1) {
+          rawTg = location.hash;
+        } else {
+          rawTg = String(sessionStorage.getItem('__telegram__initParams') || '');
+        }
+        var mBg = rawTg.match(/bg_color[^0-9a-fA-F]*([0-9a-fA-F]{6})/);
+        if (mBg) {
+          var hex = mBg[1];
+          var lum = (parseInt(hex.slice(0, 2), 16) * 299 + parseInt(hex.slice(2, 4), 16) * 587 + parseInt(hex.slice(4, 6), 16) * 114) / 1000;
+          tgDark = lum < 128;
+        }
+        sysDark = tgDark !== null
+          ? tgDark
+          : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      } catch (_) {}
+      var isDark = pref === 'dark' ? true : (pref === 'light' ? false : sysDark);
+      var bg = isDark ? '#0A0A0C' : '#F6F6F7';
+      var root = document.documentElement;
+      root.classList.toggle('dark', isDark);
+      root.style.backgroundColor = bg;
+      root.style.colorScheme = isDark ? 'dark' : 'light';
+      var meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', bg);
+    })();
+  </script>
+  <style>
+    html, body { background: #f6f6f7; }
+    html.dark, html.dark body { background: #0a0a0c; }
+  </style>
+  <link rel="stylesheet" href="style.css?v=2.1.5" />
 </head>
 <body>
 
@@ -323,7 +365,7 @@
         </div>
         <div class="profile-stat-card">
           <span class="profile-stat-val" id="statFreshPct">—</span>
-          <span class="profile-stat-label"><span class="kpi-dot" id="statFreshDot" aria-hidden="true"></span><span id="statFreshSub">Актуально</span></span>
+          <span class="profile-stat-label"><span class="kpi-dot" id="statFreshDot" aria-hidden="true"></span><span id="statFreshSub">—</span></span>
         </div>
       </div>
     </div>
@@ -425,7 +467,7 @@
       <button type="button" class="btn-modal-danger" data-action="logout">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v2.1.4</div>
+    <div class="account-version">ReCon · v2.1.5</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -947,7 +989,7 @@
 
   <script>
     (function () {
-      var ver = '2.1.4';
+      var ver = '2.1.5';
       var booted = false;
       function bootApp() {
         if (booted) return;
