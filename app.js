@@ -1,211 +1,8 @@
-// === ИКОНКИ И СОСТОЯНИЕ МОДАЛОК ===
-
-const YMAP_PIN_ICON = '<svg viewBox="0 0 32 32" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 2C10.37 2 5.8 6.57 5.8 12.2C5.8 17.8 9.2 21.6 12.4 25.0C14.1 26.8 15.0 28.4 15.45 29.7C15.62 30.15 16.38 30.15 16.55 29.7C17.0 28.4 17.9 26.8 19.6 25.0C22.8 21.6 26.2 17.8 26.2 12.2C26.2 6.57 21.63 2 16 2ZM16 7.9A4.3 4.3 0 1 0 16 16.5A4.3 4.3 0 1 0 16 7.9Z" fill="currentColor"/></svg>';
-const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
-const CAM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
-const NOTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
-const EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-const USER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
-const ROUTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.6"/><path d="M9 19h7.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="2.6"/></svg>';
-const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-const UP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
-const DOWN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
-const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
-const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
-const ORDER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg>';
-const EXT_ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>';
-const ARCHIVE_BOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>';
-const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
-const RESTORE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
-const GRIP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
-const NAV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
-const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-const REPORT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
-
-
-const EMPTY_ICONS = {
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
-  store: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>',
-  archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
-  wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>',
-  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
-  route: ROUTE_ICON,
-  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
-};
-
-const PTR_ARROW_SVG = '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>';
-const PTR_SPIN_SVG = '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>';
-
-let storeModalMode = 'add';
-let modalSelectedCity = '';
-let taskModalMode = 'add';
-let editingTaskId = null;
-let taskModalTargetStoreId = null;
-let modalMediaItems = [];
-let activeMediaPickTarget = null;
-let photoSourcePendingTarget = null;
-let mediaCompressingCount = 0;
-
-async function withMediaCompressingLock(submitBtnId, asyncWork) {
-  const btn = submitBtnId ? document.getElementById(submitBtnId) : null;
-  let prevText = '';
-  let lockedBtn = false;
-  if (btn && !btn.dataset.origLabel) {
-    prevText = btn.textContent;
-    btn.dataset.origLabel = prevText;
-    btn.disabled = true;
-    btn.textContent = 'Сжимаю фото...';
-    lockedBtn = true;
-  }
-  mediaCompressingCount++;
-  try {
-    return await asyncWork();
-  } finally {
-    mediaCompressingCount = Math.max(0, mediaCompressingCount - 1);
-    if (lockedBtn && btn) {
-      btn.disabled = false;
-      btn.textContent = btn.dataset.origLabel || prevText;
-      delete btn.dataset.origLabel;
-    }
-  }
-}
-let completeReportTaskId = null;
-let completeReportMediaItems = [];
-let visitReportStoreId = null;
-let visitReportMediaItems = [];
-
-function isVisitReportTask(t) {
-  return Boolean(t && (String(t.id || '').startsWith('vr_') || t.kind === 'report'));
-}
-let lastExitBackTs = 0;
-let userTouchedTab = false;
-let initialSmartStartDone = false;
-const promptCompleteVisitStoreIds = new Set();
-let detailNoteExpandedStoreId = null;
-let colleaguesRouteExpanded = false;
-let storesSearchOpen = false;
-let storesSearchQuery = '';
-let archiveSearchOpen = false;
-let archiveSearchQuery = '';
-let adminFeedExpanded = false;
-const expandedViewersTaskIds = new Set();
-const completingTaskIds = new Set();
-const actionDebounceMap = {};
-const modalInitialSnapshots = {};
-
-function isActionDebounced(key, windowMs = 500) {
-  const now = Date.now();
-  const prev = actionDebounceMap[key] || 0;
-  if (now - prev < windowMs) return true;
-  actionDebounceMap[key] = now;
-  return false;
-}
-
-function captureModalSnapshot(modalId) {
-  if (modalId === 'storeModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      name: String(document.getElementById('storeNameInput')?.value || ''),
-      addr: String(document.getElementById('storeAddrInput')?.value || ''),
-      note: String(document.getElementById('storeNoteInput')?.value || ''),
-      city: String(modalSelectedCity || '')
-    });
-  } else if (modalId === 'taskModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      part: String(document.getElementById('partInput')?.value || ''),
-      note: String(document.getElementById('noteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('urgentInput')?.checked),
-      mediaIds: modalMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'bulkTaskModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      part: String(document.getElementById('bulkPartInput')?.value || ''),
-      note: String(document.getElementById('bulkNoteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('bulkUrgentInput')?.checked),
-      hasPhoto: Boolean(bulkPhotoBase64),
-      customIds: Array.from(bulkSelectedStoreIds).sort()
-    });
-  } else if (modalId === 'completeReportModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      note: String(document.getElementById('completeNoteInput')?.value || ''),
-      mediaIds: completeReportMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'visitReportModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      note: String(document.getElementById('visitReportNoteInput')?.value || ''),
-      mediaIds: visitReportMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'bulkDetailModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      part: String(document.getElementById('bulkEditPartInput')?.value || ''),
-      note: String(document.getElementById('bulkEditNoteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('bulkEditUrgentInput')?.checked)
-    });
-  }
-}
-
-function isModalDirty(modalId) {
-  const base = modalInitialSnapshots[modalId];
-  if (base === undefined) return false;
-  let cur = '';
-  if (modalId === 'storeModal') {
-    cur = JSON.stringify({
-      name: String(document.getElementById('storeNameInput')?.value || ''),
-      addr: String(document.getElementById('storeAddrInput')?.value || ''),
-      note: String(document.getElementById('storeNoteInput')?.value || ''),
-      city: String(modalSelectedCity || '')
-    });
-  } else if (modalId === 'taskModal') {
-    cur = JSON.stringify({
-      part: String(document.getElementById('partInput')?.value || ''),
-      note: String(document.getElementById('noteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('urgentInput')?.checked),
-      mediaIds: modalMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'bulkTaskModal') {
-    cur = JSON.stringify({
-      part: String(document.getElementById('bulkPartInput')?.value || ''),
-      note: String(document.getElementById('bulkNoteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('bulkUrgentInput')?.checked),
-      hasPhoto: Boolean(bulkPhotoBase64),
-      customIds: Array.from(bulkSelectedStoreIds).sort()
-    });
-  } else if (modalId === 'completeReportModal') {
-    cur = JSON.stringify({
-      note: String(document.getElementById('completeNoteInput')?.value || ''),
-      mediaIds: completeReportMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'visitReportModal') {
-    cur = JSON.stringify({
-      note: String(document.getElementById('visitReportNoteInput')?.value || ''),
-      mediaIds: visitReportMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'bulkDetailModal') {
-    if (!bulkDetailEditing) return false;
-    cur = JSON.stringify({
-      part: String(document.getElementById('bulkEditPartInput')?.value || ''),
-      note: String(document.getElementById('bulkEditNoteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('bulkEditUrgentInput')?.checked)
-    });
-  } else {
-    return false;
-  }
-  return cur !== base;
-}
-
-function resetSearchQueries() {
-  storesSearchOpen = false;
-  storesSearchQuery = '';
-  archiveSearchOpen = false;
-  archiveSearchQuery = '';
-  const stInp = document.getElementById('storesSearchInput');
-  if (stInp) stInp.value = '';
-  const arInp = document.getElementById('archiveSearchInput');
-  if (arInp) arInp.value = '';
-}
+// === ОСНОВНАЯ ЛОГИКА ЭКРАНОВ И МОДАЛОК ReCon (v1.9.4) ===
 
 function toggleColleaguesRoute() {
   haptic('light');
-  colleaguesRouteExpanded = !colleaguesRouteExpanded;
+  ui.colleaguesRouteExpanded = !ui.colleaguesRouteExpanded;
   renderRouteView();
 }
 
@@ -222,11 +19,11 @@ function toggleDetailStoreNote() {
   const noteBox = document.getElementById('detailStoreNote');
   if (!noteBox || !noteBox.classList.contains('is-collapsible')) return;
   haptic('light');
-  if (detailNoteExpandedStoreId === state.selectedStoreId) {
-    detailNoteExpandedStoreId = null;
+  if (ui.detailNoteExpandedStoreId === state.selectedStoreId) {
+    ui.detailNoteExpandedStoreId = null;
     noteBox.classList.add('is-collapsed');
   } else {
-    detailNoteExpandedStoreId = state.selectedStoreId;
+    ui.detailNoteExpandedStoreId = state.selectedStoreId;
     noteBox.classList.remove('is-collapsed');
   }
 }
@@ -240,10 +37,10 @@ function dismissVisitFinishPrompt(storeId) {
 }
 
 function applySmartStartTab(source) {
-  if (userTouchedTab || state.selectedStoreId || state.tab === 'archive' || state.tab === 'profile' || state.tab === 'admin' || needsStandaloneLogin()) {
+  if (ui.userTouchedTab || state.selectedStoreId || state.tab === 'archive' || state.tab === 'profile' || state.tab === 'admin' || needsStandaloneLogin()) {
     return;
   }
-  if (source === 'server' && initialSmartStartDone) {
+  if (source === 'server' && ui.initialSmartStartDone) {
     return;
   }
   const me = getCurrentUser();
@@ -257,7 +54,7 @@ function applySmartStartTab(source) {
   state.tab = hasActiveRoute ? 'route' : 'stores';
   state.lastMainTab = state.tab;
   if (source === 'server') {
-    initialSmartStartDone = true;
+    ui.initialSmartStartDone = true;
   }
 }
 
@@ -302,20 +99,18 @@ function hideAuthScreen() {
   applyTabUI();
 }
 
-let authSubmitting = false;
-
 function handleAuthCodeInput(el) {
   el.value = el.value.replace(/\D/g, '').slice(0, 6);
   const errEl = document.getElementById('authError');
   if (errEl) errEl.classList.add('hidden');
-  if (el.value.length === 6 && !authSubmitting) {
+  if (el.value.length === 6 && !ui.authSubmitting) {
     el.blur();
     submitLoginCode();
   }
 }
 
 async function submitLoginCode() {
-  if (authSubmitting) return;
+  if (ui.authSubmitting) return;
   const input = document.getElementById('authCodeInput');
   const btn = document.getElementById('authSubmitBtn');
   const errEl = document.getElementById('authError');
@@ -330,7 +125,7 @@ async function submitLoginCode() {
   }
 
   if (errEl) errEl.classList.add('hidden');
-  authSubmitting = true;
+  ui.authSubmitting = true;
   btn.disabled = true;
   btn.textContent = 'Проверяю...';
 
@@ -362,7 +157,7 @@ async function submitLoginCode() {
       errEl.classList.remove('hidden');
     }
   } finally {
-    authSubmitting = false;
+    ui.authSubmitting = false;
     btn.disabled = false;
     btn.textContent = 'Войти';
   }
@@ -544,7 +339,7 @@ function selectAdminCity(city) {
   if (!isRealAdmin()) return;
   haptic('light');
   if (state.selectedCity !== city) resetSearchQueries();
-  adminFeedExpanded = false;
+  ui.adminFeedExpanded = false;
   if (isEmulatingTechnician() && (city === 'all' || city === '__none__')) {
     state.adminViewMode = 'admin';
   }
@@ -712,7 +507,7 @@ function renderAdminView() {
 
 function toggleAdminFeedExpanded() {
   haptic('light');
-  adminFeedExpanded = !adminFeedExpanded;
+  ui.adminFeedExpanded = !ui.adminFeedExpanded;
   renderAdminTodayFeed(getFilteredStores(state.stores));
 }
 
@@ -919,7 +714,7 @@ function renderAdminTodayFeed(scopedStores) {
   }
 
   const LIMIT = 5;
-  const visible = adminFeedExpanded ? events : events.slice(0, LIMIT);
+  const visible = ui.adminFeedExpanded ? events : events.slice(0, LIMIT);
   const showCity = state.selectedCity === 'all' && !isEmulatingTechnician();
 
   const rowsHtml = visible.map(ev => {
@@ -955,7 +750,7 @@ function renderAdminTodayFeed(scopedStores) {
 
   const toggleBtnHtml = events.length > LIMIT
     ? `<button type="button" class="admin-feed-more-btn" data-action="toggle-admin-feed">
-         ${adminFeedExpanded ? 'Свернуть' : `Показать все (${events.length})`}
+         ${ui.adminFeedExpanded ? 'Свернуть' : `Показать все (${events.length})`}
        </button>`
     : '';
 
@@ -965,10 +760,6 @@ function renderAdminTodayFeed(scopedStores) {
       ${toggleBtnHtml}
     </div>
   `;
-}
-
-function isPriorityTask(t) {
-  return Boolean(t && (t.urgent || t.kind !== 'admin'));
 }
 
 // === УПРАВЛЕНИЕ КОМАНДОЙ (БЛОКИРОВКА) ===
@@ -1134,10 +925,6 @@ function toggleUserBlocked(targetId, shouldBlock) {
 
 // === МАССОВЫЕ ЗАДАЧИ ОТ АДМИНА ===
 
-let bulkTaskScope = 'all'; // 'all' | 'city:<name>' | 'custom'
-let bulkSelectedStoreIds = new Set();
-let bulkPhotoBase64 = '';
-
 function pluralStores(n) {
   const mod10 = n % 10;
   const mod100 = n % 100;
@@ -1150,11 +937,11 @@ function openBulkTaskModal() {
   if (!isRealAdmin()) return;
   haptic('light');
 
-  bulkTaskScope = (state.selectedCity && state.selectedCity !== 'all' && state.selectedCity !== '__none__')
+  ui.bulkTaskScope = (state.selectedCity && state.selectedCity !== 'all' && state.selectedCity !== '__none__')
     ? ('city:' + state.selectedCity)
     : 'all';
-  bulkSelectedStoreIds = new Set();
-  bulkPhotoBase64 = '';
+  ui.bulkSelectedStoreIds = new Set();
+  ui.bulkPhotoBase64 = '';
 
   const partEl = document.getElementById('bulkPartInput');
   const noteEl = document.getElementById('bulkNoteInput');
@@ -1170,14 +957,14 @@ function openBulkTaskModal() {
 
 function selectBulkScope(scope) {
   haptic('light');
-  bulkTaskScope = scope;
+  ui.bulkTaskScope = scope;
   renderBulkTaskModalContent();
 }
 
 function toggleBulkStore(storeId) {
   haptic('light');
-  if (bulkSelectedStoreIds.has(storeId)) bulkSelectedStoreIds.delete(storeId);
-  else bulkSelectedStoreIds.add(storeId);
+  if (ui.bulkSelectedStoreIds.has(storeId)) ui.bulkSelectedStoreIds.delete(storeId);
+  else ui.bulkSelectedStoreIds.add(storeId);
   renderBulkTaskModalContent();
 }
 
@@ -1185,8 +972,8 @@ function renderBulkPhotoUI() {
   const prev = document.getElementById('bulkPhotoPreview');
   const img = document.getElementById('bulkPhotoImg');
   if (!prev || !img) return;
-  if (bulkPhotoBase64) {
-    img.src = bulkPhotoBase64;
+  if (ui.bulkPhotoBase64) {
+    img.src = ui.bulkPhotoBase64;
     prev.classList.remove('hidden');
   } else {
     img.src = '';
@@ -1196,7 +983,7 @@ function renderBulkPhotoUI() {
 
 function clearBulkPhoto() {
   haptic('light');
-  bulkPhotoBase64 = '';
+  ui.bulkPhotoBase64 = '';
   renderBulkPhotoUI();
 }
 
@@ -1206,19 +993,19 @@ async function handleBulkPhotoFiles(files) {
   await withMediaCompressingLock('bulkSubmitBtn', async () => {
     const added = await preparePhotoFiles([files[0]], 1);
     if (added.length) {
-      bulkPhotoBase64 = added[0].file_base64;
+      ui.bulkPhotoBase64 = added[0].file_base64;
       renderBulkPhotoUI();
     }
   });
 }
 
 function getBulkTargetStores() {
-  if (bulkTaskScope === 'all') return [...state.stores];
-  if (bulkTaskScope.startsWith('city:')) {
-    const c = bulkTaskScope.slice(5);
+  if (ui.bulkTaskScope === 'all') return [...state.stores];
+  if (ui.bulkTaskScope.startsWith('city:')) {
+    const c = ui.bulkTaskScope.slice(5);
     return state.stores.filter(s => s.city === c);
   }
-  return state.stores.filter(s => bulkSelectedStoreIds.has(s.id));
+  return state.stores.filter(s => ui.bulkSelectedStoreIds.has(s.id));
 }
 
 function getActiveBulkBatches() {
@@ -1253,21 +1040,21 @@ function renderBulkTaskModalContent() {
   if (pillsEl) {
     const cities = getAllAdminCities();
     const pills = [
-      `<button type="button" class="city-choice-btn ${bulkTaskScope === 'all' ? 'active' : ''}" data-action="select-bulk-scope" data-scope="all">Все города (${state.stores.length})</button>`
+      `<button type="button" class="city-choice-btn ${ui.bulkTaskScope === 'all' ? 'active' : ''}" data-action="select-bulk-scope" data-scope="all">Все города (${state.stores.length})</button>`
     ];
     cities.forEach(c => {
       const cnt = state.stores.filter(s => s.city === c).length;
       const key = 'city:' + c;
-      pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === key ? 'active' : ''}" data-action="select-bulk-scope" data-scope="${esc(key)}">${esc(shortCityLabel(c))} (${cnt})</button>`);
+      pills.push(`<button type="button" class="city-choice-btn ${ui.bulkTaskScope === key ? 'active' : ''}" data-action="select-bulk-scope" data-scope="${esc(key)}">${esc(shortCityLabel(c))} (${cnt})</button>`);
     });
-    pills.push(`<button type="button" class="city-choice-btn ${bulkTaskScope === 'custom' ? 'active' : ''}" data-action="select-bulk-scope" data-scope="custom">Выборочно${bulkTaskScope === 'custom' ? ' (' + bulkSelectedStoreIds.size + ')' : ''}</button>`);
+    pills.push(`<button type="button" class="city-choice-btn ${ui.bulkTaskScope === 'custom' ? 'active' : ''}" data-action="select-bulk-scope" data-scope="custom">Выборочно${ui.bulkTaskScope === 'custom' ? ' (' + ui.bulkSelectedStoreIds.size + ')' : ''}</button>`);
     pillsEl.innerHTML = pills.join('');
   }
 
   // Custom checklist
   const checkEl = document.getElementById('bulkStoresChecklist');
   if (checkEl) {
-    if (bulkTaskScope !== 'custom') {
+    if (ui.bulkTaskScope !== 'custom') {
       checkEl.classList.add('hidden');
       checkEl.innerHTML = '';
     } else {
@@ -1276,7 +1063,7 @@ function renderBulkTaskModalContent() {
         return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
       });
       checkEl.innerHTML = sorted.map(s => {
-        const selected = bulkSelectedStoreIds.has(s.id);
+        const selected = ui.bulkSelectedStoreIds.has(s.id);
         const cityChip = s.city ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '';
         return `
           <button type="button" class="route-picker-item ${selected ? 'is-selected' : ''}" data-action="toggle-bulk-store" data-store-id="${esc(s.id)}">
@@ -1302,7 +1089,7 @@ function renderBulkTaskModalContent() {
 
 function submitBulkTask() {
   if (!isRealAdmin()) return;
-  if (mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
+  if (ui.mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
   if (isActionDebounced('submit_bulk', 500)) return;
   const part = String(document.getElementById('bulkPartInput')?.value || '').trim();
   const note = String(document.getElementById('bulkNoteInput')?.value || '').trim();
@@ -1315,7 +1102,7 @@ function submitBulkTask() {
   const batchId = makeId('bt');
   const me = getCurrentUser();
   const ts = nowLocalStr();
-  const photo = bulkPhotoBase64;
+  const photo = ui.bulkPhotoBase64;
   const uiMedia = photo ? [{ id: makeId('img'), type: 'image', url: photo, thumb: photo, file_id: '' }] : [];
 
   closeModal('bulkTaskModal');
@@ -1358,23 +1145,20 @@ function submitBulkTask() {
   }, `Задача (${targets.length}): ${part}`);
 }
 
-let activeBulkDetailId = '';
-let bulkDetailEditing = false;
-
 function openBulkDetailModal(batchId) {
   if (!isRealAdmin() || !batchId) return;
   haptic('light');
-  activeBulkDetailId = String(batchId);
-  bulkDetailEditing = false;
+  ui.activeBulkDetailId = String(batchId);
+  ui.bulkDetailEditing = false;
   delete modalInitialSnapshots['bulkDetailModal'];
   renderBulkDetailModalContent();
   openSheetModal('bulkDetailModal');
 }
 
 function startBulkDetailEdit() {
-  if (!isRealAdmin() || !activeBulkDetailId) return;
+  if (!isRealAdmin() || !ui.activeBulkDetailId) return;
   haptic('light');
-  bulkDetailEditing = true;
+  ui.bulkDetailEditing = true;
   renderBulkDetailModalContent();
   captureModalSnapshot('bulkDetailModal');
   setTimeout(() => {
@@ -1384,22 +1168,22 @@ function startBulkDetailEdit() {
 
 function cancelBulkDetailEdit() {
   haptic('light');
-  bulkDetailEditing = false;
+  ui.bulkDetailEditing = false;
   delete modalInitialSnapshots['bulkDetailModal'];
   renderBulkDetailModalContent();
 }
 
 function saveBulkDetailEdit() {
-  if (!isRealAdmin() || !activeBulkDetailId) return;
-  if (isActionDebounced('edit_bulk_' + activeBulkDetailId, 500)) return;
+  if (!isRealAdmin() || !ui.activeBulkDetailId) return;
+  if (isActionDebounced('edit_bulk_' + ui.activeBulkDetailId, 500)) return;
   const part = String(document.getElementById('bulkEditPartInput')?.value || '').trim();
   const note = String(document.getElementById('bulkEditNoteInput')?.value || '').trim();
   const urgent = Boolean(document.getElementById('bulkEditUrgentInput')?.checked);
   if (!part) { showToast('Напиши текст задачи'); return; }
 
-  const batchId = activeBulkDetailId;
+  const batchId = ui.activeBulkDetailId;
   haptic('medium');
-  bulkDetailEditing = false;
+  ui.bulkDetailEditing = false;
   delete modalInitialSnapshots['bulkDetailModal'];
 
   state.openTasks.forEach(t => {
@@ -1425,7 +1209,7 @@ function saveBulkDetailEdit() {
 
 function openBulkDetailStore(storeId, targetTab) {
   if (!storeId) return;
-  bulkDetailEditing = false;
+  ui.bulkDetailEditing = false;
   delete modalInitialSnapshots['bulkDetailModal'];
   closeModal('bulkDetailModal');
   openStoreDetail(storeId, targetTab || 'open');
@@ -1435,9 +1219,9 @@ function renderBulkDetailModalContent() {
   const bodyEl = document.getElementById('bulkDetailBody');
   const pillEl = document.getElementById('bulkDetailProgressPill');
   const footerEl = document.getElementById('bulkDetailFooter');
-  if (!bodyEl || !activeBulkDetailId) return;
+  if (!bodyEl || !ui.activeBulkDetailId) return;
 
-  const batchId = activeBulkDetailId;
+  const batchId = ui.activeBulkDetailId;
   const openList = state.openTasks.filter(t => String(t.batch_id || '') === batchId);
   const doneList = state.archive.filter(t => String(t.batch_id || '') === batchId);
   const sample = openList[0] || doneList[0];
@@ -1454,7 +1238,7 @@ function renderBulkDetailModalContent() {
   }
 
   let topBlockHtml = '';
-  if (bulkDetailEditing) {
+  if (ui.bulkDetailEditing) {
     topBlockHtml = `
       <div class="bulk-detail-edit-box">
         <input class="input" id="bulkEditPartInput" type="text" maxlength="140" value="${esc(sample.part)}" placeholder="Что нужно сделать? *" />
@@ -1552,7 +1336,7 @@ function renderBulkDetailModalContent() {
 
   bodyEl.innerHTML = topBlockHtml + listsHtml;
   if (footerEl) {
-    footerEl.classList.toggle('hidden', bulkDetailEditing);
+    footerEl.classList.toggle('hidden', ui.bulkDetailEditing);
   }
 }
 
@@ -1561,8 +1345,8 @@ function deleteBulkTaskBatch(batchId) {
   confirmDialog('Удалить эту задачу со всех оставшихся магазинов?', () => {
     haptic('heavy');
     state.openTasks = state.openTasks.filter(t => String(t.batch_id || '') !== String(batchId));
-    if (activeBulkDetailId === String(batchId)) {
-      bulkDetailEditing = false;
+    if (ui.activeBulkDetailId === String(batchId)) {
+      ui.bulkDetailEditing = false;
       delete modalInitialSnapshots['bulkDetailModal'];
       closeModal('bulkDetailModal');
     }
@@ -1651,8 +1435,6 @@ function enablePushFromModal() {
   initPushNotifications(true);
 }
 
-let tgNotifySaving = false;
-
 function renderTgNotifyInModal() {
   const row = document.getElementById('tgNotifyRow');
   const input = document.getElementById('tgNotifyInput');
@@ -1668,7 +1450,7 @@ function renderTgNotifyInModal() {
 
   row.classList.remove('hidden');
   input.checked = Boolean(me.tgNotify);
-  input.disabled = tgNotifySaving;
+  input.disabled = ui.tgNotifySaving;
   sub.textContent = me.tgNotify
     ? 'Срочные проблемы и сводки в 09:00'
     : 'Только push-уведомления в приложении';
@@ -1678,7 +1460,7 @@ function renderTgNotifyInModal() {
 
 async function toggleTgNotify(checkboxEl) {
   const me = getCurrentUser();
-  if (!me.id || tgNotifySaving) {
+  if (!me.id || ui.tgNotifySaving) {
     renderTgNotifyInModal();
     return;
   }
@@ -1687,7 +1469,7 @@ async function toggleTgNotify(checkboxEl) {
   const prev = Boolean(state.currentUser?.tgNotify);
 
   haptic('light');
-  tgNotifySaving = true;
+  ui.tgNotifySaving = true;
   if (!state.currentUser) state.currentUser = {};
   state.currentUser.tgNotify = enabled;
   saveCache();
@@ -1726,7 +1508,7 @@ async function toggleTgNotify(checkboxEl) {
     saveCache();
     showToast('Нет связи — не удалось сохранить настройку');
   } finally {
-    tgNotifySaving = false;
+    ui.tgNotifySaving = false;
     renderTgNotifyInModal();
   }
 }
@@ -1871,9 +1653,9 @@ function renderThemeSwitcher() {
 
 function openArchiveView() {
   if (needsStandaloneLogin()) return;
-  userTouchedTab = true;
-  if (routeEditMode) {
-    routeEditMode = false;
+  ui.userTouchedTab = true;
+  if (ui.routeEditMode) {
+    ui.routeEditMode = false;
     flushPendingRouteReorder();
   }
   if (state.tab === 'stores' || state.tab === 'route' || state.tab === 'admin' || state.tab === 'profile') {
@@ -1904,8 +1686,8 @@ function openArchiveView() {
 function closeArchiveView(fromPopState = false) {
   if (state.tab !== 'archive') return;
   haptic('light');
-  archiveSearchOpen = false;
-  archiveSearchQuery = '';
+  ui.archiveSearchOpen = false;
+  ui.archiveSearchQuery = '';
   const archInp = document.getElementById('archiveSearchInput');
   if (archInp) archInp.value = '';
   let targetTab = state.lastMainTab || 'stores';
@@ -1959,17 +1741,17 @@ function logoutAccount() {
     state.selectedStoreId = null;
     state.tab = 'stores';
     state.lastMainTab = 'stores';
-    routeEditMode = false;
-    userTouchedTab = false;
-    initialSmartStartDone = false;
+    ui.routeEditMode = false;
+    ui.userTouchedTab = false;
+    ui.initialSmartStartDone = false;
     promptCompleteVisitStoreIds.clear();
-    detailNoteExpandedStoreId = null;
-    colleaguesRouteExpanded = false;
-    storesSearchOpen = false;
-    storesSearchQuery = '';
-    archiveSearchOpen = false;
-    archiveSearchQuery = '';
-    adminFeedExpanded = false;
+    ui.detailNoteExpandedStoreId = null;
+    ui.colleaguesRouteExpanded = false;
+    ui.storesSearchOpen = false;
+    ui.storesSearchQuery = '';
+    ui.archiveSearchOpen = false;
+    ui.archiveSearchQuery = '';
+    ui.adminFeedExpanded = false;
     const stInp = document.getElementById('storesSearchInput');
     if (stInp) stInp.value = '';
     const arInp = document.getElementById('archiveSearchInput');
@@ -1977,18 +1759,18 @@ function logoutAccount() {
     sentViewTaskIds.clear();
     expandedViewersTaskIds.clear();
     completingTaskIds.clear();
-    editingTaskId = null;
-    taskModalTargetStoreId = null;
-    activeBulkDetailId = '';
-    bulkDetailEditing = false;
-    visitReportStoreId = null;
-    visitReportMediaItems = [];
-    completeReportTaskId = null;
-    completeReportMediaItems = [];
-    modalMediaItems = [];
-    bulkPhotoBase64 = '';
-    activeMediaPickTarget = null;
-    photoSourcePendingTarget = null;
+    ui.editingTaskId = null;
+    ui.taskModalTargetStoreId = null;
+    ui.activeBulkDetailId = '';
+    ui.bulkDetailEditing = false;
+    ui.visitReportStoreId = null;
+    ui.visitReportMediaItems = [];
+    ui.completeReportTaskId = null;
+    ui.completeReportMediaItems = [];
+    ui.modalMediaItems = [];
+    ui.bulkPhotoBase64 = '';
+    ui.activeMediaPickTarget = null;
+    ui.photoSourcePendingTarget = null;
     Object.keys(localThumbUrls).forEach(k => delete localThumbUrls[k]);
     state.selectedCity = 'all';
     state.adminViewMode = 'admin';
@@ -2073,11 +1855,11 @@ function handleSystemBack() {
     closeStoreDetail();
     return;
   }
-  if (state.tab === 'stores' && !state.selectedStoreId && storesSearchOpen) {
+  if (state.tab === 'stores' && !state.selectedStoreId && ui.storesSearchOpen) {
     closeStoresSearch();
     return;
   }
-  if (state.tab === 'archive' && !state.selectedStoreId && archiveSearchOpen) {
+  if (state.tab === 'archive' && !state.selectedStoreId && ui.archiveSearchOpen) {
     closeArchiveSearch();
     return;
   }
@@ -2088,11 +1870,11 @@ function handleSystemBack() {
 
   if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.exitApp) {
     const now = Date.now();
-    if (now - lastExitBackTs < 2000) {
+    if (now - ui.lastExitBackTs < 2000) {
       flushAllPendingCompletions();
       window.Capacitor.Plugins.App.exitApp();
     } else {
-      lastExitBackTs = now;
+      ui.lastExitBackTs = now;
       showToast('Нажми «Назад» ещё раз для выхода', { duration: 2000 });
     }
   }
@@ -2115,32 +1897,6 @@ if (!isTelegramEnv && !isCapacitorEnv) {
 }
 
 // === РЕНДЕР ЭКРАНОВ ===
-
-function renderEmpty(iconKey, title, sub, isSuccess = false, action = null) {
-  const extraAttrs = (action && action.filter) ? ` data-filter="${esc(action.filter)}"` : '';
-  const actionHtml = (action && action.text && action.action)
-    ? `<button type="button" class="empty-action-btn ${action.subtle ? 'is-subtle' : ''}" data-action="${esc(action.action)}"${extraAttrs}>${action.icon || ''}<span>${esc(action.text)}</span></button>`
-    : '';
-  return `
-    <div class="empty-state">
-      <div class="empty-icon-circle ${isSuccess ? 'is-success' : ''}">
-        ${EMPTY_ICONS[iconKey] || EMPTY_ICONS.store}
-      </div>
-      <div class="empty-title">${esc(title)}</div>
-      ${sub ? `<div class="empty-sub">${esc(sub)}</div>` : ''}
-      ${actionHtml}
-    </div>
-  `;
-}
-
-function renderSkeletons() {
-  return [1, 2, 3, 4].map(() => `
-    <div class="skeleton-card">
-      <div class="sk-line w-60"></div>
-      <div class="sk-line w-42"></div>
-    </div>
-  `).join('');
-}
 
 function applyTabUI() {
   if (needsStandaloneLogin()) return;
@@ -2295,16 +2051,6 @@ function selectCityFilter(city) {
   renderAll();
 }
 
-const dirtyViews = new Set(['stores', 'route', 'admin', 'profile', 'archive']);
-
-function markAllViewsDirty() {
-  dirtyViews.add('stores');
-  dirtyViews.add('route');
-  dirtyViews.add('admin');
-  dirtyViews.add('profile');
-  dirtyViews.add('archive');
-}
-
 function renderNavBadges() {
   const me = getCurrentUser();
   const countEl = document.getElementById('countRoute');
@@ -2389,7 +2135,7 @@ function renderAll() {
   if (document.getElementById('bulkTaskModal')?.classList.contains('open')) {
     renderBulkTaskModalContent();
   }
-  if (document.getElementById('bulkDetailModal')?.classList.contains('open') && !bulkDetailEditing) {
+  if (document.getElementById('bulkDetailModal')?.classList.contains('open') && !ui.bulkDetailEditing) {
     renderBulkDetailModalContent();
   }
   renderOutboxBanner();
@@ -2398,9 +2144,9 @@ function renderAll() {
 function switchTab(tab) {
   if (tab === 'admin' && !isRealAdmin()) return;
   haptic('light');
-  userTouchedTab = true;
-  if (tab !== 'route' && routeEditMode) {
-    routeEditMode = false;
+  ui.userTouchedTab = true;
+  if (tab !== 'route' && ui.routeEditMode) {
+    ui.routeEditMode = false;
     flushPendingRouteReorder();
   }
   state.tab = tab;
@@ -2703,8 +2449,6 @@ function extractTimeShort(dateTimeStr) {
   return m ? m[1] : '';
 }
 
-let routePickerInitialMine = null;
-
 function isRoutePickerOpen() {
   return Boolean(document.getElementById('routePickerModal')?.classList.contains('open'));
 }
@@ -2762,9 +2506,9 @@ function applyLocalRemoveFromRoute(store, deferSync = false) {
 }
 
 function flushPendingRoutePicker() {
-  if (!routePickerInitialMine) return;
-  const initialSet = routePickerInitialMine;
-  routePickerInitialMine = null;
+  if (!ui.routePickerInitialMine) return;
+  const initialSet = ui.routePickerInitialMine;
+  ui.routePickerInitialMine = null;
 
   const me = getCurrentUser();
   if (!me.id || me.accessStatus !== 'ok') return;
@@ -2952,7 +2696,7 @@ function toggleStoreRoute(storeId, e, fromPicker = false) {
     return;
   }
 
-  const deferSync = Boolean(fromPicker && routePickerInitialMine);
+  const deferSync = Boolean(fromPicker && ui.routePickerInitialMine);
   const route = getStoreRouteMeta(store);
 
   if (!route.inRoute) {
@@ -2977,11 +2721,6 @@ function toggleStoreRoute(storeId, e, fromPicker = false) {
     { okText: 'Перенести' }
   );
 }
-
-let pendingReorderTimer = null;
-let pendingReorderIds = null;
-let routePickerQuery = '';
-let routeEditMode = false;
 
 const routeDrag = {
   active: false,
@@ -3020,8 +2759,8 @@ function cancelRouteDrag() {
 function toggleRouteEditMode() {
   haptic('light');
   cancelRouteDrag();
-  routeEditMode = !routeEditMode;
-  if (!routeEditMode) {
+  ui.routeEditMode = !ui.routeEditMode;
+  if (!ui.routeEditMode) {
     flushPendingRouteReorder();
   }
   renderRouteView();
@@ -3076,11 +2815,11 @@ function pluralStops(n) {
 }
 
 function flushPendingRouteReorder() {
-  if (!pendingReorderTimer) return;
-  clearTimeout(pendingReorderTimer);
-  pendingReorderTimer = null;
-  const ids = pendingReorderIds;
-  pendingReorderIds = null;
+  if (!ui.pendingReorderTimer) return;
+  clearTimeout(ui.pendingReorderTimer);
+  ui.pendingReorderTimer = null;
+  const ids = ui.pendingReorderIds;
+  ui.pendingReorderIds = null;
   if (!ids || !ids.length) return;
   const me = getCurrentUser();
   if (!me.id) return;
@@ -3092,9 +2831,9 @@ function flushPendingRouteReorder() {
 }
 
 function scheduleRouteReorderSync(orderedIds) {
-  pendingReorderIds = [...orderedIds];
-  if (pendingReorderTimer) clearTimeout(pendingReorderTimer);
-  pendingReorderTimer = setTimeout(() => {
+  ui.pendingReorderIds = [...orderedIds];
+  if (ui.pendingReorderTimer) clearTimeout(ui.pendingReorderTimer);
+  ui.pendingReorderTimer = setTimeout(() => {
     flushPendingRouteReorder();
   }, 550);
 }
@@ -3216,7 +2955,7 @@ function finishRouteDrag() {
 }
 
 function startRouteDrag(handleEl, clientY, pointerType) {
-  if (!routeEditMode || routeDrag.active) return;
+  if (!ui.routeEditMode || routeDrag.active) return;
   const cardEl = handleEl && handleEl.closest('.route-edit-card');
   const listEl = document.getElementById('routeDragList');
   if (!cardEl || !listEl) return;
@@ -3252,7 +2991,7 @@ function bindRouteDragHandlers() {
   listEl.dataset.dragBound = '1';
 
   listEl.addEventListener('touchstart', e => {
-    if (!routeEditMode || e.touches.length !== 1) return;
+    if (!ui.routeEditMode || e.touches.length !== 1) return;
     const handle = e.target && e.target.closest('.route-drag-handle');
     if (!handle) return;
     e.preventDefault();
@@ -3260,7 +2999,7 @@ function bindRouteDragHandlers() {
   }, { passive: false });
 
   listEl.addEventListener('mousedown', e => {
-    if (!routeEditMode || e.button !== 0) return;
+    if (!ui.routeEditMode || e.button !== 0) return;
     const handle = e.target && e.target.closest('.route-drag-handle');
     if (!handle) return;
     e.preventDefault();
@@ -3418,7 +3157,7 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
     `;
   }
 
-  if (routeEditMode) {
+  if (ui.routeEditMode) {
     const moveBtnsHtml = activeTotal > 1
       ? `<button type="button" class="route-ctrl-btn" data-action="move-route-store" data-store-id="${esc(s.id)}" data-delta="-1" ${index === 0 ? 'disabled' : ''} title="Поднять выше" aria-label="Поднять выше">${UP_ICON}</button>
          <button type="button" class="route-ctrl-btn" data-action="move-route-store" data-store-id="${esc(s.id)}" data-delta="1" ${index === activeTotal - 1 ? 'disabled' : ''} title="Опустить ниже" aria-label="Опустить ниже">${DOWN_ICON}</button>`
@@ -3630,7 +3369,7 @@ function renderColleaguesRouteSectionHtml(colleagueStores, tasksByStore, isTop =
     `;
   }
 
-  const isOpen = Boolean(colleaguesRouteExpanded);
+  const isOpen = Boolean(ui.colleaguesRouteExpanded);
   return `
     <div class="colleagues-section">
       <button type="button" class="colleagues-toggle-btn ${isOpen ? 'is-open' : ''}" data-action="toggle-colleagues-route" aria-expanded="${isOpen ? 'true' : 'false'}">
@@ -3686,7 +3425,7 @@ function renderRouteView() {
   const colleaguesHtml = renderColleaguesRouteSectionHtml(colleagueStops, tasksByStore, !list.length);
 
   if (!list.length) {
-    routeEditMode = false;
+    ui.routeEditMode = false;
     if (colleagueStops.length > 0) {
       container.innerHTML = `
         <button type="button" class="route-quick-start-btn" data-action="open-route-picker">
@@ -3724,8 +3463,8 @@ function renderRouteView() {
     return;
   }
 
-  if (activeStops.length <= 1 && routeEditMode) {
-    routeEditMode = false;
+  if (activeStops.length <= 1 && ui.routeEditMode) {
+    ui.routeEditMode = false;
   }
 
   const headerTitle = doneStops.length > 0
@@ -3739,15 +3478,15 @@ function renderRouteView() {
     ? `<div class="route-progress-track"><div class="route-progress-fill" style="width:${progressPct}%"></div></div>`
     : '';
 
-  const modeBtnLabel = routeEditMode ? 'Готово' : 'Порядок';
+  const modeBtnLabel = ui.routeEditMode ? 'Готово' : 'Порядок';
   const modeBtnHtml = activeStops.length > 1
-    ? `<button type="button" class="btn-route-mode ${routeEditMode ? 'is-active' : ''}" data-action="toggle-route-edit-mode">
-         ${routeEditMode ? CHECK_ICON : ORDER_ICON}
+    ? `<button type="button" class="btn-route-mode ${ui.routeEditMode ? 'is-active' : ''}" data-action="toggle-route-edit-mode">
+         ${ui.routeEditMode ? CHECK_ICON : ORDER_ICON}
          <span>${modeBtnLabel}</span>
        </button>`
     : '';
 
-  const pickBtnHtml = !routeEditMode && activeStops.length > 0
+  const pickBtnHtml = !ui.routeEditMode && activeStops.length > 0
     ? `<button type="button" class="btn-route-pick-inline" data-action="open-route-picker">
          ${PLUS_ICON}
          <span>Выбрать</span>
@@ -3757,7 +3496,7 @@ function renderRouteView() {
   let activeSectionHtml = '';
   if (activeStops.length === 0) {
     activeSectionHtml = renderShiftSummaryHtml(doneStops);
-  } else if (routeEditMode) {
+  } else if (ui.routeEditMode) {
     const editHint = activeStops.length > 1
       ? '<div class="route-edit-hint">Тяни за ⋮⋮ слева или нажимай стрелки, чтобы поменять порядок</div>'
       : '';
@@ -3803,7 +3542,7 @@ function renderRouteView() {
     ${colleaguesHtml}
   `;
 
-  if (routeEditMode) {
+  if (ui.routeEditMode) {
     bindRouteDragHandlers();
   }
 }
@@ -3815,8 +3554,8 @@ function openRoutePickerModal() {
     return;
   }
   haptic('light');
-  routePickerInitialMine = new Set(getMyRouteStoresRaw().map(s => String(s.id)));
-  routePickerQuery = '';
+  ui.routePickerInitialMine = new Set(getMyRouteStoresRaw().map(s => String(s.id)));
+  ui.routePickerQuery = '';
   const searchEl = document.getElementById('routePickerSearch');
   if (searchEl) searchEl.value = '';
   renderRoutePickerList();
@@ -3824,7 +3563,7 @@ function openRoutePickerModal() {
 }
 
 function handleRoutePickerSearch(el) {
-  routePickerQuery = String(el?.value || '').trim().toLowerCase();
+  ui.routePickerQuery = String(el?.value || '').trim().toLowerCase();
   renderRoutePickerList();
 }
 
@@ -3840,7 +3579,7 @@ function renderRoutePickerList() {
     countEl.textContent = `Выбрано: ${myCount}`;
   }
   if (searchEl) {
-    searchEl.classList.toggle('hidden', baseStores.length < 6 && !routePickerQuery);
+    searchEl.classList.toggle('hidden', baseStores.length < 6 && !ui.routePickerQuery);
   }
 
   const tasksByStore = {};
@@ -3850,15 +3589,15 @@ function renderRoutePickerList() {
   });
 
   let filtered = baseStores;
-  if (routePickerQuery) {
+  if (ui.routePickerQuery) {
     filtered = baseStores.filter(s => {
       const hay = `${s.name || ''} ${s.address || ''} ${s.city || ''}`.toLowerCase();
-      return hay.indexOf(routePickerQuery) !== -1;
+      return hay.indexOf(ui.routePickerQuery) !== -1;
     });
   }
 
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="picker-empty">${routePickerQuery ? 'Ничего не найдено' : 'Нет доступных магазинов'}</div>`;
+    listEl.innerHTML = `<div class="picker-empty">${ui.routePickerQuery ? 'Ничего не найдено' : 'Нет доступных магазинов'}</div>`;
     return;
   }
 
@@ -3967,7 +3706,7 @@ function selectStoresFilter(filterKey) {
 
 function openStoresSearch() {
   haptic('light');
-  storesSearchOpen = true;
+  ui.storesSearchOpen = true;
   syncStoresSearchUI();
   const input = document.getElementById('storesSearchInput');
   if (input) {
@@ -3977,8 +3716,8 @@ function openStoresSearch() {
 
 function closeStoresSearch() {
   haptic('light');
-  storesSearchOpen = false;
-  storesSearchQuery = '';
+  ui.storesSearchOpen = false;
+  ui.storesSearchQuery = '';
   const input = document.getElementById('storesSearchInput');
   if (input) {
     input.value = '';
@@ -3989,7 +3728,7 @@ function closeStoresSearch() {
 
 function clearStoresSearch(keepFocus = false) {
   haptic('light');
-  storesSearchQuery = '';
+  ui.storesSearchQuery = '';
   const input = document.getElementById('storesSearchInput');
   if (input) {
     input.value = '';
@@ -3999,7 +3738,7 @@ function clearStoresSearch(keepFocus = false) {
 }
 
 function handleStoresSearchInput(el) {
-  storesSearchQuery = String(el?.value || '').trim();
+  ui.storesSearchQuery = String(el?.value || '').trim();
   renderStores();
 }
 
@@ -4013,7 +3752,7 @@ function syncStoresSearchUI(cityStoreCount) {
   const count = typeof cityStoreCount === 'number'
     ? cityStoreCount
     : getFilteredStores(state.stores).length;
-  const showBar = onStoresTab && (storesSearchOpen || Boolean(storesSearchQuery));
+  const showBar = onStoresTab && (ui.storesSearchOpen || Boolean(ui.storesSearchQuery));
 
   if (barEl) barEl.classList.toggle('hidden', !showBar);
   if (searchBarEl) searchBarEl.classList.toggle('hidden', !showBar);
@@ -4021,12 +3760,12 @@ function syncStoresSearchUI(cityStoreCount) {
     searchBtnEl.classList.toggle('hidden', !onStoresTab || (count < 6 && !showBar));
     searchBtnEl.classList.toggle('is-active-search', showBar);
   }
-  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !storesSearchQuery);
+  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !ui.storesSearchQuery);
 }
 
 function openArchiveSearch() {
   haptic('light');
-  archiveSearchOpen = true;
+  ui.archiveSearchOpen = true;
   syncArchiveSearchUI();
   const input = document.getElementById('archiveSearchInput');
   if (input) {
@@ -4036,8 +3775,8 @@ function openArchiveSearch() {
 
 function closeArchiveSearch() {
   haptic('light');
-  archiveSearchOpen = false;
-  archiveSearchQuery = '';
+  ui.archiveSearchOpen = false;
+  ui.archiveSearchQuery = '';
   const input = document.getElementById('archiveSearchInput');
   if (input) {
     input.value = '';
@@ -4048,7 +3787,7 @@ function closeArchiveSearch() {
 
 function clearArchiveSearch(keepFocus = false) {
   haptic('light');
-  archiveSearchQuery = '';
+  ui.archiveSearchQuery = '';
   const input = document.getElementById('archiveSearchInput');
   if (input) {
     input.value = '';
@@ -4058,7 +3797,7 @@ function clearArchiveSearch(keepFocus = false) {
 }
 
 function handleArchiveSearchInput(el) {
-  archiveSearchQuery = String(el?.value || '').trim();
+  ui.archiveSearchQuery = String(el?.value || '').trim();
   renderArchivedStores();
 }
 
@@ -4070,14 +3809,14 @@ function syncArchiveSearchUI(archivedCount) {
   const count = typeof archivedCount === 'number'
     ? archivedCount
     : getFilteredStores(state.archivedStores).length;
-  const showBar = archiveSearchOpen || Boolean(archiveSearchQuery);
+  const showBar = ui.archiveSearchOpen || Boolean(ui.archiveSearchQuery);
 
   if (searchBarEl) searchBarEl.classList.toggle('hidden', !showBar);
   if (searchBtnEl) {
     searchBtnEl.classList.toggle('hidden', count < 6 && !showBar);
     searchBtnEl.classList.toggle('is-active-search', showBar);
   }
-  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !archiveSearchQuery);
+  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !ui.archiveSearchQuery);
 }
 
 function storeMatchesSearch(store, tasksList, queryLower) {
@@ -4192,7 +3931,7 @@ function renderStores() {
     return;
   }
 
-  const queryLower = storesSearchQuery.toLowerCase();
+  const queryLower = ui.storesSearchQuery.toLowerCase();
   const filteredStores = queryLower
     ? cityStores.filter(s => storeMatchesSearch(s, tasksByStore[s.id], queryLower))
     : cityStores;
@@ -4202,7 +3941,7 @@ function renderStores() {
     container.innerHTML = renderEmpty(
       'search',
       'Ничего не найдено',
-      `По запросу «${storesSearchQuery}» магазинов не нашлось`,
+      `По запросу «${ui.storesSearchQuery}» магазинов не нашлось`,
       false,
       { text: 'Сбросить поиск', action: 'clear-stores-search', subtle: true }
     );
@@ -4252,7 +3991,7 @@ function renderStores() {
       container.innerHTML = renderEmpty(
         queryLower ? 'search' : 'check',
         queryLower ? 'В срочных не найдено' : 'Срочных проблем нет',
-        queryLower ? `По запросу «${storesSearchQuery}» найдено в других разделах: ${filteredStores.length}` : 'Все срочные дела закрыты',
+        queryLower ? `По запросу «${ui.storesSearchQuery}» найдено в других разделах: ${filteredStores.length}` : 'Все срочные дела закрыты',
         !queryLower,
         showAllAction
       );
@@ -4267,7 +4006,7 @@ function renderStores() {
       container.innerHTML = renderEmpty(
         queryLower ? 'search' : 'check',
         queryLower ? 'В проблемах не найдено' : 'Проблем нет',
-        queryLower ? `По запросу «${storesSearchQuery}» найдено в других разделах: ${filteredStores.length}` : 'Во всех магазинах всё в порядке',
+        queryLower ? `По запросу «${ui.storesSearchQuery}» найдено в других разделах: ${filteredStores.length}` : 'Во всех магазинах всё в порядке',
         !queryLower,
         showAllAction
       );
@@ -4282,7 +4021,7 @@ function renderStores() {
       container.innerHTML = renderEmpty(
         queryLower ? 'search' : 'check',
         queryLower ? 'В 7+ дн. не найдено' : 'Застоявшихся магазинов нет',
-        queryLower ? `По запросу «${storesSearchQuery}» найдено в других разделах: ${filteredStores.length}` : 'Все магазины посещали за последние 7 дней',
+        queryLower ? `По запросу «${ui.storesSearchQuery}» найдено в других разделах: ${filteredStores.length}` : 'Все магазины посещали за последние 7 дней',
         !queryLower,
         showAllAction
       );
@@ -4350,7 +4089,7 @@ function renderArchivedStores() {
     archiveTasksByStore[t.store_id].push(t);
   });
 
-  const queryLower = archiveSearchQuery.toLowerCase();
+  const queryLower = ui.archiveSearchQuery.toLowerCase();
   const list = queryLower
     ? cityArchived.filter(s => storeMatchesSearch(s, archiveTasksByStore[s.id], queryLower))
     : cityArchived;
@@ -4363,7 +4102,7 @@ function renderArchivedStores() {
     box.innerHTML = renderEmpty(
       'search',
       'Ничего не найдено',
-      `По запросу «${archiveSearchQuery}» в архиве ничего нет`,
+      `По запросу «${ui.archiveSearchQuery}» в архиве ничего нет`,
       false,
       { text: 'Сбросить поиск', action: 'clear-archive-search', subtle: true }
     );
@@ -4407,8 +4146,8 @@ function updateDetailBottomBar(archived) {
 
 function openStoreDetail(storeId, initialTab) {
   haptic('light');
-  userTouchedTab = true;
-  detailNoteExpandedStoreId = null;
+  ui.userTouchedTab = true;
+  ui.detailNoteExpandedStoreId = null;
   expandedViewersTaskIds.clear();
   state.selectedStoreId = storeId;
   const archived = isStoreArchived(storeId);
@@ -4535,7 +4274,7 @@ function storeActionDelete() {
 function closeStoreDetail(fromPopState = false) {
   if (!state.selectedStoreId) return;
   state.selectedStoreId = null;
-  detailNoteExpandedStoreId = null;
+  ui.detailNoteExpandedStoreId = null;
   expandedViewersTaskIds.clear();
 
   document.getElementById('viewStoreDetail').classList.add('hidden');
@@ -4841,8 +4580,6 @@ const ONBOARDING_SLIDES = [
   }
 ];
 
-let onboardingIndex = 0;
-
 function isOnboardingDone() {
   try { return localStorage.getItem(ONBOARDING_DONE_KEY) === '1'; } catch (_) { return true; }
 }
@@ -4865,13 +4602,13 @@ function maybeShowOnboarding() {
 
 function openOnboardingModal(fromProfile = false) {
   if (fromProfile) haptic('light');
-  onboardingIndex = 0;
+  ui.onboardingIndex = 0;
   renderOnboardingSlide();
   openSheetModal('onboardingModal');
 }
 
 function renderOnboardingSlide() {
-  const slide = ONBOARDING_SLIDES[onboardingIndex] || ONBOARDING_SLIDES[0];
+  const slide = ONBOARDING_SLIDES[ui.onboardingIndex] || ONBOARDING_SLIDES[0];
   const total = ONBOARDING_SLIDES.length;
 
   const pillEl = document.getElementById('onbStepPill');
@@ -4880,7 +4617,7 @@ function renderOnboardingSlide() {
   const prevBtn = document.getElementById('onbPrevBtn');
   const nextBtn = document.getElementById('onbNextBtn');
 
-  if (pillEl) pillEl.textContent = `${onboardingIndex + 1} из ${total}`;
+  if (pillEl) pillEl.textContent = `${ui.onboardingIndex + 1} из ${total}`;
   if (bodyEl) {
     bodyEl.innerHTML = `
       <div class="onb-icon-circle ${slide.tone}" aria-hidden="true">${slide.icon}</div>
@@ -4892,22 +4629,22 @@ function renderOnboardingSlide() {
   }
   if (dotsEl) {
     dotsEl.innerHTML = ONBOARDING_SLIDES.map((_, idx) =>
-      `<span class="onb-dot ${idx === onboardingIndex ? 'active' : ''}"></span>`
+      `<span class="onb-dot ${idx === ui.onboardingIndex ? 'active' : ''}"></span>`
     ).join('');
   }
-  if (prevBtn) prevBtn.classList.toggle('hidden', onboardingIndex === 0);
-  if (nextBtn) nextBtn.textContent = onboardingIndex === total - 1 ? 'Понятно' : 'Далее';
+  if (prevBtn) prevBtn.classList.toggle('hidden', ui.onboardingIndex === 0);
+  if (nextBtn) nextBtn.textContent = ui.onboardingIndex === total - 1 ? 'Понятно' : 'Далее';
 }
 
 function stepOnboarding(delta) {
   haptic('light');
-  const next = onboardingIndex + delta;
+  const next = ui.onboardingIndex + delta;
   if (next < 0) return;
   if (next >= ONBOARDING_SLIDES.length) {
     finishOnboarding();
     return;
   }
-  onboardingIndex = next;
+  ui.onboardingIndex = next;
   renderOnboardingSlide();
 }
 
@@ -5017,7 +4754,7 @@ function renderStoreDetail() {
     const isLongNote = noteTextEl.clientHeight > 0
       ? (noteTextEl.scrollHeight > noteTextEl.clientHeight + 2)
       : (storeNote.split(/\r?\n/).length > 2 || storeNote.length > 95);
-    const isExpanded = detailNoteExpandedStoreId === store.id;
+    const isExpanded = ui.detailNoteExpandedStoreId === store.id;
     noteBox.classList.toggle('is-collapsible', isLongNote);
     noteBox.classList.toggle('is-collapsed', isLongNote && !isExpanded);
     if (noteChevron) noteChevron.classList.toggle('hidden', !isLongNote);
@@ -5268,7 +5005,7 @@ function renderStoreDetail() {
 
     const missingCount = totalStoreArchive - storeArchive.length;
     if (missingCount > 0 && !loadedFullArchiveStoreIds.has(store.id)) {
-      const isLoadingThis = loadingStoreArchiveId === store.id;
+      const isLoadingThis = ui.loadingStoreArchiveId === store.id;
       archiveBox.innerHTML += `
         <button type="button" class="btn-load-more-archive" data-action="load-full-archive" data-store-id="${esc(store.id)}" ${isLoadingThis ? 'disabled' : ''}>
           ${isLoadingThis ? 'Загружаю историю...' : `Показать всю историю (ещё ${missingCount})`}
@@ -5280,12 +5017,10 @@ function renderStoreDetail() {
 
 }
 
-let loadingStoreArchiveId = null;
-
 async function loadFullStoreArchive(storeId) {
-  if (!storeId || loadingStoreArchiveId) return;
+  if (!storeId || ui.loadingStoreArchiveId) return;
   haptic('light');
-  loadingStoreArchiveId = storeId;
+  ui.loadingStoreArchiveId = storeId;
   renderStoreDetail();
 
   try {
@@ -5321,7 +5056,7 @@ async function loadFullStoreArchive(storeId) {
   } catch (_) {
     showToast('Нет связи — не удалось загрузить историю');
   } finally {
-    loadingStoreArchiveId = null;
+    ui.loadingStoreArchiveId = null;
     if (state.selectedStoreId === storeId) renderStoreDetail();
   }
 }
@@ -5398,12 +5133,12 @@ function renderModalCityPicker() {
   }
 
   const cities = getAllowedCities();
-  if (!modalSelectedCity || !cities.includes(modalSelectedCity)) {
-    modalSelectedCity = cities[0] || DEFAULT_CITIES[0];
+  if (!ui.modalSelectedCity || !cities.includes(ui.modalSelectedCity)) {
+    ui.modalSelectedCity = cities[0] || DEFAULT_CITIES[0];
   }
 
   box.innerHTML = cities.map(c => `
-    <button type="button" class="city-choice-btn ${modalSelectedCity === c ? 'active' : ''}" data-action="pick-modal-city" data-city="${esc(c)}">
+    <button type="button" class="city-choice-btn ${ui.modalSelectedCity === c ? 'active' : ''}" data-action="pick-modal-city" data-city="${esc(c)}">
       ${esc(c)}
     </button>
   `).join('');
@@ -5412,7 +5147,7 @@ function renderModalCityPicker() {
 
 function pickModalCity(city) {
   haptic('light');
-  modalSelectedCity = city;
+  ui.modalSelectedCity = city;
   renderModalCityPicker();
 }
 
@@ -5424,14 +5159,14 @@ function openStoreModal() {
   }
 
   haptic('light');
-  storeModalMode = 'add';
+  ui.storeModalMode = 'add';
   const cities = getAllowedCities();
   if (canSwitchCities()) {
-    modalSelectedCity = (state.selectedCity !== 'all' && cities.includes(state.selectedCity))
+    ui.modalSelectedCity = (state.selectedCity !== 'all' && cities.includes(state.selectedCity))
       ? state.selectedCity
       : (cities[0] || DEFAULT_CITIES[0]);
   } else {
-    modalSelectedCity = me.city || '';
+    ui.modalSelectedCity = me.city || '';
   }
 
   document.getElementById('storeModalTitle').textContent = 'Новый магазин';
@@ -5455,9 +5190,9 @@ function openEditStoreModal() {
   const store = findAnyStore(state.selectedStoreId);
   if (!store) return;
   haptic('light');
-  storeModalMode = 'edit';
+  ui.storeModalMode = 'edit';
   const me = getCurrentUser();
-  modalSelectedCity = store.city || (canSwitchCities() ? (getAllowedCities()[0] || DEFAULT_CITIES[0]) : me.city);
+  ui.modalSelectedCity = store.city || (canSwitchCities() ? (getAllowedCities()[0] || DEFAULT_CITIES[0]) : me.city);
 
   document.getElementById('storeModalTitle').textContent = 'Редактировать магазин';
   document.getElementById('saveStoreBtn').textContent = 'Сохранить изменения';
@@ -5515,12 +5250,12 @@ function saveStore() {
   if (!name) { showToast('Введи название магазина'); return; }
 
   const me = getCurrentUser();
-  const city = canSwitchCities() ? modalSelectedCity : (me.city || '');
+  const city = canSwitchCities() ? ui.modalSelectedCity : (me.city || '');
 
   haptic('medium');
   closeModal('storeModal');
 
-  if (storeModalMode === 'edit') {
+  if (ui.storeModalMode === 'edit') {
     const id = state.selectedStoreId;
     const target = findAnyStore(id);
     if (target) {
@@ -5621,14 +5356,14 @@ function renderModalMediaGrid() {
   const grid = document.getElementById('taskMediaGrid');
   if (!grid) return;
 
-  if (!modalMediaItems.length) {
+  if (!ui.modalMediaItems.length) {
     grid.classList.add('hidden');
     grid.innerHTML = '';
     return;
   }
 
   grid.classList.remove('hidden');
-  grid.innerHTML = modalMediaItems.map((m, idx) => {
+  grid.innerHTML = ui.modalMediaItems.map((m, idx) => {
     const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
     return `
       <div class="modal-media-item">
@@ -5641,7 +5376,7 @@ function renderModalMediaGrid() {
 
 function removeModalMedia(idx) {
   haptic('light');
-  modalMediaItems.splice(idx, 1);
+  ui.modalMediaItems.splice(idx, 1);
   renderModalMediaGrid();
 }
 
@@ -5649,7 +5384,7 @@ function removeModalMedia(idx) {
 
 function pickMedia(kind, source, id = '') {
   haptic('light');
-  activeMediaPickTarget = { kind, id: String(id || '') };
+  ui.activeMediaPickTarget = { kind, id: String(id || '') };
   let inputId = 'unifiedGalleryMultiInput';
   if (source === 'camera') {
     inputId = 'unifiedCameraInput';
@@ -5664,7 +5399,7 @@ function pickMedia(kind, source, id = '') {
 
 function openPhotoSourceModal(target, opts = {}) {
   haptic('light');
-  photoSourcePendingTarget = target;
+  ui.photoSourcePendingTarget = target;
   const titleEl = document.getElementById('photoSourceTitle');
   const subEl = document.getElementById('photoSourceSub');
   const camSubEl = document.getElementById('photoSourceCamSub');
@@ -5684,14 +5419,14 @@ function openPhotoSourceModal(target, opts = {}) {
 
 function closePhotoSourceModal(e) {
   if (!e || e.target.id === 'photoSourceModal') {
-    photoSourcePendingTarget = null;
+    ui.photoSourcePendingTarget = null;
     closeSheetModal('photoSourceModal', false);
   }
 }
 
 function choosePhotoSource(source) {
-  const target = photoSourcePendingTarget;
-  photoSourcePendingTarget = null;
+  const target = ui.photoSourcePendingTarget;
+  ui.photoSourcePendingTarget = null;
   closeSheetModal('photoSourceModal', false);
   if (!target) return;
   // Синхронный вызов внутри клика — обязателен для Android WebView / iOS Safari / Telegram
@@ -5701,8 +5436,8 @@ function choosePhotoSource(source) {
 async function handleUnifiedMediaInputChange(e) {
   const files = e.target.files ? Array.from(e.target.files) : [];
   e.target.value = '';
-  const target = activeMediaPickTarget;
-  activeMediaPickTarget = null;
+  const target = ui.activeMediaPickTarget;
+  ui.activeMediaPickTarget = null;
   if (!files.length || !target) return;
 
   if (target.kind === 'task') {
@@ -5750,15 +5485,15 @@ async function handlePhotoStartFiles(targetStoreId, files) {
 
 function openAddTaskModal(options = null) {
   haptic('light');
-  taskModalMode = 'add';
-  editingTaskId = null;
-  taskModalTargetStoreId = (options && options.storeId) ? options.storeId : state.selectedStoreId;
-  modalMediaItems = [];
+  ui.taskModalMode = 'add';
+  ui.editingTaskId = null;
+  ui.taskModalTargetStoreId = (options && options.storeId) ? options.storeId : state.selectedStoreId;
+  ui.modalMediaItems = [];
 
-  const targetStore = findAnyStore(taskModalTargetStoreId);
+  const targetStore = findAnyStore(ui.taskModalTargetStoreId);
   const storeSubEl = document.getElementById('taskModalStoreSub');
   if (storeSubEl) {
-    const showStoreSub = Boolean(targetStore && String(taskModalTargetStoreId) !== String(state.selectedStoreId || ''));
+    const showStoreSub = Boolean(targetStore && String(ui.taskModalTargetStoreId) !== String(state.selectedStoreId || ''));
     storeSubEl.textContent = showStoreSub ? targetStore.name : '';
     storeSubEl.classList.toggle('hidden', !showStoreSub);
   }
@@ -5774,7 +5509,7 @@ function openAddTaskModal(options = null) {
   // Снимаем снапшот до прикрепления фото из «Фото-старта», чтобы случайный свайп не потерял снимок
   captureModalSnapshot('taskModal');
   if (options && Array.isArray(options.initialMedia) && options.initialMedia.length) {
-    modalMediaItems = [...options.initialMedia];
+    ui.modalMediaItems = [...options.initialMedia];
   }
   renderModalMediaGrid();
 
@@ -5795,9 +5530,9 @@ function openEditTaskModal(taskId) {
     return;
   }
   haptic('light');
-  taskModalMode = 'edit';
-  editingTaskId = taskId;
-  modalMediaItems = getTaskMedia(task).map(m => ({ ...m, isNew: false }));
+  ui.taskModalMode = 'edit';
+  ui.editingTaskId = taskId;
+  ui.modalMediaItems = getTaskMedia(task).map(m => ({ ...m, isNew: false }));
 
   document.getElementById('taskModalStoreSub')?.classList.add('hidden');
   document.getElementById('taskModalTitle').textContent = isTask ? 'Изменить задачу' : 'Изменить проблему';
@@ -5817,7 +5552,7 @@ function openEditTaskModal(taskId) {
 
 async function handleTaskMediaFiles(files) {
   if (!files || !files.length) return;
-  const remaining = MAX_TASK_MEDIA - modalMediaItems.length;
+  const remaining = MAX_TASK_MEDIA - ui.modalMediaItems.length;
   if (remaining <= 0) {
     showToast(`Максимум ${MAX_TASK_MEDIA} фото на проблему`);
     return;
@@ -5828,25 +5563,25 @@ async function handleTaskMediaFiles(files) {
   await withMediaCompressingLock('saveTaskBtn', async () => {
     const added = await preparePhotoFiles(files, remaining);
     if (added.length) {
-      modalMediaItems.push(...added);
+      ui.modalMediaItems.push(...added);
       renderModalMediaGrid();
     }
   });
 }
 
 function saveTask() {
-  if (mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
+  if (ui.mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
   if (isActionDebounced('save_task', 500)) return;
   const part = document.getElementById('partInput').value.trim();
   if (!part) { showToast('Опиши проблему'); return; }
 
   const note = document.getElementById('noteInput').value.trim();
   const urgent = document.getElementById('urgentInput').checked;
-  const newMedia = modalMediaItems.filter(m => m.isNew);
-  const keepExistingIds = modalMediaItems.filter(m => !m.isNew).map(m => m.id);
+  const newMedia = ui.modalMediaItems.filter(m => m.isNew);
+  const keepExistingIds = ui.modalMediaItems.filter(m => !m.isNew).map(m => m.id);
   const me = getCurrentUser();
 
-  const uiMediaList = modalMediaItems.map(m => ({
+  const uiMediaList = ui.modalMediaItems.map(m => ({
     id: m.id,
     type: 'image',
     url: m.url,
@@ -5857,10 +5592,10 @@ function saveTask() {
   closeModal('taskModal');
   haptic('medium');
 
-  let targetTaskId = editingTaskId;
+  let targetTaskId = ui.editingTaskId;
 
-  if (taskModalMode === 'edit' && editingTaskId) {
-    const task = state.openTasks.find(t => t.id === editingTaskId);
+  if (ui.taskModalMode === 'edit' && ui.editingTaskId) {
+    const task = state.openTasks.find(t => t.id === ui.editingTaskId);
     if (task) {
       task.part = part;
       task.note = note;
@@ -5873,7 +5608,7 @@ function saveTask() {
 
     queueAction({
       action: 'editTask',
-      task_id: editingTaskId,
+      task_id: ui.editingTaskId,
       part,
       note,
       urgent,
@@ -5884,7 +5619,7 @@ function saveTask() {
 
     showToast(offlineToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Изменения сохранены'));
   } else {
-    const storeId = taskModalTargetStoreId || state.selectedStoreId;
+    const storeId = ui.taskModalTargetStoreId || state.selectedStoreId;
     if (!storeId) { showToast('Не выбран магазин'); return; }
     targetTaskId = makeId('tk');
     const store = findAnyStore(storeId);
@@ -5938,14 +5673,14 @@ function saveTask() {
     }, `Фото ${idx + 1}: ${part}`);
   });
 
-  modalMediaItems = [];
-  editingTaskId = null;
-  taskModalTargetStoreId = null;
+  ui.modalMediaItems = [];
+  ui.editingTaskId = null;
+  ui.taskModalTargetStoreId = null;
 }
 
 function deleteCurrentTask() {
-  if (!editingTaskId) return;
-  const taskId = editingTaskId;
+  if (!ui.editingTaskId) return;
+  const taskId = ui.editingTaskId;
   const task = state.openTasks.find(t => t.id === taskId);
   const isTask = Boolean(task && task.kind === 'admin');
   if (isTask && !getCurrentUser().isAdmin) {
@@ -5959,8 +5694,8 @@ function deleteCurrentTask() {
   confirmDialog(msg, () => {
     haptic('heavy');
     closeModal('taskModal');
-    editingTaskId = null;
-    modalMediaItems = [];
+    ui.editingTaskId = null;
+    ui.modalMediaItems = [];
     state.openTasks = state.openTasks.filter(t => t.id !== taskId);
     saveCache();
     renderAll();
@@ -6063,13 +5798,13 @@ function renderCompleteMediaGrid() {
   const grid = document.getElementById('completeMediaGrid');
   if (!grid) return;
 
-  if (!completeReportMediaItems.length) {
+  if (!ui.completeReportMediaItems.length) {
     grid.classList.add('hidden');
     grid.innerHTML = '';
     return;
   }
   grid.classList.remove('hidden');
-  grid.innerHTML = completeReportMediaItems.map((m, idx) => {
+  grid.innerHTML = ui.completeReportMediaItems.map((m, idx) => {
     const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
     return `
       <div class="modal-media-item">
@@ -6082,7 +5817,7 @@ function renderCompleteMediaGrid() {
 
 function removeCompleteMedia(idx) {
   haptic('light');
-  completeReportMediaItems.splice(idx, 1);
+  ui.completeReportMediaItems.splice(idx, 1);
   renderCompleteMediaGrid();
 }
 
@@ -6090,14 +5825,14 @@ function renderVisitReportMediaGrid() {
   const grid = document.getElementById('visitReportMediaGrid');
   if (!grid) return;
 
-  if (!visitReportMediaItems.length) {
+  if (!ui.visitReportMediaItems.length) {
     grid.classList.add('hidden');
     grid.innerHTML = '';
     return;
   }
 
   grid.classList.remove('hidden');
-  grid.innerHTML = visitReportMediaItems.map((m, idx) => {
+  grid.innerHTML = ui.visitReportMediaItems.map((m, idx) => {
     const thumbSrc = localThumbUrls[m.id] || m.thumb || m.url;
     return `
       <div class="modal-media-item">
@@ -6110,7 +5845,7 @@ function renderVisitReportMediaGrid() {
 
 function removeVisitReportMedia(idx) {
   haptic('light');
-  visitReportMediaItems.splice(idx, 1);
+  ui.visitReportMediaItems.splice(idx, 1);
   renderVisitReportMediaGrid();
 }
 
@@ -6120,8 +5855,8 @@ function openVisitReportModal(storeId) {
   if (!store || isStoreArchived(store.id)) return;
   haptic('light');
 
-  visitReportStoreId = store.id;
-  visitReportMediaItems = [];
+  ui.visitReportStoreId = store.id;
+  ui.visitReportMediaItems = [];
 
   const nameEl = document.getElementById('visitReportStoreName');
   const noteEl = document.getElementById('visitReportNoteInput');
@@ -6148,7 +5883,7 @@ function openVisitReportModal(storeId) {
 
 async function handleVisitReportMediaFiles(files) {
   if (!files || !files.length) return;
-  const remaining = MAX_TASK_MEDIA - visitReportMediaItems.length;
+  const remaining = MAX_TASK_MEDIA - ui.visitReportMediaItems.length;
   if (remaining <= 0) {
     showToast(`Максимум ${MAX_TASK_MEDIA} фото в отчёте`);
     return;
@@ -6160,21 +5895,21 @@ async function handleVisitReportMediaFiles(files) {
     const added = await preparePhotoFiles(files, remaining);
     if (added.length) {
       added.forEach(m => { m.role = 'result'; });
-      visitReportMediaItems.push(...added);
+      ui.visitReportMediaItems.push(...added);
       renderVisitReportMediaGrid();
     }
   });
 }
 
 function submitVisitReport() {
-  if (mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
+  if (ui.mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
   if (isActionDebounced('submit_visit_report', 500)) return;
-  const storeId = visitReportStoreId || state.selectedStoreId;
+  const storeId = ui.visitReportStoreId || state.selectedStoreId;
   const store = findAnyStore(storeId);
   if (!store) return;
 
   const noteText = String(document.getElementById('visitReportNoteInput')?.value || '').trim();
-  const reportMedia = [...visitReportMediaItems];
+  const reportMedia = [...ui.visitReportMediaItems];
   if (!noteText && !reportMedia.length) {
     showToast('Напиши, что сделали, или прикрепи фото');
     return;
@@ -6184,8 +5919,8 @@ function submitVisitReport() {
   const routeCheckEl = document.getElementById('visitReportCompleteRouteInput');
   const shouldCompleteRoute = Boolean(route.inRoute && route.isMine && !route.isDone && routeCheckEl && routeCheckEl.checked);
 
-  visitReportStoreId = null;
-  visitReportMediaItems = [];
+  ui.visitReportStoreId = null;
+  ui.visitReportMediaItems = [];
   closeModal('visitReportModal');
   haptic('medium');
 
@@ -6314,8 +6049,8 @@ function openCompleteReportModal(taskId) {
   if (!task) return;
   haptic('light');
 
-  completeReportTaskId = taskId;
-  completeReportMediaItems = [];
+  ui.completeReportTaskId = taskId;
+  ui.completeReportMediaItems = [];
   const isLeaderTask = task.kind === 'admin';
 
   const titleEl = document.getElementById('completeReportTitle');
@@ -6335,7 +6070,7 @@ function openCompleteReportModal(taskId) {
 
 async function handleCompleteMediaFiles(files) {
   if (!files || !files.length) return;
-  const remaining = MAX_TASK_MEDIA - completeReportMediaItems.length;
+  const remaining = MAX_TASK_MEDIA - ui.completeReportMediaItems.length;
   if (remaining <= 0) {
     showToast(`Максимум ${MAX_TASK_MEDIA} фото в отчёте`);
     return;
@@ -6347,23 +6082,23 @@ async function handleCompleteMediaFiles(files) {
     const added = await preparePhotoFiles(files, remaining);
     if (added.length) {
       added.forEach(m => { m.role = 'result'; });
-      completeReportMediaItems.push(...added);
+      ui.completeReportMediaItems.push(...added);
       renderCompleteMediaGrid();
     }
   });
 }
 
 function submitCompleteReport() {
-  if (mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
+  if (ui.mediaCompressingCount > 0) { showToast('Дождись сжатия фото...'); return; }
   if (isActionDebounced('submit_report', 500)) return;
-  const taskId = completeReportTaskId;
+  const taskId = ui.completeReportTaskId;
   if (!taskId) return;
 
   const resolutionNote = String(document.getElementById('completeNoteInput')?.value || '').trim();
-  const resultMedia = [...completeReportMediaItems];
+  const resultMedia = [...ui.completeReportMediaItems];
 
-  completeReportTaskId = null;
-  completeReportMediaItems = [];
+  ui.completeReportTaskId = null;
+  ui.completeReportMediaItems = [];
   closeModal('completeReportModal');
 
   completeTask(taskId, null, { resolutionNote, resultMedia });
@@ -6776,7 +6511,7 @@ function initModalSwipeToClose() {
           closeSheetModal('onboardingModal', true);
         } else if (bg.id === 'photoSourceModal') {
           modal.style.transform = 'translateY(100%)';
-          photoSourcePendingTarget = null;
+          ui.photoSourcePendingTarget = null;
           closeSheetModal('photoSourceModal', true);
         } else if (isModalDirty(bg.id)) {
           modal.style.transform = '';
