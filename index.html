@@ -46,7 +46,7 @@
     html, body { background: #f6f6f7; }
     html.dark, html.dark body { background: #0a0a0c; }
   </style>
-  <link rel="stylesheet" href="style.css?v=2.1.5" />
+  <link rel="stylesheet" href="style.css?v=2.1.6" />
 </head>
 <body>
 
@@ -454,7 +454,7 @@
           </div>
           <div class="settings-row-info">
             <div class="settings-row-title">Краткая памятка по ReCon</div>
-            <div class="settings-row-sub">3 слайда: маршрут, отчёты и офлайн</div>
+            <div class="settings-row-sub" id="profileHelpSub">4 слайда: магазины, маршрут, отчёты и офлайн</div>
           </div>
           <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"/>
@@ -467,7 +467,7 @@
       <button type="button" class="btn-modal-danger" data-action="logout">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v2.1.5</div>
+    <div class="account-version">ReCon · v2.1.6</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -931,7 +931,7 @@
     <div class="modal modal-onboarding">
       <div class="sheet-handle"></div>
       <div class="onb-top-row">
-        <span class="onb-step-pill" id="onbStepPill">1 из 3</span>
+        <span class="onb-step-pill" id="onbStepPill">1 из 4</span>
         <button type="button" class="onb-skip-btn" data-action="finish-onboarding">Пропустить</button>
       </div>
       <div class="onb-slide-body" id="onbSlideBody"></div>
@@ -989,7 +989,7 @@
 
   <script>
     (function () {
-      var ver = '2.1.5';
+      var ver = '2.1.6';
       var booted = false;
       function bootApp() {
         if (booted) return;

@@ -1,4 +1,4 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.1.5) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.1.6) ===
 
 import {
   closeConfirmModal, closeSheetModal, flushAllPendingCompletions, flushOutbox,
@@ -6,20 +6,20 @@ import {
   isTelegramEnv, loadData, needsStandaloneLogin, normalizeStore,
   saveCache, showToast, startAutoSync, state,
   stopAutoSync, syncRuntime, triggerResumeSync
-} from './sync.js?v=2.1.5';
+} from './sync.js?v=2.1.6';
 import {
   PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, isModalDirty,
   ui
-} from './ui-state.js?v=2.1.5';
-import { closeLightbox } from './lightbox.js?v=2.1.5';
-import { finishOnboarding, markOnboardingDone } from './profile.js?v=2.1.5';
-import { flushPendingRouteReorder, isRouteDragActive } from './route.js?v=2.1.5';
-import { closePhotoSourceModal } from './tasks.js?v=2.1.5';
+} from './ui-state.js?v=2.1.6';
+import { closeLightbox } from './lightbox.js?v=2.1.6';
+import { finishOnboarding, markOnboardingDone } from './profile.js?v=2.1.6';
+import { flushPendingRouteReorder, isRouteDragActive } from './route.js?v=2.1.6';
+import { closePhotoSourceModal } from './tasks.js?v=2.1.6';
 import {
   closeArchiveSearch, closeArchiveView, closeModal, closeStoresSearch,
   renderAll, requestCloseModal
-} from './stores.js?v=2.1.5';
-import { closeStoreDetail } from './store-detail.js?v=2.1.5';
+} from './stores.js?v=2.1.6';
+import { closeStoreDetail } from './store-detail.js?v=2.1.6';
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;

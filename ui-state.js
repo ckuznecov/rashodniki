@@ -1,6 +1,6 @@
-// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.1.5) ===
+// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.1.6) ===
 
-import { esc, getActiveTodayIso, needsStandaloneLogin } from './sync.js?v=2.1.5';
+import { esc, getActiveTodayIso, needsStandaloneLogin } from './sync.js?v=2.1.6';
 
 const YMAP_PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
@@ -23,6 +23,9 @@ const GRIP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="tru
 const NAV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
 const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const REPORT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
+const STORE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>';
+const WIFI_OFF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';
+const ADMIN_GRID_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>';
 
 
 const EMPTY_ICONS = {
@@ -363,16 +366,17 @@ function formatStoreTitleHtml(name, hasNote) {
 }
 
 export {
-  ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
-  COPY_ICON, DOWN_ICON, EDIT_ICON, EMPTY_ICONS,
-  EXT_ARROW_ICON, EYE_ICON, GRIP_ICON, NAV_ICON,
-  NOTE_ICON, ORDER_ICON, PLUS_ICON, PTR_ARROW_SVG,
-  PTR_SPIN_SVG, REPORT_ICON, RESTORE_ICON, ROUTE_ICON,
-  TRASH_ICON, UP_ICON, USER_ICON, YMAP_PIN_ICON,
-  captureModalSnapshot, completingTaskIds, dirtyViews, expandedViewersTaskIds,
-  extractTimeShort, formatStoreTitleHtml, getTodayDatePrefixRu, getTodayUtcMs,
-  getUserInitials, isActionDebounced, isAnyOverlayOpen, isModalDirty,
-  isPriorityTask, isVisitReportTask, markAllViewsDirty, modalInitialSnapshots,
-  parseStoreDateParts, promptCompleteVisitStoreIds, renderEmpty, renderSkeletons,
-  resetSearchQueries, ui, withMediaCompressingLock
+  ADMIN_GRID_ICON, ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON,
+  CLOCK_ICON, COPY_ICON, DOWN_ICON, EDIT_ICON,
+  EMPTY_ICONS, EXT_ARROW_ICON, EYE_ICON, GRIP_ICON,
+  NAV_ICON, NOTE_ICON, ORDER_ICON, PLUS_ICON,
+  PTR_ARROW_SVG, PTR_SPIN_SVG, REPORT_ICON, RESTORE_ICON,
+  ROUTE_ICON, STORE_ICON, TRASH_ICON, UP_ICON,
+  USER_ICON, WIFI_OFF_ICON, YMAP_PIN_ICON, captureModalSnapshot,
+  completingTaskIds, dirtyViews, expandedViewersTaskIds, extractTimeShort,
+  formatStoreTitleHtml, getTodayDatePrefixRu, getTodayUtcMs, getUserInitials,
+  isActionDebounced, isAnyOverlayOpen, isModalDirty, isPriorityTask,
+  isVisitReportTask, markAllViewsDirty, modalInitialSnapshots, parseStoreDateParts,
+  promptCompleteVisitStoreIds, renderEmpty, renderSkeletons, resetSearchQueries,
+  ui, withMediaCompressingLock
 };

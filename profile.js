@@ -1,4 +1,4 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.5) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.6) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
@@ -7,21 +7,21 @@ import {
   flushAllPendingCompletions, flushOutbox, formatAddressWithCity, getAuthPayloadFields,
   getCurrentUser, getPushPlugin, getSavedAuthToken, getThemePref,
   handleServerAuthRequired, haptic, hasPendingCompletions, hideToast,
-  initPushNotifications, isCapacitorEnv, isTelegramEnv, loadData,
-  loadedFullArchiveStoreIds, localThumbUrls, needsStandaloneLogin, openSheetModal,
-  saveCache, saveOutbox, sentViewTaskIds, setSavedAuthToken,
-  setSavedAuthUserId, setThemePref, showToast, startAutoSync,
-  state, stopAutoSync, syncRuntime
-} from './sync.js?v=2.1.5';
+  initPushNotifications, isCapacitorEnv, isRealAdmin, isTelegramEnv,
+  loadData, loadedFullArchiveStoreIds, localThumbUrls, needsStandaloneLogin,
+  openSheetModal, saveCache, saveOutbox, sentViewTaskIds,
+  setSavedAuthToken, setSavedAuthUserId, setThemePref, showToast,
+  startAutoSync, state, stopAutoSync, syncRuntime
+} from './sync.js?v=2.1.6';
 import {
-  CAM_ICON, CHECK_ICON, EMPTY_ICONS, PTR_SPIN_SVG,
-  ROUTE_ICON, completingTaskIds, expandedViewersTaskIds, extractTimeShort,
-  getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isAnyOverlayOpen,
-  isVisitReportTask, markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds,
-  ui
-} from './ui-state.js?v=2.1.5';
-import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.5';
-import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.5';
+  ADMIN_GRID_ICON, CAM_ICON, CHECK_ICON, EMPTY_ICONS,
+  PTR_SPIN_SVG, ROUTE_ICON, STORE_ICON, WIFI_OFF_ICON,
+  completingTaskIds, expandedViewersTaskIds, extractTimeShort, getTodayDatePrefixRu,
+  getTodayUtcMs, getUserInitials, isAnyOverlayOpen, isVisitReportTask,
+  markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds, ui
+} from './ui-state.js?v=2.1.6';
+import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.6';
+import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.6';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
@@ -389,6 +389,13 @@ function renderProfileView() {
   const logoutWrap = document.getElementById('accountLogoutWrap');
   if (logoutWrap) logoutWrap.classList.toggle('hidden', isTelegramEnv);
 
+  const helpSubEl = document.getElementById('profileHelpSub');
+  if (helpSubEl) {
+    helpSubEl.textContent = isRealAdmin()
+      ? '5 слайдов: магазины, маршрут, отчёты и управление'
+      : '4 слайда: магазины, маршрут, отчёты и офлайн';
+  }
+
   renderProfileStats();
   renderThemeSwitcher();
   renderProfileSyncStatus();
@@ -736,40 +743,62 @@ function renderProfileStats() {
   sec.classList.remove('hidden');
 }
 
-// === КОРОТКИЙ ОНБОРДИНГ ДЛЯ НОВИЧКОВ (3 СЛАЙДА) ===
+// === КОРОТКАЯ ПАМЯТКА ПО RECON (4 СЛАЙДА + СЛАЙД ДЛЯ РУКОВОДИТЕЛЕЙ) ===
 
-const ONBOARDING_SLIDES = [
+const ONBOARDING_BASE_SLIDES = [
+  {
+    icon: STORE_ICON,
+    title: 'Магазины и статусы',
+    points: [
+      'Красная точка у названия означает <b>срочную проблему</b>, янтарная — обычные открытые дела; сверху списка всегда самые приоритетные точки.',
+      'Фильтры <b>Срочные</b>, <b>Проблемы</b> и <b>7+ дн.</b> быстро отбирают нужные магазины, а в шапке справа доступны <b>Поиск</b>, <b>Архив</b> и <b>+</b> для добавления новой точки.',
+      'Нажми на адрес в карточке магазина, чтобы открыть <b>Яндекс Карты</b>, или на иконку справа — чтобы скопировать его в буфер.'
+    ]
+  },
   {
     icon: ROUTE_ICON,
-    tone: 'is-accent',
-    title: 'Маршрут и магазины',
+    title: 'Маршрут и смена',
     points: [
-      'Отмечай точки дня во вкладке <b>Маршрут</b> — коллеги сразу увидят, куда ты едешь.',
-      'В <b>Магазинах</b> сверху всегда показаны срочные и проблемные, а фильтр <b>7+ дн.</b> выделяет точки без посещения больше недели.',
-      'Кнопка <b>+</b> вверху справа быстро добавляет новый магазин.'
+      'Собирай объезд дня через кнопку <b>+ Точки</b> во вкладке <b>Маршрут</b> — коллеги сразу увидят, кто куда едет.',
+      'В режиме <b>Порядок</b> меняй очерёдность перетаскиванием за <b>⋮⋮</b> или стрелками; на верхней карточке «Следующая» доступны <b>Завершить</b>, <b>Навигатор</b> и быстрая <b>камера</b>.',
+      'В блоке <b>У коллег сегодня</b> видно чужие точки — любую незавершённую можно перехватить кнопкой <b>Забрать</b>.'
     ]
   },
   {
     icon: CAM_ICON,
-    tone: 'is-ok',
-    title: 'Проблемы, «Отчёт» и Фото-старт',
+    title: 'Проблемы, отчёты и фото',
     points: [
-      '<b>Решено</b> закрывает проблему в 1 тап (есть 4 секунды на отмену).',
-      'Кнопка <b>Отчёт</b> внизу карточки сохраняет отчёт о посещении с фото в историю — даже если проблем нет.',
-      'Нажми значок <b>камеры</b> в карточке магазина или на точке маршрута — снимок сразу откроет форму новой проблемы.'
+      '<b>Решено</b> (или <b>Выполнено</b> для задач от руководителя) закрывает дело в 1 тап с 4 секундами на отмену; <b>С отчётом</b> добавляет фото «После» и комментарий.',
+      'Кнопка <b>Отчёт</b> внизу карточки сохраняет отчёт о посещении с фото в <b>Историю</b>, даже если проблем нет, а значок <b>камеры</b> сразу открывает форму новой проблемы (Фото-старт).',
+      'В галерее фото закрываются свайпом вниз, а ошибочный снимок можно удалить кнопкой корзины.'
     ]
   },
   {
-    icon: EMPTY_ICONS.wifi,
-    tone: 'is-warn',
-    title: 'Без связи и на ярком солнце',
+    icon: WIFI_OFF_ICON,
+    title: 'Офлайн, итог дня и профиль',
     points: [
-      'Если пропал интернет, работай как обычно — капсула <b>В очереди</b> сохранит посещения, отчёты и фото и отправит их при появлении сети.',
-      'В <b>Профиле</b> можно вручную включить <b>Светлую</b> тему для работы днём на улице.',
-      'Фото в галерее закрываются свайпом вниз, а ошибочный снимок можно удалить кнопкой корзины.'
+      'Пропала связь — работай как обычно: капсула <b>В очереди</b> сохранит визиты, задачи и фото и сама отправит их при появлении интернета.',
+      'В <b>Профиле</b> собраны <b>Яндекс Телемост</b>, статистика за 7 дней и кнопка <b>Скопировать итог дня</b> с готовой сводкой по смене.',
+      'Там же можно переключить тему (<b>Авто / Светлая / Тёмная</b>), принудительно обновить данные и настроить <b>Push / Telegram-уведомления</b>.'
     ]
   }
 ];
+
+const ONBOARDING_ADMIN_SLIDE = {
+  icon: ADMIN_GRID_ICON,
+  title: 'Управление и команда',
+  points: [
+    'Во вкладке <b>Управление</b> собрана KPI-сводка по выбранному городу (<b>Срочные</b>, <b>В поле</b>, <b>7+ дней</b>) — тап по любой цифре открывает нужный список.',
+    'Через <b>+ Поставить</b> отправляй массовые задачи на все города, один город или выбранные точки и отслеживай прогресс выполнения.',
+    'В разделе <b>Команда</b> одобряй новых сотрудников и управляй доступом, а переключатель <b>Руководитель / СПВ</b> позволяет проверить интерфейс глазами полевого специалиста.'
+  ]
+};
+
+function getOnboardingSlides() {
+  return isRealAdmin()
+    ? [...ONBOARDING_BASE_SLIDES, ONBOARDING_ADMIN_SLIDE]
+    : ONBOARDING_BASE_SLIDES;
+}
 
 function isOnboardingDone() {
   try { return localStorage.getItem(ONBOARDING_DONE_KEY) === '1'; } catch (_) { return true; }
@@ -799,8 +828,10 @@ function openOnboardingModal(fromProfile = false) {
 }
 
 function renderOnboardingSlide() {
-  const slide = ONBOARDING_SLIDES[ui.onboardingIndex] || ONBOARDING_SLIDES[0];
-  const total = ONBOARDING_SLIDES.length;
+  const slides = getOnboardingSlides();
+  const total = slides.length;
+  if (ui.onboardingIndex >= total) ui.onboardingIndex = Math.max(0, total - 1);
+  const slide = slides[ui.onboardingIndex] || slides[0];
 
   const pillEl = document.getElementById('onbStepPill');
   const bodyEl = document.getElementById('onbSlideBody');
@@ -811,7 +842,7 @@ function renderOnboardingSlide() {
   if (pillEl) pillEl.textContent = `${ui.onboardingIndex + 1} из ${total}`;
   if (bodyEl) {
     bodyEl.innerHTML = `
-      <div class="onb-icon-circle ${slide.tone}" aria-hidden="true">${slide.icon}</div>
+      <div class="onb-icon-circle" aria-hidden="true">${slide.icon}</div>
       <div class="onb-title">${esc(slide.title)}</div>
       <ul class="onb-points">
         ${slide.points.map(p => `<li>${p}</li>`).join('')}
@@ -819,7 +850,7 @@ function renderOnboardingSlide() {
     `;
   }
   if (dotsEl) {
-    dotsEl.innerHTML = ONBOARDING_SLIDES.map((_, idx) =>
+    dotsEl.innerHTML = slides.map((_, idx) =>
       `<span class="onb-dot ${idx === ui.onboardingIndex ? 'active' : ''}"></span>`
     ).join('');
   }
@@ -829,9 +860,10 @@ function renderOnboardingSlide() {
 
 function stepOnboarding(delta) {
   haptic('light');
+  const slides = getOnboardingSlides();
   const next = ui.onboardingIndex + delta;
   if (next < 0) return;
-  if (next >= ONBOARDING_SLIDES.length) {
+  if (next >= slides.length) {
     finishOnboarding();
     return;
   }

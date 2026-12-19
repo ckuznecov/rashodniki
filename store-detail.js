@@ -1,4 +1,4 @@
-// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.1.5) ===
+// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.1.6) ===
 
 import {
   API_URL, canSwitchCities, esc, fetchWithTimeout,
@@ -9,7 +9,7 @@ import {
   pendingCompletions, queueAction, saveCache, saveOutbox,
   shortCityLabel, showToast, state, syncRuntime,
   tg
-} from './sync.js?v=2.1.5';
+} from './sync.js?v=2.1.6';
 import {
   ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
   COPY_ICON, EDIT_ICON, EXT_ARROW_ICON, EYE_ICON,
@@ -17,13 +17,13 @@ import {
   USER_ICON, YMAP_PIN_ICON, expandedViewersTaskIds, extractTimeShort,
   isActionDebounced, isVisitReportTask, promptCompleteVisitStoreIds, renderEmpty,
   ui
-} from './ui-state.js?v=2.1.5';
-import { completeStoreVisit, getStoreRouteMeta, getStoreVisitInfo, markStoreVisit } from './route.js?v=2.1.5';
+} from './ui-state.js?v=2.1.6';
+import { completeStoreVisit, getStoreRouteMeta, getStoreVisitInfo, markStoreVisit } from './route.js?v=2.1.6';
 import {
   applyTabUI, archiveCurrentStore, closeModal, deleteStorePermanently,
   openEditStoreModal, renderActiveTabView, renderAll, renderCityFilterBar,
   renderNavBadges, restoreStore
-} from './stores.js?v=2.1.5';
+} from './stores.js?v=2.1.6';
 
 function toggleTaskViewers(taskId, e) {
   if (e) e.stopPropagation();
