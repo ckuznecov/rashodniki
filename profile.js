@@ -1,4 +1,4 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.0) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.1) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
@@ -12,16 +12,16 @@ import {
   saveCache, saveOutbox, sentViewTaskIds, setSavedAuthToken,
   setSavedAuthUserId, setThemePref, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime
-} from './sync.js?v=2.1.0';
+} from './sync.js?v=2.1.1';
 import {
   CAM_ICON, CHECK_ICON, EMPTY_ICONS, PTR_SPIN_SVG,
   ROUTE_ICON, completingTaskIds, expandedViewersTaskIds, extractTimeShort,
   getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isAnyOverlayOpen,
   isVisitReportTask, markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds,
   ui
-} from './ui-state.js?v=2.1.0';
-import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.0';
-import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.0';
+} from './ui-state.js?v=2.1.1';
+import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.1';
+import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.1';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
@@ -39,7 +39,7 @@ function showAuthScreen(noticeMsg = '') {
   document.getElementById('mainBottomNav').classList.add('hidden');
   document.getElementById('detailBottomBar').classList.add('hidden');
   document.getElementById('outboxBanner').classList.add('hidden');
-  document.getElementById('storesFabBtn')?.classList.add('hidden');
+  document.getElementById('storesAddBtn')?.classList.add('hidden');
 
   const input = document.getElementById('authCodeInput');
   const errEl = document.getElementById('authError');

@@ -1,4 +1,4 @@
-// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.1.0) ===
+// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.1.1) ===
 
 import {
   DEFAULT_CITIES, canSwitchCities, closeSheetModal, confirmDialog,
@@ -8,24 +8,24 @@ import {
   makeId, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, queueAction, renderOutboxBanner, saveCache,
   shortCityLabel, showToast, state, tg
-} from './sync.js?v=2.1.0';
+} from './sync.js?v=2.1.1';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, EMPTY_ICONS,
   NOTE_ICON, PLUS_ICON, ROUTE_ICON, USER_ICON,
   YMAP_PIN_ICON, captureModalSnapshot, dirtyViews, isActionDebounced,
   isModalDirty, isPriorityTask, markAllViewsDirty, modalInitialSnapshots,
   renderEmpty, resetSearchQueries, ui
-} from './ui-state.js?v=2.1.0';
-import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.1.0';
+} from './ui-state.js?v=2.1.1';
+import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.1.1';
 import {
   renderAdminView, renderBulkDetailModalContent, renderBulkTaskModalContent, renderCitySwitchModal,
   renderTeamModalContent, updateTopbarBrandUI
-} from './admin.js?v=2.1.0';
+} from './admin.js?v=2.1.1';
 import {
   compareStoresByVisitStaleness, flushPendingRoutePicker, flushPendingRouteReorder, getMyRouteStoresRaw,
   getStoreRouteMeta, getStoreVisitInfo, renderRoutePickerList, renderRouteView
-} from './route.js?v=2.1.0';
-import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.1.0';
+} from './route.js?v=2.1.1';
+import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.1.1';
 
 // === НАВИГАЦИЯ, ФИЛЬТР ГОРОДОВ И ТОЧЕЧНЫЙ РЕНДЕР ===
 
@@ -122,14 +122,14 @@ function applyTabUI() {
     archiveBackBtn.classList.toggle('hidden', isTelegramEnv);
   }
 
-  const fabBtn = document.getElementById('storesFabBtn');
+  const addBtn = document.getElementById('storesAddBtn');
   const meAccessOk = getCurrentUser().accessStatus === 'ok';
 
   if (state.selectedStoreId) {
     if (mainTopbar) mainTopbar.classList.add('hidden');
     if (mainBottomNav) mainBottomNav.classList.add('hidden');
     if (archiveTopbar) archiveTopbar.classList.add('hidden');
-    if (fabBtn) fabBtn.classList.add('hidden');
+    if (addBtn) addBtn.classList.add('hidden');
     document.getElementById('viewStores').classList.add('hidden');
     document.getElementById('viewRoute').classList.add('hidden');
     document.getElementById('viewAdmin').classList.add('hidden');
@@ -147,10 +147,11 @@ function applyTabUI() {
   document.getElementById('viewAdmin').classList.toggle('hidden', !isAdmin);
   document.getElementById('viewProfile').classList.toggle('hidden', !isProfile);
   document.getElementById('viewArchive').classList.toggle('hidden', !isArchive);
-  if (fabBtn) fabBtn.classList.toggle('hidden', !(isStores && meAccessOk));
+  if (addBtn) addBtn.classList.toggle('hidden', !(isStores && meAccessOk));
   if (!isStores) {
     document.getElementById('storesSearchBtn')?.classList.add('hidden');
     document.getElementById('storesArchiveBtn')?.classList.add('hidden');
+    document.getElementById('storesAddBtn')?.classList.add('hidden');
   }
 
   if (isArchive) {
@@ -410,33 +411,33 @@ function renderStoreCardHtml(s, tasks) {
   const sortedTasks = [...(tasks || [])].sort((a, b) => Number(b.urgent) - Number(a.urgent));
   const hasTasks = sortedTasks.length > 0;
   const hasUrgent = sortedTasks.some(t => t.urgent);
+  const hasPriority = sortedTasks.some(isPriorityTask);
   const hasAddress = Boolean((s.address || '').trim());
   const hasNote = Boolean((s.note || '').trim());
   const isMissingCity = canSwitchCities() && !s.city;
-  const showCityChip = canSwitchCities() && ((state.selectedCity === 'all' && Boolean(s.city)) || isMissingCity);
+  const showCityInline = canSwitchCities() && ((state.selectedCity === 'all' && Boolean(s.city)) || isMissingCity);
   const route = getStoreRouteMeta(s);
 
-  const cityChipHtml = isMissingCity
-    ? '<span class="store-city-chip is-missing">Без города</span>'
-    : (showCityChip ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '');
+  const statusDotHtml = hasUrgent
+    ? '<span class="store-status-dot is-urgent" aria-hidden="true"></span>'
+    : (hasPriority ? '<span class="store-status-dot is-warn" aria-hidden="true"></span>' : '');
 
   const noteIconHtml = hasNote
     ? `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`
     : '';
 
-  const previewTags = [];
-  let viewersHtml = '';
-
-  if (route.inRoute) {
-    if (route.isDone) {
-      previewTags.push(`<span class="part-tag part-tag-route-done">${CHECK_ICON} Посещено · ${esc(route.ownerName)}</span>`);
-    } else if (route.isMine) {
-      previewTags.push(`<span class="part-tag part-tag-route-mine">${ROUTE_ICON} В маршруте</span>`);
-    } else {
-      previewTags.push(`<span class="part-tag part-tag-route-other">${USER_ICON} Сегодня · ${esc(route.ownerName)}</span>`);
-    }
+  // Ряд 2: лаконичный адрес + тихий маркер города
+  const subParts = [];
+  if (hasAddress) subParts.push(`<span class="store-addr-text">${esc(s.address)}</span>`);
+  if (isMissingCity) {
+    subParts.push('<span class="store-city-inline is-missing">Без города</span>');
+  } else if (showCityInline) {
+    subParts.push(`<span class="store-city-inline">${hasAddress ? '· ' : ''}${esc(shortCityLabel(s.city))}</span>`);
   }
+  const subRowHtml = subParts.length ? `<div class="store-sub">${subParts.join('')}</div>` : '';
 
+  // Ряд 3 (левая часть): сдержанные монохромные теги проблем (цвет только у срочных)
+  const previewTags = [];
   if (hasTasks) {
     const MAX_VISIBLE_TAGS = 2;
     const visibleTasks = sortedTasks.slice(0, MAX_VISIBLE_TAGS);
@@ -453,34 +454,48 @@ function renderStoreCardHtml(s, tasks) {
     }
   }
 
+  // Ряд 3 (правая часть): сдержанный текстовый статус маршрута или давности визита
   const visit = getStoreVisitInfo(s);
   const visitTitle = visit.byName ? `${visit.detailMain} · ${visit.byName}` : visit.detailMain;
-  const showVisitMeta = visit.hasVisit || state.storesFilter === 'stale';
-  const visitHtml = showVisitMeta
-    ? `<span class="store-visit-meta ${visit.tone}" title="${esc(visitTitle)}">${CLOCK_ICON}<span>${esc(visit.shortLabel)}</span></span>`
-    : '';
-  const metaRowHtml = (visitHtml || viewersHtml) ? `<div class="store-meta-row">${visitHtml}${viewersHtml}</div>` : '';
+  let statusMetaHtml = '';
+  if (route.inRoute) {
+    if (route.isDone) {
+      statusMetaHtml = `<span class="store-status-meta is-done">${CHECK_ICON}<span>Посещено · ${esc(route.ownerName)}</span></span>`;
+    } else if (route.isMine) {
+      statusMetaHtml = `<span class="store-status-meta is-route">${ROUTE_ICON}<span>В маршруте</span></span>`;
+    } else {
+      statusMetaHtml = `<span class="store-status-meta">${USER_ICON}<span>Сегодня · ${esc(route.ownerName)}</span></span>`;
+    }
+  } else if (visit.hasVisit || state.storesFilter === 'stale') {
+    statusMetaHtml = `<span class="store-status-meta store-visit-meta ${visit.tone}" title="${esc(visitTitle)}">${CLOCK_ICON}<span>${esc(visit.shortLabel)}</span></span>`;
+  }
 
-  const previewHtml = previewTags.length ? `<div class="store-preview">${previewTags.join('')}</div>` : '';
+  const footerRowHtml = (previewTags.length || statusMetaHtml)
+    ? `<div class="store-footer-row">
+         ${previewTags.length ? `<div class="store-preview">${previewTags.join('')}</div>` : ''}
+         ${statusMetaHtml}
+       </div>`
+    : '';
 
   const mapBtnHtml = hasAddress
-    ? `<button type="button" class="map-circle-btn" data-action="open-yandex-maps" data-store-id="${esc(s.id)}" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
+    ? `<button type="button" class="map-circle-btn" data-action="open-yandex-maps" data-store-id="${esc(s.id)}" title="Открыть в Яндекс Картах" aria-label="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
     : '';
-  const rightHtml = mapBtnHtml ? `<div class="store-right">${mapBtnHtml}</div>` : '';
+  const chevronHtml = `<span class="store-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>`;
 
   return `
     <div class="card store-card ${hasUrgent ? 'card-urgent' : ''}" data-action="open-store-detail" data-store-id="${esc(s.id)}">
       <div class="store-info">
-        <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
-        ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
-        ${previewHtml}
-        ${metaRowHtml}
+        <div class="store-title-row">
+          ${statusDotHtml}
+          <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
+        </div>
+        ${subRowHtml}
+        ${footerRowHtml}
       </div>
-      ${rightHtml}
+      <div class="store-right">${mapBtnHtml}${chevronHtml}</div>
     </div>
   `;
 }
-
 function getFilteredStores(sourceList) {
   if (isRealAdmin()) {
     if (isEmulatingTechnician()) {
@@ -641,12 +656,12 @@ function renderStoresHeaderBar(visible, cityStoreCount) {
   const bar = document.getElementById('storesHeaderBar');
   const archBtn = document.getElementById('storesArchiveBtn');
   const badgeEl = document.getElementById('storesArchiveBadge');
-  const fabBtn = document.getElementById('storesFabBtn');
+  const addBtn = document.getElementById('storesAddBtn');
 
   const me = getCurrentUser();
   const isStoresActive = Boolean(visible && me.accessStatus === 'ok' && state.tab === 'stores' && !state.selectedStoreId);
 
-  if (fabBtn) fabBtn.classList.toggle('hidden', !isStoresActive);
+  if (addBtn) addBtn.classList.toggle('hidden', !isStoresActive);
   if (archBtn) archBtn.classList.toggle('hidden', !isStoresActive);
 
   if (!isStoresActive) {

@@ -6758,3 +6758,516 @@ html.dark .toast {
   opacity: 0.7;
   animation: topbarSyncSweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+/* === PRECISION MONOCHROME · ШАПКА, «МАГАЗИНЫ» И ЭКРАН ВХОДА (v2.1.1) === */
+
+/* Единый вертикальный рельс 16px по всему приложению */
+.container {
+  padding: 12px 16px 24px;
+}
+
+.container.has-bottom-nav {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 1. Чистая фиксированная шапка 52px без рамок вокруг кнопок */
+.topbar {
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-row-compact {
+  min-height: 40px;
+  height: 40px;
+  gap: 8px;
+}
+
+.topbar-section-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.topbar-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.topbar-section-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Компактная капсула города рядом с заголовком */
+.topbar-title-line .topbar-city-btn {
+  height: 28px;
+  min-height: 28px;
+  max-width: 112px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-sec);
+  font-size: 12px;
+  font-weight: 600;
+  gap: 3px;
+  position: relative;
+}
+
+.topbar-title-line .topbar-city-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.topbar-title-line .topbar-city-btn.is-filtered {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border-color: transparent;
+}
+
+.topbar-title-line .topbar-city-btn svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.8;
+}
+
+/* Правые действия в шапке — чистые ghost-иконки 40x40 без рамок */
+.topbar-right-actions {
+  gap: 2px;
+  margin-right: -6px;
+}
+
+.topbar-action-btn,
+.topbar-action-btn.is-icon-only,
+.stores-hdr-btn.is-icon-only {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-sec);
+  border-radius: var(--r-sm);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topbar-action-btn:active,
+.stores-hdr-btn:active {
+  background: var(--surface-subtle);
+  color: var(--text);
+  transform: scale(0.95);
+}
+
+.topbar-action-btn svg,
+.stores-hdr-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Кнопка «+ Добавить магазин» в шапке — чёткий контрастный штрих */
+.topbar-action-btn.is-add-btn {
+  color: var(--text);
+}
+
+.topbar-action-btn.is-add-btn svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* Компактный угловой счётчик архива на иконке в шапке */
+.topbar-action-btn.is-archive-btn .stores-hdr-badge {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* 2. Поиск и фильтры на экране «Магазины» */
+.stores-header-bar {
+  margin-bottom: 10px;
+}
+
+.inline-search-field {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  height: 40px;
+  padding: 0 10px 0 12px;
+}
+
+.inline-search-field:focus-within {
+  border-color: var(--border-strong);
+}
+
+.inline-search-input {
+  font-size: 14px;
+}
+
+.stores-filter-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.store-filter-pill {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-sec);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+}
+
+.store-filter-pill .store-filter-count {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.store-filter-pill.active,
+.store-filter-pill.is-urgent-filter.active {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border-color: transparent;
+}
+
+.store-filter-pill.active .store-filter-count {
+  opacity: 0.8;
+}
+
+.store-filter-pill .city-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+.store-filter-pill .city-pill-dot.is-urgent {
+  background: var(--danger-solid);
+}
+
+.store-filter-pill.active .city-pill-dot {
+  background: var(--warn);
+}
+
+.store-filter-pill.active .city-pill-dot.is-urgent {
+  background: var(--danger-solid);
+}
+
+/* 3. Чистая 3-строчная карточка магазина (Precision Monochrome) */
+.card.store-card {
+  padding: 14px 12px 14px 16px;
+  margin-bottom: 8px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  align-items: center;
+  gap: 8px;
+}
+
+/* Убираем кричащую красную полосу слева — статус теперь через 6px точку в заголовке */
+.card.store-card.card-urgent::before {
+  display: none;
+}
+
+.card.store-card:active {
+  background: var(--surface-subtle);
+  transform: scale(0.99);
+}
+
+.store-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.store-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.store-status-dot.is-urgent {
+  background: var(--danger-solid);
+}
+
+.store-status-dot.is-warn {
+  background: var(--warn);
+}
+
+.store-card .store-title {
+  margin-bottom: 0;
+  color: var(--text);
+  min-width: 0;
+}
+
+.store-card .store-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-sec);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.store-addr-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.store-city-inline {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.store-city-inline.is-missing {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Ряд 3: спокойные монохромные теги + правый статус без пёстрых коробок */
+.store-footer-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.store-card .store-preview {
+  margin-top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.store-card .part-tag {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: none;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: var(--r-xs);
+  line-height: 1.35;
+}
+
+.store-card .part-tag.part-tag-urgent {
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.store-card .part-tag.part-tag-admin {
+  background: var(--surface-subtle);
+  color: var(--text-sec);
+  font-weight: 500;
+}
+
+.store-card .part-tag.part-tag-more {
+  background: transparent;
+  color: var(--text-muted);
+  padding: 3px 4px;
+  font-weight: 600;
+}
+
+.store-status-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.store-status-meta svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.store-status-meta.is-route {
+  color: var(--accent-tint);
+  font-weight: 600;
+}
+
+.store-status-meta.is-done,
+.store-status-meta.is-fresh {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.store-status-meta.is-stale {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* Правая зона карточки: тихая ghost-кнопка карты 36x36 (тач 44x44) + шеврон */
+.store-card .store-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.store-card .map-circle-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-sec);
+  position: relative;
+}
+
+.store-card .map-circle-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.store-card .map-circle-btn:active {
+  background: var(--surface-press);
+  color: var(--text);
+}
+
+.store-card .map-circle-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.store-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.store-chevron svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 4. Строгий экран входа (Auth Screen) */
+.auth-screen {
+  min-height: 100dvh;
+  padding: calc(32px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+}
+
+.auth-card {
+  max-width: 380px;
+  padding: 28px 24px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--card-shadow);
+  text-align: center;
+}
+
+.auth-logo {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 18px;
+  border-radius: var(--r-sm);
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  box-shadow: none;
+}
+
+.auth-logo svg {
+  width: 22px;
+  height: 22px;
+}
+
+.auth-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0 0 8px;
+  color: var(--text);
+}
+
+.auth-sub {
+  margin: 0 auto 22px;
+  max-width: 280px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-sec);
+}
+
+.auth-sub b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.auth-code-input {
+  height: 56px;
+  padding: 0 16px;
+  margin-bottom: 14px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  text-align: center;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.auth-code-input:focus {
+  background: var(--surface);
+  border: 2px solid var(--text);
+  box-shadow: none;
+}
+
+#authSubmitBtn {
+  height: 48px;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: var(--r-sm);
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  box-shadow: none;
+}

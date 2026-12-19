@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ReCon</title>
-  <link rel="stylesheet" href="style.css?v=2.1.0" />
+  <link rel="stylesheet" href="style.css?v=2.1.1" />
 </head>
 <body>
 
@@ -43,13 +43,19 @@
     </div>
   </div>
 
-  <!-- Компактная шапка раздела: [Заголовок раздела + статус] [Поиск / Архив / Город] -->
+  <!-- Чистая шапка раздела: [Заголовок + капсула города] [Поиск / Архив / + Магазин] -->
   <div class="topbar" id="mainTopbar">
     <div class="topbar-row topbar-row-compact">
       <div class="topbar-section-left">
         <div class="topbar-title-line">
           <span class="topbar-section-title" id="topbarBrandTitle">Магазины</span>
           <span class="topbar-sync-dot" id="syncDot" aria-hidden="true"></span>
+          <button type="button" class="topbar-city-btn hidden" id="topbarCityBtn" data-action="open-city-switch" aria-label="Выбрать город">
+            <span class="topbar-city-label" id="topbarCityLabel">Все</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
           <span class="admin-role-badge hidden" id="adminPageRoleBadge">Админ</span>
         </div>
         <div class="topbar-brand-sub hidden" id="topbarBrandSub"></div>
@@ -62,7 +68,7 @@
             <line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
         </button>
-        <button type="button" class="topbar-action-btn hidden" id="storesArchiveBtn" data-action="open-archive-view" title="Архив магазинов" aria-label="Архив магазинов">
+        <button type="button" class="topbar-action-btn is-icon-only is-archive-btn hidden" id="storesArchiveBtn" data-action="open-archive-view" title="Архив магазинов" aria-label="Архив магазинов">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="21 8 21 21 3 21 3 8"/>
             <rect x="1" y="3" width="22" height="5" rx="1"/>
@@ -70,10 +76,10 @@
           </svg>
           <span class="stores-hdr-badge hidden" id="storesArchiveBadge">0</span>
         </button>
-        <button type="button" class="topbar-city-btn hidden" id="topbarCityBtn" data-action="open-city-switch" aria-label="Выбрать город">
-          <span class="topbar-city-label" id="topbarCityLabel">Все</span>
+        <button type="button" class="topbar-action-btn is-icon-only is-add-btn hidden" id="storesAddBtn" data-action="open-store-modal" title="Добавить магазин" aria-label="Добавить магазин">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9"/>
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
         </button>
       </div>
@@ -136,7 +142,7 @@
   <div id="outboxBanner" class="outbox-bar hidden"></div>
 
   <!-- Список магазинов -->
-  <div class="container has-bottom-nav has-fab" id="viewStores">
+  <div class="container has-bottom-nav" id="viewStores">
     <div class="stores-header-bar hidden" id="storesHeaderBar">
       <div class="inline-search-bar hidden" id="storesSearchBar">
         <div class="inline-search-field">
@@ -162,14 +168,6 @@
     <div class="stores-filter-bar hidden" id="storesFilterBar"></div>
     <div id="storesList"></div>
   </div>
-
-  <!-- Кнопка «Добавить магазин» под большой палец -->
-  <button type="button" class="fab-add-store hidden" id="storesFabBtn" data-action="open-store-modal" title="Добавить магазин" aria-label="Добавить магазин">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <line x1="12" y1="5" x2="12" y2="19"/>
-      <line x1="5" y1="12" x2="19" y2="12"/>
-    </svg>
-  </button>
 
   <!-- Маршрут на сегодня -->
   <div class="container has-bottom-nav hidden" id="viewRoute">
@@ -410,7 +408,7 @@
       <button type="button" class="btn-modal-danger" data-action="logout">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v2.1.0</div>
+    <div class="account-version">ReCon · v2.1.1</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -932,7 +930,7 @@
 
   <script>
     (function () {
-      var ver = '2.1.0';
+      var ver = '2.1.1';
       var booted = false;
       function bootApp() {
         if (booted) return;
