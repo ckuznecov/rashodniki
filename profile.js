@@ -1,4 +1,4 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.3) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.1.4) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
@@ -12,16 +12,16 @@ import {
   saveCache, saveOutbox, sentViewTaskIds, setSavedAuthToken,
   setSavedAuthUserId, setThemePref, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime
-} from './sync.js?v=2.1.3';
+} from './sync.js?v=2.1.4';
 import {
   CAM_ICON, CHECK_ICON, EMPTY_ICONS, PTR_SPIN_SVG,
   ROUTE_ICON, completingTaskIds, expandedViewersTaskIds, extractTimeShort,
   getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isAnyOverlayOpen,
   isVisitReportTask, markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds,
   ui
-} from './ui-state.js?v=2.1.3';
-import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.3';
-import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.3';
+} from './ui-state.js?v=2.1.4';
+import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.1.4';
+import { applyTabUI, getFilteredStores } from './stores.js?v=2.1.4';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
@@ -719,7 +719,7 @@ function renderProfileStats() {
     elFreshDot.className = 'kpi-dot' + (freshPct === null ? '' : (freshPct >= 80 ? ' is-ok' : ' is-warn'));
   }
   if (elFreshSub) {
-    elFreshSub.textContent = scopedStores.length ? `До 7 дн. (${freshStores}/${scopedStores.length})` : 'До 7 дн.';
+    elFreshSub.textContent = scopedStores.length ? `${freshStores}/${scopedStores.length} свежих` : 'Свежих';
   }
 
   const copyTxt = document.getElementById('profileCopyShiftText');

@@ -7387,3 +7387,95 @@ html.dark .switch.switch-accent input:checked + .switch-slider::before { backgro
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* === PRECISION MONOCHROME · ПОЛИРОВКА ПО РЕАЛЬНОМУ ТЕСТУ (v2.1.4) === */
+
+/* 1. Профиль -> «Быстрые действия»: гарантированный вертикальный стек внутри <button><span> */
+.settings-row-info,
+.settings-row-title,
+.settings-row-sub {
+  display: block;
+}
+
+/* 2. Маршрут -> Фокус-карточка: компактные отступы кнопок, чтобы текст и иконки не подрезались на 360px */
+.route-focus-done-btn {
+  padding: 0 12px;
+  gap: 5px;
+}
+
+.route-focus-nav-btn {
+  padding: 0 11px;
+  gap: 5px;
+}
+
+/* 3. Магазины -> Карточки: левый рельс статуса + привязка красной/янтарной точки к 1-й строке заголовка */
+.store-title-row {
+  align-items: flex-start;
+}
+
+.store-status-dot {
+  margin-top: 7px;
+}
+
+.store-status-meta {
+  margin-left: 0;
+}
+
+/* 4. Тумблеры: чёткий контрастный трек в выключенном состоянии в тёмной и светлой темах */
+.switch-slider {
+  background: var(--surface-press);
+  border: 1px solid var(--border-strong);
+}
+
+.switch-slider::before {
+  left: 2px;
+  top: 2px;
+}
+
+.switch input:checked + .switch-slider {
+  border-color: transparent;
+}
+
+/* 5. Шторки: убираем синюю рамку focus-visible на полях и синюю заливку на кнопках фото */
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+.photo-picker-btn,
+.photo-picker-btn.is-camera {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.photo-picker-btn:active,
+.photo-picker-btn.is-camera:active {
+  background: var(--surface-press);
+  opacity: 1;
+}
+
+/* 6. Профиль -> Статистика (комфортные поля) и нижняя навигация (монохромная пилюля вместо синей) */
+.profile-stat-card {
+  padding: 14px 6px;
+}
+
+.bottom-nav-btn.active .bottom-nav-icon-wrap {
+  background: var(--surface-subtle);
+}
+
+/* 7. Заголовки с заметкой: иконка заметки никогда не улетает одна на пустую строку */
+.title-tail-nowrap {
+  white-space: nowrap;
+}
+
+.note-indicator {
+  margin-left: 4px;
+}

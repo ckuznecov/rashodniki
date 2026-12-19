@@ -1,6 +1,6 @@
-// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.1.3) ===
+// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.1.4) ===
 
-import { esc, getActiveTodayIso, needsStandaloneLogin } from './sync.js?v=2.1.3';
+import { esc, getActiveTodayIso, needsStandaloneLogin } from './sync.js?v=2.1.4';
 
 const YMAP_PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
@@ -349,6 +349,19 @@ function isAnyOverlayOpen() {
   );
 }
 
+function formatStoreTitleHtml(name, hasNote) {
+  const clean = String(name || '').trim();
+  if (!hasNote) return esc(clean);
+  const iconHtml = `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`;
+  const lastSpace = clean.lastIndexOf(' ');
+  if (lastSpace === -1) {
+    return `<span class="title-tail-nowrap">${esc(clean)}${iconHtml}</span>`;
+  }
+  const head = clean.slice(0, lastSpace + 1);
+  const tail = clean.slice(lastSpace + 1);
+  return `${esc(head)}<span class="title-tail-nowrap">${esc(tail)}${iconHtml}</span>`;
+}
+
 export {
   ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
   COPY_ICON, DOWN_ICON, EDIT_ICON, EMPTY_ICONS,
@@ -357,9 +370,9 @@ export {
   PTR_SPIN_SVG, REPORT_ICON, RESTORE_ICON, ROUTE_ICON,
   TRASH_ICON, UP_ICON, USER_ICON, YMAP_PIN_ICON,
   captureModalSnapshot, completingTaskIds, dirtyViews, expandedViewersTaskIds,
-  extractTimeShort, getTodayDatePrefixRu, getTodayUtcMs, getUserInitials,
-  isActionDebounced, isAnyOverlayOpen, isModalDirty, isPriorityTask,
-  isVisitReportTask, markAllViewsDirty, modalInitialSnapshots, parseStoreDateParts,
-  promptCompleteVisitStoreIds, renderEmpty, renderSkeletons, resetSearchQueries,
-  ui, withMediaCompressingLock
+  extractTimeShort, formatStoreTitleHtml, getTodayDatePrefixRu, getTodayUtcMs,
+  getUserInitials, isActionDebounced, isAnyOverlayOpen, isModalDirty,
+  isPriorityTask, isVisitReportTask, markAllViewsDirty, modalInitialSnapshots,
+  parseStoreDateParts, promptCompleteVisitStoreIds, renderEmpty, renderSkeletons,
+  resetSearchQueries, ui, withMediaCompressingLock
 };

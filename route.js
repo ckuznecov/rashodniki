@@ -1,4 +1,4 @@
-// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.1.3) ===
+// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.1.4) ===
 
 import {
   canSwitchCities, commitPendingVisitCompletion, confirmDialog, esc,
@@ -7,18 +7,18 @@ import {
   isStoreInRouteToday, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, pendingVisitCompletions, queueAction, saveCache,
   shortCityLabel, showToast, state
-} from './sync.js?v=2.1.3';
+} from './sync.js?v=2.1.4';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, COPY_ICON,
   DOWN_ICON, EMPTY_ICONS, GRIP_ICON, NAV_ICON,
-  NOTE_ICON, ORDER_ICON, PLUS_ICON, UP_ICON,
+  NOTE_ICON, formatStoreTitleHtml, ORDER_ICON, PLUS_ICON, UP_ICON,
   USER_ICON, YMAP_PIN_ICON, extractTimeShort, getTodayDatePrefixRu,
   getTodayUtcMs, getUserInitials, isActionDebounced, parseStoreDateParts,
   promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.1.3';
-import { pluralStores } from './admin.js?v=2.1.3';
-import { getFilteredStores, renderAccessBlockedEmpty, renderAll } from './stores.js?v=2.1.3';
-import { renderStoreDetail } from './store-detail.js?v=2.1.3';
+} from './ui-state.js?v=2.1.4';
+import { pluralStores } from './admin.js?v=2.1.4';
+import { getFilteredStores, renderAccessBlockedEmpty, renderAll } from './stores.js?v=2.1.4';
+import { renderStoreDetail } from './store-detail.js?v=2.1.4';
 
 // === БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ И УМНЫЙ СТАРТ ===
 
@@ -856,7 +856,7 @@ function renderRouteFocusCardHtml(s, stepNumber, totalStops, tasks) {
       <div class="route-focus-actions">
         <button type="button" class="route-focus-done-btn" data-action="complete-store-visit" data-store-id="${esc(s.id)}" title="Завершить посещение">
           ${CHECK_ICON}
-          <span>Завершить визит</span>
+          <span>Завершить</span>
         </button>
         ${navBtnHtml}
         <button type="button" class="route-focus-cam-btn" data-action="trigger-photo-start" data-store-id="${esc(s.id)}" title="Фото-старт проблемы" aria-label="Создать проблему с фото">${CAM_ICON}</button>
@@ -878,10 +878,6 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
     ? '<span class="store-city-chip is-missing">Без города</span>'
     : (showCityChip ? `<span class="store-city-chip">${esc(shortCityLabel(s.city))}</span>` : '');
 
-  const noteIconHtml = hasNote
-    ? `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`
-    : '';
-
   const previewHtml = buildRoutePreviewTagsHtml(sortedTasks);
   const mapBtnHtml = hasAddress
     ? `<button type="button" class="map-circle-btn" data-action="open-yandex-maps" data-store-id="${esc(s.id)}" title="Открыть в Яндекс Картах">${YMAP_PIN_ICON}</button>`
@@ -895,7 +891,7 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
         <div class="route-card-main" data-action="open-store-detail" data-store-id="${esc(s.id)}">
           <div class="route-order-num is-done" title="Посещение завершено">${CHECK_ICON}</div>
           <div class="store-info">
-            <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
+            <div class="store-title">${formatStoreTitleHtml(s.name, hasNote)}</div>
             ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
             <div class="route-done-time">${esc(doneLabel)}</div>
             ${previewHtml}
@@ -934,7 +930,7 @@ function renderRouteCardHtml(s, index, activeTotal, tasks) {
       <div class="route-card-main">
         <div class="route-order-num">${index + 1}</div>
         <div class="store-info">
-          <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
+          <div class="store-title">${formatStoreTitleHtml(s.name, hasNote)}</div>
           ${(cityChipHtml || hasAddress) ? `<div class="store-sub">${cityChipHtml}${hasAddress ? esc(s.address) : ''}</div>` : ''}
           ${previewHtml}
         </div>

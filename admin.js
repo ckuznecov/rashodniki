@@ -1,4 +1,4 @@
-// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.1.3) ===
+// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.1.4) ===
 
 import {
   canSwitchCities, confirmDialog, esc, findAnyStore,
@@ -7,16 +7,16 @@ import {
   isStoreInRouteToday, makeId, nowLocalStr, offlineToast,
   openSheetModal, preparePhotoFiles, queueAction, saveAdminPrefs,
   saveCache, shortCityLabel, showToast, state
-} from './sync.js?v=2.1.3';
+} from './sync.js?v=2.1.4';
 import {
   CHECK_ICON, EDIT_ICON, PLUS_ICON, TRASH_ICON,
   captureModalSnapshot, dirtyViews, getTodayDatePrefixRu, getUserInitials,
   isActionDebounced, isVisitReportTask, modalInitialSnapshots, parseStoreDateParts,
   resetSearchQueries, ui, withMediaCompressingLock
-} from './ui-state.js?v=2.1.3';
-import { getStoreVisitInfo } from './route.js?v=2.1.3';
-import { closeModal, getFilteredStores, renderAll, switchTab } from './stores.js?v=2.1.3';
-import { openStoreDetail } from './store-detail.js?v=2.1.3';
+} from './ui-state.js?v=2.1.4';
+import { getStoreVisitInfo } from './route.js?v=2.1.4';
+import { closeModal, getFilteredStores, renderAll, switchTab } from './stores.js?v=2.1.4';
+import { openStoreDetail } from './store-detail.js?v=2.1.4';
 
 // === ШАПКА, ПЕРЕКЛЮЧАТЕЛЬ ГОРОДОВ И ДАШБОРД УПРАВЛЕНИЯ ===
 

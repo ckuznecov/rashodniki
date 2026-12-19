@@ -1,4 +1,4 @@
-// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.1.3) ===
+// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.1.4) ===
 
 import {
   MAX_TASK_MEDIA, closeSheetModal, commitPendingCompletion, confirmDialog,
@@ -7,14 +7,14 @@ import {
   makeId, nowLocalStr, offlineToast, openSheetModal,
   pendingCompletions, preparePhotoFiles, queueAction, saveCache,
   showToast, state
-} from './sync.js?v=2.1.3';
+} from './sync.js?v=2.1.4';
 import {
   captureModalSnapshot, completingTaskIds, isActionDebounced, promptCompleteVisitStoreIds,
   ui, withMediaCompressingLock
-} from './ui-state.js?v=2.1.3';
-import { handleBulkPhotoFiles } from './admin.js?v=2.1.3';
-import { getStoreRouteMeta } from './route.js?v=2.1.3';
-import { closeModal, renderAll } from './stores.js?v=2.1.3';
+} from './ui-state.js?v=2.1.4';
+import { handleBulkPhotoFiles } from './admin.js?v=2.1.4';
+import { getStoreRouteMeta } from './route.js?v=2.1.4';
+import { closeModal, renderAll } from './stores.js?v=2.1.4';
 
 // === ЕДИНЫЙ ВЫБОР ФОТО (КАМЕРА / ГАЛЕРЕЯ) И ФОТО-СТАРТ ===
 

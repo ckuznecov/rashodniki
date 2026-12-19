@@ -1,4 +1,4 @@
-// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.1.3) ===
+// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.1.4) ===
 
 import {
   DEFAULT_CITIES, canSwitchCities, closeSheetModal, confirmDialog,
@@ -8,24 +8,24 @@ import {
   makeId, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, queueAction, renderOutboxBanner, saveCache,
   shortCityLabel, showToast, state, tg
-} from './sync.js?v=2.1.3';
+} from './sync.js?v=2.1.4';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, EMPTY_ICONS,
-  NOTE_ICON, PLUS_ICON, ROUTE_ICON, USER_ICON,
+  NOTE_ICON, formatStoreTitleHtml, PLUS_ICON, ROUTE_ICON, USER_ICON,
   YMAP_PIN_ICON, captureModalSnapshot, dirtyViews, isActionDebounced,
   isModalDirty, isPriorityTask, markAllViewsDirty, modalInitialSnapshots,
   renderEmpty, resetSearchQueries, ui
-} from './ui-state.js?v=2.1.3';
-import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.1.3';
+} from './ui-state.js?v=2.1.4';
+import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.1.4';
 import {
   renderAdminView, renderBulkDetailModalContent, renderBulkTaskModalContent, renderCitySwitchModal,
   renderTeamModalContent, updateTopbarBrandUI
-} from './admin.js?v=2.1.3';
+} from './admin.js?v=2.1.4';
 import {
   compareStoresByVisitStaleness, flushPendingRoutePicker, flushPendingRouteReorder, getMyRouteStoresRaw,
   getStoreRouteMeta, getStoreVisitInfo, renderRoutePickerList, renderRouteView
-} from './route.js?v=2.1.3';
-import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.1.3';
+} from './route.js?v=2.1.4';
+import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.1.4';
 
 // === НАВИГАЦИЯ, ФИЛЬТР ГОРОДОВ И ТОЧЕЧНЫЙ РЕНДЕР ===
 
@@ -422,10 +422,6 @@ function renderStoreCardHtml(s, tasks) {
     ? '<span class="store-status-dot is-urgent" aria-hidden="true"></span>'
     : (hasPriority ? '<span class="store-status-dot is-warn" aria-hidden="true"></span>' : '');
 
-  const noteIconHtml = hasNote
-    ? `<span class="note-indicator" title="Есть заметка по магазину">${NOTE_ICON}</span>`
-    : '';
-
   // Ряд 2: лаконичный адрес + тихий маркер города
   const subParts = [];
   if (hasAddress) subParts.push(`<span class="store-addr-text">${esc(s.address)}</span>`);
@@ -487,7 +483,7 @@ function renderStoreCardHtml(s, tasks) {
       <div class="store-info">
         <div class="store-title-row">
           ${statusDotHtml}
-          <div class="store-title">${esc(s.name)}${noteIconHtml}</div>
+          <div class="store-title">${formatStoreTitleHtml(s.name, hasNote)}</div>
         </div>
         ${subRowHtml}
         ${footerRowHtml}
