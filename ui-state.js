@@ -1,6 +1,6 @@
-// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v1.9.7) ===
+// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v1.9.8) ===
 
-import { esc } from './sync.js?v=1.9.7';
+import { esc, getActiveTodayIso, needsStandaloneLogin } from './sync.js?v=1.9.8';
 
 const YMAP_PIN_ICON = '<svg viewBox="0 0 32 32" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 2C10.37 2 5.8 6.57 5.8 12.2C5.8 17.8 9.2 21.6 12.4 25.0C14.1 26.8 15.0 28.4 15.45 29.7C15.62 30.15 16.38 30.15 16.55 29.7C17.0 28.4 17.9 26.8 19.6 25.0C22.8 21.6 26.2 17.8 26.2 12.2C26.2 6.57 21.63 2 16 2ZM16 7.9A4.3 4.3 0 1 0 16 16.5A4.3 4.3 0 1 0 16 7.9Z" fill="currentColor"/></svg>';
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
@@ -267,6 +267,78 @@ function renderSkeletons() {
   `).join('');
 }
 
+// === ОБЩИЕ УТИЛИТЫ ДАТ, ИНИЦИАЛОВ И ОВЕРЛЕЕВ (v1.9.8) ===
+
+function getUserInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'R';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function parseStoreDateParts(dateStr) {
+  const s = String(dateStr || '').trim();
+  if (!s) return null;
+  const m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
+  if (!m) return null;
+  const dd = Number(m[1]);
+  const mm = Number(m[2]);
+  const yyyy = Number(m[3]);
+  const hh = m[4] !== undefined ? Number(m[4]) : 0;
+  const min = m[5] !== undefined ? Number(m[5]) : 0;
+  if (!dd || !mm || !yyyy) return null;
+  return {
+    dayUtcMs: Date.UTC(yyyy, mm - 1, dd),
+    tsMs: Date.UTC(yyyy, mm - 1, dd, hh, min),
+    dateShort: `${m[1]}.${m[2]}`,
+    timeStr: (m[4] !== undefined && m[5] !== undefined) ? `${m[4]}:${m[5]}` : ''
+  };
+}
+
+function getTodayUtcMs() {
+  const iso = getActiveTodayIso();
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) {
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  const d = new Date();
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function extractTimeShort(dateTimeStr) {
+  const m = String(dateTimeStr || '').match(/(\d{2}:\d{2})$/);
+  return m ? m[1] : '';
+}
+
+function getTodayDatePrefixRu() {
+  const iso = getActiveTodayIso();
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+
+function isAnyOverlayOpen() {
+  return (
+    needsStandaloneLogin() ||
+    document.getElementById('photoLightbox').classList.contains('open') ||
+    document.getElementById('photoSourceModal').classList.contains('open') ||
+    document.getElementById('storeActionsModal').classList.contains('open') ||
+    document.getElementById('storeModal').classList.contains('open') ||
+    document.getElementById('visitReportModal').classList.contains('open') ||
+    document.getElementById('completeReportModal').classList.contains('open') ||
+    document.getElementById('taskModal').classList.contains('open') ||
+    document.getElementById('citySwitchModal').classList.contains('open') ||
+    document.getElementById('teamModal').classList.contains('open') ||
+    document.getElementById('bulkDetailModal').classList.contains('open') ||
+    document.getElementById('bulkTaskModal').classList.contains('open') ||
+    document.getElementById('routePickerModal').classList.contains('open') ||
+    document.getElementById('onboardingModal').classList.contains('open') ||
+    document.getElementById('confirmModal').classList.contains('open')
+  );
+}
+
 export {
   ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
   COPY_ICON, DOWN_ICON, EDIT_ICON, EMPTY_ICONS,
@@ -275,7 +347,9 @@ export {
   PTR_SPIN_SVG, REPORT_ICON, RESTORE_ICON, ROUTE_ICON,
   TRASH_ICON, UP_ICON, USER_ICON, YMAP_PIN_ICON,
   captureModalSnapshot, completingTaskIds, dirtyViews, expandedViewersTaskIds,
-  isActionDebounced, isModalDirty, isPriorityTask, isVisitReportTask,
-  markAllViewsDirty, modalInitialSnapshots, promptCompleteVisitStoreIds, renderEmpty,
-  renderSkeletons, resetSearchQueries, ui, withMediaCompressingLock
+  extractTimeShort, getTodayDatePrefixRu, getTodayUtcMs, getUserInitials,
+  isActionDebounced, isAnyOverlayOpen, isModalDirty, isPriorityTask,
+  isVisitReportTask, markAllViewsDirty, modalInitialSnapshots, parseStoreDateParts,
+  promptCompleteVisitStoreIds, renderEmpty, renderSkeletons, resetSearchQueries,
+  ui, withMediaCompressingLock
 };
