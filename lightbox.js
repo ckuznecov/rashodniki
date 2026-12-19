@@ -1,6 +1,11 @@
 // === ГАЛЕРЕЯ LIGHTBOX (ФОТО С ЗУМОМ, БЕЙДЖАМИ «ДО/ПОСЛЕ» И СВАЙПОМ ЗАКРЫТИЯ) ===
 
-// Реестр колбэков для отвязки lightbox.js от глобальных функций app.js (v1.9.5)
+import {
+  confirmDialog, getTaskMedia, haptic, localThumbUrls,
+  state, syncBodyModalLock
+} from './sync.js?v=1.9.7';
+
+// Реестр колбэков для отвязки lightbox.js от глобальных функций app.js (v1.9.7)
 const lightboxHooks = {};
 
 function registerLightboxHooks(hooks) {
@@ -387,3 +392,8 @@ function closeLightbox() {
   if (lbDeleteBtn) lbDeleteBtn.classList.add('hidden');
   if (typeof syncBodyModalLock === 'function') syncBodyModalLock();
 }
+
+export {
+  closeLightbox, deleteCurrentLightboxMedia, openMediaLightbox, registerLightboxHooks,
+  resetLightboxZoom, stepLightboxSlide, stepLightboxZoom
+};

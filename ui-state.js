@@ -1,4 +1,6 @@
-// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v1.9.4) ===
+// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v1.9.7) ===
+
+import { esc } from './sync.js?v=1.9.7';
 
 const YMAP_PIN_ICON = '<svg viewBox="0 0 32 32" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 2C10.37 2 5.8 6.57 5.8 12.2C5.8 17.8 9.2 21.6 12.4 25.0C14.1 26.8 15.0 28.4 15.45 29.7C15.62 30.15 16.38 30.15 16.55 29.7C17.0 28.4 17.9 26.8 19.6 25.0C22.8 21.6 26.2 17.8 26.2 12.2C26.2 6.57 21.63 2 16 2ZM16 7.9A4.3 4.3 0 1 0 16 16.5A4.3 4.3 0 1 0 16 7.9Z" fill="currentColor"/></svg>';
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
@@ -264,3 +266,16 @@ function renderSkeletons() {
     </div>
   `).join('');
 }
+
+export {
+  ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
+  COPY_ICON, DOWN_ICON, EDIT_ICON, EMPTY_ICONS,
+  EXT_ARROW_ICON, EYE_ICON, GRIP_ICON, NAV_ICON,
+  NOTE_ICON, ORDER_ICON, PLUS_ICON, PTR_ARROW_SVG,
+  PTR_SPIN_SVG, REPORT_ICON, RESTORE_ICON, ROUTE_ICON,
+  TRASH_ICON, UP_ICON, USER_ICON, YMAP_PIN_ICON,
+  captureModalSnapshot, completingTaskIds, dirtyViews, expandedViewersTaskIds,
+  isActionDebounced, isModalDirty, isPriorityTask, isVisitReportTask,
+  markAllViewsDirty, modalInitialSnapshots, promptCompleteVisitStoreIds, renderEmpty,
+  renderSkeletons, resetSearchQueries, ui, withMediaCompressingLock
+};

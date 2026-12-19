@@ -1,4 +1,4 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v1.9.6) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v1.9.7) ===
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;
@@ -215,3 +215,5 @@ function initGlobalEventDelegation(actions) {
     }
   });
 }
+
+export { initGlobalEventDelegation };

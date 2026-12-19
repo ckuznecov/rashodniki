@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ReCon</title>
-  <link rel="stylesheet" href="style.css?v=1.9.6" />
+  <link rel="stylesheet" href="style.css?v=1.9.7" />
 </head>
 <body>
 
@@ -410,7 +410,7 @@
       <button type="button" class="btn-modal-danger" data-action="logout">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v1.9.6</div>
+    <div class="account-version">ReCon · v1.9.7</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -932,18 +932,15 @@
 
   <script>
     (function () {
-      var ver = '1.9.6';
-      var appScripts = ['sync.js?v=' + ver, 'ui-state.js?v=' + ver, 'lightbox.js?v=' + ver, 'app.js?v=' + ver, 'events.js?v=' + ver, 'main.js?v=' + ver];
+      var ver = '1.9.7';
       var booted = false;
       function bootApp() {
         if (booted) return;
         booted = true;
-        appScripts.forEach(function (src) {
-          var s = document.createElement('script');
-          s.src = src;
-          s.async = false;
-          document.body.appendChild(s);
-        });
+        var s = document.createElement('script');
+        s.type = 'module';
+        s.src = './main.js?v=' + ver;
+        document.body.appendChild(s);
       }
       var isCap = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
       var hasTgSession = false;

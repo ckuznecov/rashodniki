@@ -1,4 +1,39 @@
-// === ОСНОВНАЯ ЛОГИКА ЭКРАНОВ И МОДАЛОК ReCon (v1.9.6) ===
+// === ОСНОВНАЯ ЛОГИКА ЭКРАНОВ И МОДАЛОК ReCon (v1.9.7) ===
+
+import {
+  API_URL, CACHE_KEY, DEFAULT_CITIES, MAX_TASK_MEDIA,
+  ONBOARDING_DONE_KEY, applyServerData, canSwitchCities, clearAdminPrefs,
+  clearAllPendingTimers, clearPushTokenOnServer, closeConfirmModal, closeSheetModal,
+  commitPendingCompletion, commitPendingVisitCompletion, confirmDialog, esc,
+  fetchWithTimeout, findAnyStore, flushAllPendingCompletions, flushOutbox,
+  formatAddressWithCity, getActiveTodayIso, getAllAdminCities, getAllowedCities,
+  getAuthPayloadFields, getCurrentUser, getEffectiveTechCity, getMediaOutboxStatus,
+  getPushPlugin, getSavedAuthToken, getTaskMedia, getTaskOutboxStatus,
+  getThemePref, handleServerAuthRequired, haptic, hasPendingCompletions,
+  hideToast, initPushNotifications, isCapacitorEnv, isEmulatingTechnician,
+  isRealAdmin, isRealLeader, isStoreArchived, isStoreInRouteToday,
+  isTelegramEnv, loadData, loadedFullArchiveStoreIds, localThumbUrls,
+  makeId, markStoreTasksViewed, needsStandaloneLogin, normalizeStore,
+  normalizeTask, nowLocalStr, offlineToast, openSheetModal,
+  pendingCompletions, pendingVisitCompletions, preparePhotoFiles, queueAction,
+  renderOutboxBanner, saveAdminPrefs, saveCache, saveOutbox,
+  sentViewTaskIds, setSavedAuthToken, setSavedAuthUserId, setThemePref,
+  shortCityLabel, showToast, startAutoSync, state,
+  stopAutoSync, syncRuntime, tg, triggerResumeSync
+} from './sync.js?v=1.9.7';
+import {
+  ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
+  COPY_ICON, DOWN_ICON, EDIT_ICON, EMPTY_ICONS,
+  EXT_ARROW_ICON, EYE_ICON, GRIP_ICON, NAV_ICON,
+  NOTE_ICON, ORDER_ICON, PLUS_ICON, PTR_ARROW_SVG,
+  PTR_SPIN_SVG, REPORT_ICON, RESTORE_ICON, ROUTE_ICON,
+  TRASH_ICON, UP_ICON, USER_ICON, YMAP_PIN_ICON,
+  captureModalSnapshot, completingTaskIds, dirtyViews, expandedViewersTaskIds,
+  isActionDebounced, isModalDirty, isPriorityTask, isVisitReportTask,
+  markAllViewsDirty, modalInitialSnapshots, promptCompleteVisitStoreIds, renderEmpty,
+  resetSearchQueries, ui, withMediaCompressingLock
+} from './ui-state.js?v=1.9.7';
+import { closeLightbox } from './lightbox.js?v=1.9.7';
 
 function toggleColleaguesRoute() {
   haptic('light');
@@ -6589,3 +6624,34 @@ function initViewportKeyboardSync() {
     }, 260);
   });
 }
+
+export {
+  applySmartStartTab, applyTabUI, approveUser, archiveCurrentStore,
+  canDeleteTaskMediaItem, cancelBulkDetailEdit, choosePhotoSource, clearArchiveSearch,
+  clearBulkPhoto, clearStoresSearch, closeArchiveSearch, closeArchiveView,
+  closeModal, closeOnboardingModal, closePhotoSourceModal, closeStoreDetail,
+  closeStoresSearch, completeStoreVisit, completeTask, copyShiftSummary,
+  copyStoreAddress, deleteBulkTaskBatch, deleteCurrentTask, deleteTaskSingleMedia,
+  deleteVisitReport, dismissVisitFinishPrompt, enablePushFromModal, finishOnboarding,
+  flushPendingRoutePicker, flushPendingRouteReorder, handleArchiveSearchInput, handleAuthCodeInput,
+  handleDetailVisitAction, handleRoutePickerSearch, handleStoresSearchInput, handleSystemBack,
+  handleUnifiedMediaInputChange, hideAuthScreen, initModalSwipeToClose, initViewportKeyboardSync,
+  isRoutePickerOpen, loadFullStoreArchive, logoutAccount, maybeShowOnboarding,
+  moveRouteStore, openAddTaskModal, openAdminKpiTarget, openArchiveSearch,
+  openArchiveView, openBulkDetailModal, openBulkDetailStore, openBulkTaskModal,
+  openCitySwitchModal, openCompleteReportModal, openEditTaskModal, openOnboardingModal,
+  openRoutePickerModal, openStoreActionsModal, openStoreDetail, openStoreModal,
+  openStoresSearch, openTeamModal, openVisitReportModal, pickMedia,
+  pickModalCity, pickThemePref, pickTopbarCity, refreshFromProfile,
+  removeCompleteMedia, removeModalMedia, removeVisitReportMedia, renderAll,
+  renderProfileSyncStatus, renderPushStatusInModal, renderStoreDetail, renderThemeSwitcher,
+  reopenStoreVisit, restoreStore, restoreTask, saveBulkDetailEdit,
+  saveStore, saveTask, selectBulkScope, selectCityFilter,
+  selectStoresFilter, setAdminViewMode, showAuthScreen, startBulkDetailEdit,
+  stepOnboarding, storeActionArchive, storeActionDelete, storeActionEdit,
+  storeActionRestore, submitBulkTask, submitCompleteReport, submitLoginCode,
+  submitVisitReport, switchStoreTab, switchTab, toggleAdminFeedExpanded,
+  toggleBulkStore, toggleColleaguesRoute, toggleDetailStoreNote, toggleRouteEditMode,
+  toggleStoreRoute, toggleTaskViewers, toggleTgNotify, toggleUserBlocked,
+  triggerExistingTaskMedia, triggerPhotoStart
+};

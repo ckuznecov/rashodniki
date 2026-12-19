@@ -13,7 +13,7 @@ const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Кра
 const DEFAULT_TELEMOST_URL = 'https://telemost.yandex.ru/j/30674825430836';
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от глобальных функций app.js (v1.9.5)
+// Реестр UI-колбэков для отвязки sync.js от глобальных функций app.js (v1.9.7)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -1652,7 +1652,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=1.9.6').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=1.9.7').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
@@ -1848,3 +1848,28 @@ function syncApkPresence() {
       lastMarkedApkUserId = '';
     });
 }
+
+export {
+  API_URL, CACHE_KEY, DEFAULT_CITIES, MAX_TASK_MEDIA,
+  ONBOARDING_DONE_KEY, acceptConfirmModal, applyServerData, canSwitchCities,
+  clearAdminPrefs, clearAllPendingTimers, clearPushTokenOnServer, closeConfirmModal,
+  closeSheetModal, commitPendingCompletion, commitPendingVisitCompletion, confirmDialog,
+  discardOutbox, esc, fetchWithTimeout, findAnyStore,
+  flushAllPendingCompletions, flushOutbox, formatAddressWithCity, getActiveTodayIso,
+  getAllAdminCities, getAllowedCities, getAuthPayloadFields, getCurrentUser,
+  getEffectiveTechCity, getMediaOutboxStatus, getPushPlugin, getSavedAuthToken,
+  getTaskMedia, getTaskOutboxStatus, getThemePref, handleServerAuthRequired,
+  haptic, hasLegacyStandaloneSession, hasPendingCompletions, hideToast,
+  initPushNotifications, isCapacitorEnv, isEmulatingTechnician, isRealAdmin,
+  isRealLeader, isStoreArchived, isStoreInRouteToday, isTelegramEnv,
+  loadCache, loadData, loadOutbox, loadedFullArchiveStoreIds,
+  localThumbUrls, makeId, markStoreTasksViewed, needsStandaloneLogin,
+  normalizeStore, normalizeTask, nowLocalStr, offlineToast,
+  openSheetModal, openYandexMaps, openYandexTelemost, pendingCompletions,
+  pendingVisitCompletions, preparePhotoFiles, queueAction, registerUiHooks,
+  renderOutboxBanner, retryOutbox, saveAdminPrefs, saveCache,
+  saveOutbox, sentViewTaskIds, setSavedAuthToken, setSavedAuthUserId,
+  setThemePref, shortCityLabel, showToast, startAutoSync,
+  state, stopAutoSync, syncBodyModalLock, syncRuntime,
+  tg, triggerResumeSync
+};
