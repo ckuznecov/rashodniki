@@ -38,7 +38,7 @@ jobs:
       - name: Prepare web and icon assets
         run: |
           mkdir -p www assets
-          cp index.html style.css sync.js lightbox.js app.js sw.js www/
+          cp index.html style.css *.js www/
           cp icon.png assets/icon-only.png
           cp icon-foreground.png assets/icon-foreground.png
           cp icon-background.png assets/icon-background.png
@@ -65,7 +65,7 @@ jobs:
         run: npx cap sync android
 
       - name: Generate Android icons and splash
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#2563eb' --iconBackgroundColorDark '#1d4ed8' --splashBackgroundColor '#0f131a' --splashBackgroundColorDark '#0f131a'
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#2563eb' --iconBackgroundColorDark '#1d4ed8' --splashBackgroundColor '#0a0a0c' --splashBackgroundColorDark '#0a0a0c'
 
       - name: Ensure adaptive & notification icons
         run: |
