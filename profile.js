@@ -1,9 +1,9 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.4.2) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.4.3) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
   bumpSessionEpoch, cleanupLocalThumbUrls, clearAdminPrefs, clearAllPendingTimers,
-  clearPushTokenOnServer, closeSheetModal, confirmDialog, esc,
+  clearPushTokenOnServer, closeConfirmModal, closeSheetModal, confirmDialog, esc,
   fetchWithTimeout, findAnyStore, flushAllPendingCompletions, flushOutbox,
   formatAddressWithCity, getAuthPayloadFields, getCurrentUser, getPushPlugin,
   getSavedAuthToken, getSavedAuthUserId, getThemePref, handleServerAuthRequired, haptic,
@@ -13,24 +13,34 @@ import {
   needsStandaloneLogin, openSheetModal, saveCache, saveOutbox,
   sentViewTaskIds, setAuthExpiredFlag, setSavedAuthToken, setSavedAuthUserId, setThemePref,
   showToast, startAutoSync, state, stopAutoSync,
-  syncRuntime
-} from './sync.js?v=2.4.2';
+  syncBodyModalLock, syncRuntime
+} from './sync.js?v=2.4.3';
 import {
   extractTimeShort, getFilteredStores, getMyRouteStoresRaw, getStoreVisitInfo,
   getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isVisitReportTask,
   parseStoreDateParts
-} from './domain.js?v=2.4.2';
+} from './domain.js?v=2.4.3';
 import {
   ADMIN_GRID_ICON, CAM_ICON, CHECK_ICON, EMPTY_ICONS,
   PTR_SPIN_SVG, ROUTE_ICON, STORE_ICON, WIFI_OFF_ICON,
   completingTaskIds, expandedViewersTaskIds, isAnyOverlayOpen, markAllViewsDirty,
   promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.4.2';
-import { applyTabUI, flushRouteReorder } from './router.js?v=2.4.2';
+} from './ui-state.js?v=2.4.3';
+import { applyTabUI, flushRouteReorder } from './router.js?v=2.4.3';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
 function showAuthScreen(noticeMsg = '') {
+  document.querySelectorAll('.modal-bg.open').forEach(el => {
+    if (el.id) closeSheetModal(el.id, false);
+  });
+  const lb = document.getElementById('photoLightbox');
+  if (lb) {
+    lb.classList.remove('open');
+    lb.style.background = '';
+  }
+  closeConfirmModal();
+  syncBodyModalLock();
   ui.tgNotifySaving = false;
   ui.loadingStoreArchiveId = null;
   document.getElementById('viewAuth').classList.remove('hidden');
@@ -138,7 +148,13 @@ async function submitLoginCode() {
       if (data.session_token) setSavedAuthToken(data.session_token);
       hideAuthScreen();
       applyServerData(data);
-      if (isSameUser && syncRuntime.outbox.length > 0) flushOutbox(true);
+      if (isSameUser && syncRuntime.outbox.length > 0) {
+        flushOutbox(true).then(() => {
+          if (loginEpoch === syncRuntime.sessionEpoch && !hasRunnableOutboxItems() && !needsStandaloneLogin()) {
+            loadData(true, { silent: true });
+          }
+        });
+      }
       startAutoSync();
       initPushNotifications(false);
       showToast('Вход выполнен');

@@ -1,4 +1,4 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.4.2) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.4.3) ===
 
 import {
   closeConfirmModal, closeSheetModal, flushAllPendingCompletions, flushOutbox,
@@ -6,15 +6,15 @@ import {
   isCapacitorEnv, isTelegramEnv, loadData, needsStandaloneLogin,
   normalizeStore, saveCache, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime, triggerResumeSync
-} from './sync.js?v=2.4.2';
-import { PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, ui } from './ui-state.js?v=2.4.2';
-import { closeLightbox } from './lightbox.js?v=2.4.2';
+} from './sync.js?v=2.4.3';
+import { PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, ui } from './ui-state.js?v=2.4.3';
+import { closeLightbox } from './lightbox.js?v=2.4.3';
 import {
   closeArchiveSearchBar, closeArchiveView, closeModal, closePhotoSourceDialog,
   closeStoreDetailView, closeStoresSearchBar, finishOnboardingFlow, flushRouteReorder,
   isModalDirty, isRouteDragRunning, markOnboardingCompleted, renderAll,
   renderRouteScreen, requestCloseModal
-} from './router.js?v=2.4.2';
+} from './router.js?v=2.4.3';
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;
@@ -333,7 +333,8 @@ if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.addListener) {
 }
 
 if (!isTelegramEnv && !isCapacitorEnv) {
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', e => {
+    const nextView = e.state && e.state.view ? e.state.view : '';
     if (isAnyOverlayOpen() && !needsStandaloneLogin()) {
       const hadStoreId = state.selectedStoreId;
       const wasArchive = state.tab === 'archive';
@@ -346,9 +347,9 @@ if (!isTelegramEnv && !isCapacitorEnv) {
       return;
     }
     if (state.selectedStoreId) {
-      closeStoreDetailView(true);
+      if (nextView !== 'store') closeStoreDetailView(true);
     } else if (state.tab === 'archive') {
-      closeArchiveView(true);
+      if (nextView !== 'archive') closeArchiveView(true);
     }
   });
 }

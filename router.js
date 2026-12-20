@@ -1,16 +1,16 @@
-// === РОУТЕР, НАВИГАЦИЯ, МОДАЛКИ И РЕЕСТР ЭКРАНОВ ReCon (v2.4.2) ===
+// === РОУТЕР, НАВИГАЦИЯ, МОДАЛКИ И РЕЕСТР ЭКРАНОВ ReCon (v2.4.3) ===
 
 import {
   canSwitchCities, cleanupLocalThumbUrls, closeSheetModal, confirmDialog, esc,
   getAllowedCities, getCurrentUser, haptic, isCapacitorEnv,
   isEmulatingTechnician, isRealAdmin, isTelegramEnv, needsStandaloneLogin,
   renderOutboxBanner, shortCityLabel, state, tg
-} from './sync.js?v=2.4.2';
-import { getFilteredStores, getMyRouteStoresRaw } from './domain.js?v=2.4.2';
+} from './sync.js?v=2.4.3';
+import { getFilteredStores, getMyRouteStoresRaw } from './domain.js?v=2.4.3';
 import {
   EMPTY_ICONS, dirtyViews, markAllViewsDirty, renderEmpty,
   resetSearchQueries, ui
-} from './ui-state.js?v=2.4.2';
+} from './ui-state.js?v=2.4.3';
 
 const screenHandlers = {};
 

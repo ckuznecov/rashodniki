@@ -16,7 +16,7 @@ const MAPS_ALLOWED_HOSTS = ['maps.yandex.ru', 'yandex.ru', 'ya.ru', 'maps.app.go
 const OUTBOX_RETRY_DELAYS_MS = [5000, 15000, 45000];
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.4.2)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.4.3)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -2145,7 +2145,7 @@ async function loadData(forceFresh = false, options = {}) {
     if (forceFresh) {
       await flushOutbox(false);
     }
-    if (hasRunnableOutboxItems()) return;
+    if (needsStandaloneLogin() || hasRunnableOutboxItems()) return;
   }
 
   if (syncRuntime.isLoadingData) return;
@@ -2297,7 +2297,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.4.2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.4.3').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
