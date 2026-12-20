@@ -11,10 +11,11 @@ const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
 const TELEMOST_ALLOWED_HOSTS = ['telemost.yandex.ru', 'telemost.yandex.com'];
-const MAPS_ALLOWED_HOSTS = ['yandex.ru', 'ya.ru', 'maps.app.goo.gl', '2gis.ru'];
+const MAPS_ALLOWED_HOSTS = ['yandex.ru', 'ya.ru', 'maps.app.goo.gl', '2gis.ru', 'go.2gis.com'];
+const OUTBOX_RETRY_DELAYS_MS = [5000, 15000, 45000];
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.2.0)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.2.1)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -189,11 +190,29 @@ const syncRuntime = {
   currentPushToken: '',
   lastSyncedPushKey: '',
   pushPermissionState: 'unknown',
-  sessionEpoch: 0
+  sessionEpoch: 0,
+  retryAttempt: 0,
+  nextRetryAt: 0,
+  retryReason: ''
 };
+
+let outboxRetryTimer = null;
+
+function cancelOutboxRetryTimer(resetAttempt = false) {
+  if (outboxRetryTimer) {
+    clearTimeout(outboxRetryTimer);
+    outboxRetryTimer = null;
+  }
+  syncRuntime.nextRetryAt = 0;
+  if (resetAttempt) {
+    syncRuntime.retryAttempt = 0;
+    syncRuntime.retryReason = '';
+  }
+}
 
 function bumpSessionEpoch() {
   syncRuntime.sessionEpoch += 1;
+  cancelOutboxRetryTimer(true);
   return syncRuntime.sessionEpoch;
 }
 let autoSyncTimer = null;
@@ -772,6 +791,7 @@ function serializeOutboxItems() {
     payload: item.payload,
     failed: Boolean(item.failed),
     error: String(item.error || ''),
+    blockedByQid: String(item.blockedByQid || ''),
     inFlight: false
   }));
 }
@@ -809,7 +829,7 @@ async function loadOutbox() {
       req.onerror = () => reject(req.error);
     });
     if (Array.isArray(items)) {
-      syncRuntime.outbox = items.map(it => ({ ...it, inFlight: false }));
+      syncRuntime.outbox = items.map(it => ({ ...it, blockedByQid: String(it.blockedByQid || ''), inFlight: false }));
     }
   } catch (_) {
     outboxDbPromise = null;
@@ -933,8 +953,61 @@ function cleanupLocalThumbUrls() {
   });
 }
 
+function mergeFailedOutboxOverlay(prevStores, prevOpenTasks, prevArchive) {
+  const failedItems = syncRuntime.outbox.filter(it => it && it.failed && it.payload);
+  if (!failedItems.length) return;
+
+  // 1. Сохраняем локально созданные магазины, чьё addStore изолировано с ошибкой
+  failedItems.forEach(it => {
+    if (it.payload.action !== 'addStore' || !it.payload.id) return;
+    const sid = String(it.payload.id);
+    const exists = state.stores.some(s => String(s.id) === sid) || state.archivedStores.some(s => String(s.id) === sid);
+    if (!exists) {
+      const prevStore = prevStores.find(s => String(s.id) === sid);
+      if (prevStore) state.stores.push(prevStore);
+    }
+  });
+
+  // 2. Сохраняем локально созданные проблемы/отчёты, чьё addTask изолировано с ошибкой
+  failedItems.forEach(it => {
+    if (it.payload.action !== 'addTask' || !it.payload.id) return;
+    const tid = String(it.payload.id);
+    const exists = state.openTasks.some(t => String(t.id) === tid) || state.archive.some(t => String(t.id) === tid);
+    if (!exists) {
+      const prevOpen = prevOpenTasks.find(t => String(t.id) === tid);
+      if (prevOpen) {
+        state.openTasks.push(prevOpen);
+      } else {
+        const prevArch = prevArchive.find(t => String(t.id) === tid);
+        if (prevArch) state.archive.unshift(prevArch);
+      }
+    }
+  });
+
+  // 3. Сохраняем превью локальных фото, чьё addTaskMedia изолировано с ошибкой
+  failedItems.forEach(it => {
+    if (it.payload.action !== 'addTaskMedia' || !it.payload.task_id || !it.payload.media_id) return;
+    const tid = String(it.payload.task_id);
+    const mid = String(it.payload.media_id);
+    const targetTask = state.openTasks.find(t => String(t.id) === tid) || state.archive.find(t => String(t.id) === tid);
+    if (!targetTask) return;
+    const curMedia = getTaskMedia(targetTask);
+    if (curMedia.some(m => String(m.id) === mid)) return;
+    const prevTask = prevOpenTasks.find(t => String(t.id) === tid) || prevArchive.find(t => String(t.id) === tid);
+    const prevMediaItem = prevTask ? getTaskMedia(prevTask).find(m => String(m.id) === mid) : null;
+    if (prevMediaItem) {
+      targetTask.media = [...curMedia, prevMediaItem];
+      if (!targetTask.photo_url) targetTask.photo_url = prevMediaItem.url || '';
+    }
+  });
+}
+
 function applyServerData(data) {
   if (needsStandaloneLogin()) return;
+  const prevStores = Array.isArray(state.stores) ? state.stores : [];
+  const prevOpenTasks = Array.isArray(state.openTasks) ? state.openTasks : [];
+  const prevArchive = Array.isArray(state.archive) ? state.archive : [];
+
   if (data.technicians && typeof data.technicians === 'object') {
     state.technicians = data.technicians;
   }
@@ -979,6 +1052,7 @@ function applyServerData(data) {
     state.archiveTotals = data.archiveTotals;
   }
 
+  mergeFailedOutboxOverlay(prevStores, prevOpenTasks, prevArchive);
   applyAdminPrefsIfNeeded();
   sanitizeSelectedCity();
   cleanupLocalThumbUrls();
@@ -1227,6 +1301,20 @@ function showOutboxSavedCapsule() {
   }, 1150);
 }
 
+function hasRunnableOutboxItems() {
+  return syncRuntime.outbox.some(it => it && !it.failed);
+}
+
+function hasFailedOutboxItems() {
+  return syncRuntime.outbox.some(it => it && it.failed);
+}
+
+function getPrimaryFailedOutboxItem() {
+  return syncRuntime.outbox.find(it => it && it.failed && !it.blockedByQid)
+    || syncRuntime.outbox.find(it => it && it.failed)
+    || null;
+}
+
 function renderOutboxBanner() {
   uiHooks.renderProfileSyncStatus?.();
   const bar = document.getElementById('outboxBanner');
@@ -1259,27 +1347,13 @@ function renderOutboxBanner() {
   outboxSavedVisible = false;
   clearTimeout(outboxSavedTimer);
 
-  const failedItem = syncRuntime.outbox.find(i => i.failed);
-  if (failedItem) {
-    const countText = syncRuntime.outbox.length > 1 ? ` (${syncRuntime.outbox.length})` : '';
-    const errReason = failedItem.error || 'нет связи';
-    bar.className = 'outbox-bar sync-capsule is-failed';
-    bar.innerHTML = `
-      <span class="sync-capsule-icon is-warn" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      </span>
-      <div class="outbox-info">
-        <div class="outbox-title">В очереди${countText} · ${esc(errReason)}</div>
-        <div class="outbox-sub">${esc(failedItem.label)}</div>
-      </div>
-      <div class="outbox-actions">
-        <button type="button" class="btn-retry" data-action="retry-outbox">Повторить</button>
-        <button type="button" class="btn-discard" data-action="discard-outbox" title="Отменить" aria-label="Отменить">×</button>
-      </div>
-    `;
-  } else {
-    const current = syncRuntime.outbox[0];
-    const countPart = syncRuntime.outbox.length > 1 ? ` (${syncRuntime.outbox.length})` : '';
+  const pendingItems = syncRuntime.outbox.filter(it => it && !it.failed);
+  const failedItems = syncRuntime.outbox.filter(it => it && it.failed);
+  const inFlightItem = syncRuntime.outbox.find(it => it && it.inFlight);
+
+  if (syncRuntime.isFlushing && (inFlightItem || pendingItems.length > 0)) {
+    const current = inFlightItem || pendingItems[0];
+    const countPart = pendingItems.length > 1 ? ` (${pendingItems.length})` : '';
     bar.className = 'outbox-bar sync-capsule is-syncing';
     bar.innerHTML = `
       <span class="sync-capsule-icon is-spin" aria-hidden="true">
@@ -1290,7 +1364,155 @@ function renderOutboxBanner() {
         <div class="outbox-sub">${esc(current.label)}</div>
       </div>
     `;
+    return;
   }
+
+  // Временная пауза / офлайн / авто-ретрай для ожидающих действий
+  if (pendingItems.length > 0) {
+    const firstPending = pendingItems[0];
+    const isOffline = navigator.onLine === false;
+    const retryWaitSec = (!isOffline && syncRuntime.nextRetryAt > Date.now())
+      ? Math.max(1, Math.ceil((syncRuntime.nextRetryAt - Date.now()) / 1000))
+      : 0;
+    const countText = pendingItems.length > 1 ? ` (${pendingItems.length})` : '';
+    const statusText = isOffline
+      ? 'Нет интернета'
+      : (retryWaitSec > 0
+        ? `Повтор через ${retryWaitSec} сек`
+        : (syncRuntime.retryReason || 'Ожидает отправки'));
+    const subPrefix = (!isOffline && retryWaitSec > 0 && syncRuntime.retryReason)
+      ? `${syncRuntime.retryReason} · `
+      : '';
+    const failedNote = failedItems.length > 0 ? ` · ошибок: ${failedItems.length}` : '';
+
+    bar.className = 'outbox-bar sync-capsule is-failed';
+    bar.innerHTML = `
+      <span class="sync-capsule-icon is-warn" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </span>
+      <div class="outbox-info">
+        <div class="outbox-title">В очереди${countText} · ${esc(statusText)}</div>
+        <div class="outbox-sub">${esc(subPrefix + firstPending.label + failedNote)}</div>
+      </div>
+      <div class="outbox-actions">
+        <button type="button" class="btn-retry" data-action="retry-outbox">Повторить</button>
+        <button type="button" class="btn-discard" data-action="discard-outbox" title="Отменить" aria-label="Отменить">×</button>
+      </div>
+    `;
+    return;
+  }
+
+  // В очереди остались только изолированные 4xx/ошибочные действия
+  const rootFailed = getPrimaryFailedOutboxItem();
+  if (rootFailed) {
+    const countText = failedItems.length > 1 ? ` (${failedItems.length})` : '';
+    const errReason = rootFailed.error || 'Ошибка сервера';
+    bar.className = 'outbox-bar sync-capsule is-failed';
+    bar.innerHTML = `
+      <span class="sync-capsule-icon is-warn" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </span>
+      <div class="outbox-info">
+        <div class="outbox-title">Не отправлено${countText} · ${esc(errReason)}</div>
+        <div class="outbox-sub">${esc(rootFailed.label)}</div>
+      </div>
+      <div class="outbox-actions">
+        <button type="button" class="btn-retry" data-action="retry-outbox">Повторить</button>
+        <button type="button" class="btn-discard" data-action="discard-outbox" title="Удалить" aria-label="Удалить">×</button>
+      </div>
+    `;
+  }
+}
+
+function isDirectDependentOutboxItem(parent, candidate) {
+  if (!parent || !parent.payload || !candidate || !candidate.payload) return false;
+  if (candidate.qid === parent.qid) return false;
+
+  const pAct = parent.payload.action;
+  const cAct = candidate.payload.action;
+
+  if (pAct === 'addStore' && parent.payload.id) {
+    const sid = String(parent.payload.id);
+    if (String(candidate.payload.store_id || '') === sid) return true;
+    if (cAct === 'syncRoute' && Array.isArray(candidate.payload.add_store_ids)) {
+      if (candidate.payload.add_store_ids.some(id => String(id) === sid)) return true;
+    }
+    if (cAct === 'reorderRoute' && Array.isArray(candidate.payload.store_ids)) {
+      if (candidate.payload.store_ids.some(id => String(id) === sid)) return true;
+    }
+  }
+
+  if (pAct === 'addTask' && parent.payload.id) {
+    const tid = String(parent.payload.id);
+    if (
+      (cAct === 'addTaskMedia' || cAct === 'addTaskPhoto' || cAct === 'completeTask' ||
+       cAct === 'editTask' || cAct === 'deleteTask' || cAct === 'restoreTask' || cAct === 'removeTaskMedia') &&
+      String(candidate.payload.task_id || '') === tid
+    ) {
+      return true;
+    }
+  }
+
+  if (pAct === 'addBulkTask' && parent.payload.batch_id) {
+    const bid = String(parent.payload.batch_id);
+    if ((cAct === 'editBulkTask' || cAct === 'deleteBulkTask') && String(candidate.payload.batch_id || '') === bid) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function getDependentOutboxQids(targetItem) {
+  if (!targetItem || !targetItem.qid) return [];
+  const visited = new Set([targetItem.qid]);
+  const queue = [targetItem];
+  const deps = [];
+
+  while (queue.length > 0) {
+    const parent = queue.shift();
+    const parentIdx = syncRuntime.outbox.findIndex(it => it && it.qid === parent.qid);
+    for (let i = Math.max(0, parentIdx + 1); i < syncRuntime.outbox.length; i++) {
+      const candidate = syncRuntime.outbox[i];
+      if (!candidate || visited.has(candidate.qid)) continue;
+      if (isDirectDependentOutboxItem(parent, candidate)) {
+        visited.add(candidate.qid);
+        deps.push(candidate.qid);
+        queue.push(candidate);
+      }
+    }
+  }
+  return deps;
+}
+
+function findFailedParentInOutbox(candidate) {
+  if (!candidate || !candidate.payload) return null;
+  for (let i = 0; i < syncRuntime.outbox.length; i++) {
+    const item = syncRuntime.outbox[i];
+    if (!item || !item.failed) continue;
+    if (isDirectDependentOutboxItem(item, candidate)) {
+      return item;
+    }
+  }
+  return null;
+}
+
+function isolateFailedOutboxItem(rootItem, errMsg) {
+  if (!rootItem) return;
+  const cleanErr = String(errMsg || 'Ошибка сервера').trim() || 'Ошибка сервера';
+  rootItem.failed = true;
+  rootItem.error = cleanErr;
+  rootItem.blockedByQid = '';
+
+  const depQids = getDependentOutboxQids(rootItem);
+  depQids.forEach(depQid => {
+    const dep = syncRuntime.outbox.find(it => it && it.qid === depQid);
+    if (dep && !dep.failed) {
+      dep.failed = true;
+      dep.error = 'Ожидает связанное действие';
+      dep.blockedByQid = rootItem.qid;
+    }
+  });
 }
 
 function queueAction(payload, label) {
@@ -1300,34 +1522,114 @@ function queueAction(payload, label) {
     user_id: payload.user_id || me.id,
     user_name: payload.user_name || me.name
   };
-  syncRuntime.outbox.push({
+  const item = {
     qid: makeId('q'),
     label: label || 'Сохранение',
     payload: enriched,
     failed: false,
     error: '',
+    blockedByQid: '',
     inFlight: false
-  });
+  };
+
+  const failedParent = findFailedParentInOutbox(item);
+  if (failedParent) {
+    item.failed = true;
+    item.error = 'Ожидает связанное действие';
+    item.blockedByQid = failedParent.qid;
+  }
+
+  syncRuntime.outbox.push(item);
   saveOutbox();
   renderOutboxBanner();
-  flushOutbox(false);
+
+  if (!item.failed && navigator.onLine !== false && !outboxRetryTimer) {
+    flushOutbox(false);
+  }
 }
 
 function isOutboxPhotoItem(item) {
   return Boolean(item && item.payload && (item.payload.file_base64 || item.payload.photo_base64));
 }
 
-async function flushOutbox(forceRetry = false, options = {}) {
-  const allowLegacyMigration = Boolean(options && options.allowLegacyMigration);
-  const isAuthBlocked = () => needsStandaloneLogin() && !(allowLegacyMigration && hasLegacyStandaloneSession());
-  if (syncRuntime.isFlushing || !syncRuntime.outbox.length || isAuthBlocked()) {
+function getNextOutboxBatch() {
+  const firstIdx = syncRuntime.outbox.findIndex(it => it && !it.failed && !it.inFlight);
+  if (firstIdx === -1) return [];
+
+  const first = syncRuntime.outbox[firstIdx];
+  if (isOutboxPhotoItem(first)) return [first];
+
+  const batch = [first];
+  for (let i = firstIdx + 1; i < syncRuntime.outbox.length && batch.length < 20; i++) {
+    const it = syncRuntime.outbox[i];
+    if (!it || it.failed || it.inFlight) continue;
+    if (isOutboxPhotoItem(it)) break;
+    batch.push(it);
+  }
+  return batch;
+}
+
+function createTempSyncError(code, reason) {
+  const err = new Error(reason || 'Сбой сети');
+  err.isTemporary = true;
+  err.tempCode = code;
+  err.tempReason = reason || 'Сбой сети';
+  return err;
+}
+
+function scheduleOutboxRetry(reason) {
+  cancelOutboxRetryTimer(false);
+  syncRuntime.retryReason = String(reason || '').trim();
+
+  if (navigator.onLine === false || needsStandaloneLogin() || !hasRunnableOutboxItems()) {
     renderOutboxBanner();
-    return;
+    return 0;
   }
 
+  if (syncRuntime.retryAttempt >= OUTBOX_RETRY_DELAYS_MS.length) {
+    renderOutboxBanner();
+    return 0;
+  }
+
+  const delayMs = OUTBOX_RETRY_DELAYS_MS[syncRuntime.retryAttempt];
+  syncRuntime.retryAttempt += 1;
+  syncRuntime.nextRetryAt = Date.now() + delayMs;
+  const epoch = syncRuntime.sessionEpoch;
+
+  outboxRetryTimer = setTimeout(() => {
+    outboxRetryTimer = null;
+    syncRuntime.nextRetryAt = 0;
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin() || navigator.onLine === false) {
+      renderOutboxBanner();
+      return;
+    }
+    flushOutbox(false, { isAutoRetry: true });
+  }, delayMs);
+
+  renderOutboxBanner();
+  return delayMs;
+}
+
+async function flushOutbox(forceRetry = false, options = {}) {
+  const allowLegacyMigration = Boolean(options && options.allowLegacyMigration);
+  const isAutoRetry = Boolean(options && options.isAutoRetry);
+  const isAuthBlocked = () => needsStandaloneLogin() && !(allowLegacyMigration && hasLegacyStandaloneSession());
+
   if (forceRetry) {
-    syncRuntime.outbox.forEach(item => { item.failed = false; item.error = ''; });
-  } else if (syncRuntime.outbox[0].failed) {
+    cancelOutboxRetryTimer(true);
+    syncRuntime.outbox.forEach(item => {
+      if (item && !item.inFlight) {
+        item.failed = false;
+        item.error = '';
+        item.blockedByQid = '';
+      }
+    });
+  } else if (!isAutoRetry) {
+    cancelOutboxRetryTimer(false);
+  }
+
+  if (syncRuntime.isFlushing || !hasRunnableOutboxItems() || isAuthBlocked()) {
+    if (!hasRunnableOutboxItems()) cancelOutboxRetryTimer(true);
     renderOutboxBanner();
     return;
   }
@@ -1339,36 +1641,35 @@ async function flushOutbox(forceRetry = false, options = {}) {
 
   let lastServerData = null;
   let sentAnything = false;
+  let lastShownPermError = '';
 
   try {
-    while (syncRuntime.outbox.length > 0) {
+    while (true) {
       if (epoch !== syncRuntime.sessionEpoch || isAuthBlocked()) {
         return;
       }
 
-      const me = getCurrentUser();
-      const first = syncRuntime.outbox[0];
-      const firstHasPhoto = isOutboxPhotoItem(first);
-
-      // Склеиваем подряд идущие лёгкие действия (без фото) в один пакетный запрос
-      const batchItems = [first];
-      if (!firstHasPhoto) {
-        for (let i = 1; i < syncRuntime.outbox.length && batchItems.length < 20; i++) {
-          if (isOutboxPhotoItem(syncRuntime.outbox[i])) break;
-          batchItems.push(syncRuntime.outbox[i]);
-        }
+      const batchItems = getNextOutboxBatch();
+      if (!batchItems.length) {
+        break;
       }
+
+      const me = getCurrentUser();
+      const first = batchItems[0];
+      const firstHasPhoto = isOutboxPhotoItem(first);
 
       batchItems.forEach(it => {
         it.failed = false;
         it.error = '';
+        it.blockedByQid = '';
         it.inFlight = true;
         if (!it.payload.user_id && me.id) it.payload.user_id = me.id;
         if (!it.payload.user_name && me.name) it.payload.user_name = me.name;
       });
       renderOutboxBanner();
 
-      const hasMoreAfter = syncRuntime.outbox.length > batchItems.length;
+      const batchQidSet = new Set(batchItems.map(it => it.qid));
+      const hasMoreAfter = syncRuntime.outbox.some(it => it && !it.failed && !batchQidSet.has(it.qid));
       const timeoutMs = firstHasPhoto ? 35000 : 15000;
       let reqPayload;
 
@@ -1407,7 +1708,24 @@ async function flushOutbox(forceRetry = false, options = {}) {
           body: JSON.stringify(reqPayload)
         }, timeoutMs);
 
-        const data = await res.json();
+        if (res.status >= 500 || res.status === 408 || res.status === 429) {
+          throw createTempSyncError('http_5xx', 'Сервер временно недоступен');
+        }
+
+        let data = null;
+        if (res.status >= 400 && res.status < 500) {
+          try { data = await res.json(); } catch (_) {}
+          data = (data && typeof data === 'object')
+            ? { ...data, ok: false, error: data.error || `Ошибка запроса (${res.status})` }
+            : { ok: false, error: `Ошибка запроса (${res.status})` };
+        } else {
+          try {
+            data = await res.json();
+          } catch (_) {
+            throw createTempSyncError('bad_json', 'Сервер временно недоступен');
+          }
+        }
+
         batchItems.forEach(it => { it.inFlight = false; });
 
         if (epoch !== syncRuntime.sessionEpoch || isAuthBlocked()) {
@@ -1418,6 +1736,7 @@ async function flushOutbox(forceRetry = false, options = {}) {
           const sentQids = new Set(batchItems.map(it => it.qid));
           syncRuntime.outbox = syncRuntime.outbox.filter(it => !sentQids.has(it.qid));
           sentAnything = true;
+          cancelOutboxRetryTimer(true);
           if (data.fast) {
             state.dataVer = typeof data.ver === 'string' ? data.ver.trim() : '';
             syncRuntime.lastSyncCompletedAt = Date.now();
@@ -1432,6 +1751,7 @@ async function flushOutbox(forceRetry = false, options = {}) {
           handleServerAuthRequired(data.error);
           return;
         } else {
+          // Постоянная ошибка 4xx / data.ok === false: изолируем элемент + зависимые, но НЕ тормозим остальные!
           const applied = Math.min(batchItems.length, Math.max(0, Number(data && data.appliedCount) || 0));
           if (applied > 0) {
             const appliedQids = new Set(batchItems.slice(0, applied).map(it => it.qid));
@@ -1443,40 +1763,45 @@ async function flushOutbox(forceRetry = false, options = {}) {
           const failedBatchItem = batchItems[applied] || batchItems[0];
           const failedTarget = failedBatchItem
             ? syncRuntime.outbox.find(it => it.qid === failedBatchItem.qid)
-            : syncRuntime.outbox[0];
+            : null;
           const errMsg = (data && data.error) ? data.error : 'Ошибка сервера';
           if (failedTarget) {
-            failedTarget.failed = true;
-            failedTarget.error = errMsg;
+            isolateFailedOutboxItem(failedTarget, errMsg);
           }
           await saveOutbox();
           if (epoch !== syncRuntime.sessionEpoch) return;
-          showToast(errMsg);
-          break;
+          renderOutboxBanner();
+          if (errMsg !== lastShownPermError) {
+            lastShownPermError = errMsg;
+            showToast(errMsg);
+          }
+          // Продолжаем цикл — отправляем оставшиеся независимые действия!
         }
       } catch (err) {
         batchItems.forEach(it => { it.inFlight = false; });
         if (epoch !== syncRuntime.sessionEpoch || isAuthBlocked()) {
           return;
         }
+        // Временный сбой (5xx / timeout / обрыв сети): НЕ помечаем failed, ставим экспоненциальный авто-ретрай
         const isOffline = navigator.onLine === false;
         const isTimeout = Boolean(err && err.name === 'AbortError');
-        const targetItem = syncRuntime.outbox.find(it => it.qid === first.qid);
-        if (targetItem) {
-          targetItem.failed = true;
-          targetItem.error = isOffline
-            ? 'Нет интернета'
-            : (isTimeout ? 'Долгий ответ сервера' : 'Слабый сигнал');
+        const isTempServer = Boolean(err && err.isTemporary);
+        const reason = isOffline
+          ? 'Нет интернета'
+          : (isTempServer
+            ? (err.tempReason || 'Сервер временно недоступен')
+            : (isTimeout ? 'Долгий ответ сервера' : 'Слабый сигнал'));
+
+        const scheduledDelayMs = scheduleOutboxRetry(reason);
+        if (!isAutoRetry) {
+          showToast(
+            isOffline
+              ? 'Нет связи — сохранено в очереди, отправим при появлении сети'
+              : (scheduledDelayMs > 0
+                ? `${reason} — повторим через ${Math.round(scheduledDelayMs / 1000)} сек`
+                : `${reason} — сохранено в очереди, нажми «Повторить»`)
+          );
         }
-        await saveOutbox();
-        if (epoch !== syncRuntime.sessionEpoch) return;
-        showToast(
-          isOffline
-            ? 'Нет связи — сохранено в очереди, отправим при появлении сети'
-            : (isTimeout
-              ? 'Сервер долго отвечает — сохранено в очереди, попробуй повторить'
-              : 'Сбой сети — сохранено в очереди, попробуй повторить')
-        );
         break;
       }
     }
@@ -1490,17 +1815,21 @@ async function flushOutbox(forceRetry = false, options = {}) {
     return;
   }
 
+  if (!hasRunnableOutboxItems()) {
+    cancelOutboxRetryTimer(true);
+  }
+
   if (sentAnything) {
     cleanupLocalThumbUrls();
   }
 
-  if (syncRuntime.outbox.length === 0 && !hasPendingLocalEdits()) {
+  if (!hasRunnableOutboxItems() && !hasPendingLocalEdits()) {
     if (lastServerData) {
       applyServerData(lastServerData);
     } else {
       uiHooks.renderAll?.();
     }
-    if (sentAnything) {
+    if (sentAnything && !hasFailedOutboxItems()) {
       showOutboxSavedCapsule();
       return;
     }
@@ -1510,29 +1839,10 @@ async function flushOutbox(forceRetry = false, options = {}) {
 
   renderOutboxBanner();
 }
+
 function retryOutbox() {
   haptic('light');
   flushOutbox(true);
-}
-
-function getDependentOutboxQids(targetItem) {
-  const deps = [];
-  if (!targetItem || !targetItem.payload) return deps;
-  const act = targetItem.payload.action;
-  const createdTaskId = (act === 'addTask' && targetItem.payload.id) ? String(targetItem.payload.id) : '';
-  if (!createdTaskId) return deps;
-
-  syncRuntime.outbox.forEach(item => {
-    if (!item || item.qid === targetItem.qid || !item.payload) return;
-    const subAct = item.payload.action;
-    if (
-      (subAct === 'addTaskMedia' || subAct === 'addTaskPhoto' || subAct === 'completeTask' || subAct === 'editTask') &&
-      String(item.payload.task_id || '') === createdTaskId
-    ) {
-      deps.push(item.qid);
-    }
-  });
-  return deps;
 }
 
 function cancelUnsentTaskInOutbox(taskId) {
@@ -1548,6 +1858,7 @@ function cancelUnsentTaskInOutbox(taskId) {
   if (anyInFlight) return false;
 
   syncRuntime.outbox = syncRuntime.outbox.filter(it => !removeSet.has(it.qid));
+  if (!hasRunnableOutboxItems()) cancelOutboxRetryTimer(true);
   saveOutbox();
   renderOutboxBanner();
   cleanupLocalThumbUrls();
@@ -1563,6 +1874,7 @@ function removeUnsentMediaFromOutbox(mediaId) {
   if (!mediaItem || mediaItem.inFlight) return false;
 
   syncRuntime.outbox = syncRuntime.outbox.filter(it => it.qid !== mediaItem.qid);
+  if (!hasRunnableOutboxItems()) cancelOutboxRetryTimer(true);
   saveOutbox();
   renderOutboxBanner();
   cleanupLocalThumbUrls();
@@ -1571,7 +1883,7 @@ function removeUnsentMediaFromOutbox(mediaId) {
 
 function discardOutbox() {
   if (!syncRuntime.outbox.length) return;
-  const target = syncRuntime.outbox.find(i => i.failed) || syncRuntime.outbox[0];
+  const target = getPrimaryFailedOutboxItem() || syncRuntime.outbox[0];
   if (!target) return;
   if (target.inFlight) {
     showToast('Действие сейчас отправляется — подожди пару секунд');
@@ -1585,7 +1897,7 @@ function discardOutbox() {
   const depSuffix = depQids.length > 0 ? ` (вместе со связанными фото/действиями: ${depQids.length})` : '';
 
   const msg = restCount > 0
-    ? `Пропустить ${targetLabel}${depSuffix}? Они не сохранятся, а остальные действия (${restCount}) будут отправлены.`
+    ? `Пропустить ${targetLabel}${depSuffix}? Они не сохранятся, а остальные действия (${restCount}) останутся в очереди.`
     : `Удалить неотправленное изменение ${targetLabel}${depSuffix}? Оно не сохранится на сервере.`;
 
   confirmDialog(msg, async () => {
@@ -1598,28 +1910,32 @@ function discardOutbox() {
     }
     haptic('medium');
     syncRuntime.outbox = syncRuntime.outbox.filter(i => !removeSet.has(i.qid));
+    if (!hasRunnableOutboxItems()) cancelOutboxRetryTimer(true);
     await saveOutbox();
     cleanupLocalThumbUrls();
     renderOutboxBanner();
-    if (syncRuntime.outbox.length > 0) {
-      flushOutbox(true);
+    if (hasRunnableOutboxItems()) {
+      flushOutbox(false);
     } else {
       loadData(true);
     }
   }, { okText: restCount > 0 ? 'Пропустить' : 'Удалить', danger: true });
 }
+
 window.addEventListener('online', () => {
-  uiHooks.renderProfileSyncStatus?.();
+  cancelOutboxRetryTimer(true);
+  renderOutboxBanner();
   if (needsStandaloneLogin()) return;
-  if (syncRuntime.outbox.length > 0) {
-    flushOutbox(true);
+  if (hasRunnableOutboxItems()) {
+    flushOutbox(false);
   } else {
     loadData(false, { silent: true });
   }
 });
 
 window.addEventListener('offline', () => {
-  uiHooks.renderProfileSyncStatus?.();
+  cancelOutboxRetryTimer(false);
+  renderOutboxBanner();
 });
 
 function stopAutoSync() {
@@ -1636,7 +1952,11 @@ function startAutoSync() {
   autoSyncTimer = setInterval(() => {
     if (document.visibilityState !== 'visible' || needsStandaloneLogin()) return;
     if (navigator.onLine === false) return;
-    if (syncRuntime.isFlushing || syncRuntime.isLoadingData || syncRuntime.outbox.length > 0 || hasPendingLocalEdits()) return;
+    if (syncRuntime.isFlushing || syncRuntime.isLoadingData || hasPendingLocalEdits()) return;
+    if (hasRunnableOutboxItems()) {
+      if (!outboxRetryTimer) flushOutbox(false, { isAutoRetry: true });
+      return;
+    }
     loadData(false, { silent: true });
   }, AUTO_SYNC_INTERVAL_MS);
 }
@@ -1644,8 +1964,9 @@ function startAutoSync() {
 function triggerResumeSync() {
   if (needsStandaloneLogin()) return;
   if (navigator.onLine === false) return;
-  if (syncRuntime.outbox.length > 0) {
-    flushOutbox(true);
+  if (hasRunnableOutboxItems()) {
+    cancelOutboxRetryTimer(true);
+    flushOutbox(false);
     return;
   }
   if (syncRuntime.isFlushing || syncRuntime.isLoadingData || hasPendingLocalEdits()) return;
@@ -1664,9 +1985,13 @@ async function loadData(forceFresh = false, options = {}) {
     else return;
   }
 
-  if (syncRuntime.outbox.length > 0) {
-    if (forceFresh) await flushOutbox(true);
-    return;
+  // Если есть ожидающие отправки действия — сначала пробуем отправить их;
+  // изолированные 4xx failed-элементы НЕ блокируют загрузку свежих данных с сервера!
+  if (hasRunnableOutboxItems()) {
+    if (forceFresh) {
+      await flushOutbox(false);
+    }
+    if (hasRunnableOutboxItems()) return;
   }
 
   if (syncRuntime.isLoadingData) return;
@@ -1693,13 +2018,16 @@ async function loadData(forceFresh = false, options = {}) {
       method: 'POST',
       body: JSON.stringify(reqPayload)
     }, silent ? 12000 : 15000);
+    if (res.status >= 500 || res.status === 408 || res.status === 429) {
+      throw createTempSyncError('http_5xx', 'Сервер временно недоступен');
+    }
     const data = await res.json();
     if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     if (data && data.auth_required) {
       handleServerAuthRequired(data.error);
       return;
     }
-    if (data && data.ok && syncRuntime.outbox.length === 0 && !hasPendingLocalEdits()) {
+    if (data && data.ok && !hasRunnableOutboxItems() && !hasPendingLocalEdits()) {
       if (data.unchanged) {
         if (data.ver) state.dataVer = String(data.ver).trim();
         syncRuntime.lastSyncCompletedAt = Date.now();
@@ -1813,7 +2141,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.2.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.2.1').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
@@ -2026,17 +2354,18 @@ export {
   getAllowedCities, getAuthPayloadFields, getCurrentUser, getEffectiveTechCity,
   getMediaOutboxStatus, getPushPlugin, getSavedAuthToken, getTaskMedia,
   getTaskOutboxStatus, getThemePref, handleServerAuthRequired, haptic,
-  hasLegacyStandaloneSession, hasPendingCompletions, hasValidTelemostUrl, hideToast,
-  initPushNotifications, isCapacitorEnv, isEmulatingTechnician, isRealAdmin,
-  isRealLeader, isSafeExternalUrl, isStoreArchived, isStoreInRouteToday,
-  isTelegramEnv, loadCache, loadData, loadOutbox,
-  loadedFullArchiveStoreIds, localThumbUrls, makeId, markStoreTasksViewed,
-  needsStandaloneLogin, normalizeStore, normalizeTask, nowLocalStr,
-  offlineToast, openSheetModal, openYandexMaps, openYandexTelemost,
-  pendingCompletions, pendingVisitCompletions, preparePhotoFiles, queueAction,
-  registerUiHooks, removeUnsentMediaFromOutbox, renderOutboxBanner, retryOutbox,
-  saveAdminPrefs, saveCache, saveOutbox, sentViewTaskIds,
-  setSavedAuthToken, setSavedAuthUserId, setThemePref, shortCityLabel,
-  showToast, startAutoSync, state, stopAutoSync,
-  syncBodyModalLock, syncRuntime, tg, triggerResumeSync
+  hasFailedOutboxItems, hasLegacyStandaloneSession, hasPendingCompletions, hasRunnableOutboxItems,
+  hasValidTelemostUrl, hideToast, initPushNotifications, isCapacitorEnv,
+  isEmulatingTechnician, isRealAdmin, isRealLeader, isSafeExternalUrl,
+  isStoreArchived, isStoreInRouteToday, isTelegramEnv, loadCache,
+  loadData, loadOutbox, loadedFullArchiveStoreIds, localThumbUrls,
+  makeId, markStoreTasksViewed, needsStandaloneLogin, normalizeStore,
+  normalizeTask, nowLocalStr, offlineToast, openSheetModal,
+  openYandexMaps, openYandexTelemost, pendingCompletions, pendingVisitCompletions,
+  preparePhotoFiles, queueAction, registerUiHooks, removeUnsentMediaFromOutbox,
+  renderOutboxBanner, retryOutbox, saveAdminPrefs, saveCache,
+  saveOutbox, sentViewTaskIds, setSavedAuthToken, setSavedAuthUserId,
+  setThemePref, shortCityLabel, showToast, startAutoSync,
+  state, stopAutoSync, syncBodyModalLock, syncRuntime,
+  tg, triggerResumeSync
 };

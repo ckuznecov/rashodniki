@@ -1,4 +1,4 @@
-// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.2.0) ===
+// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.2.1) ===
 
 import {
   canSwitchCities, commitPendingVisitCompletion, confirmDialog, esc,
@@ -7,7 +7,7 @@ import {
   isStoreInRouteToday, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, pendingVisitCompletions, queueAction, saveCache,
   shortCityLabel, showToast, state
-} from './sync.js?v=2.2.0';
+} from './sync.js?v=2.2.1';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, COPY_ICON,
   DOWN_ICON, EMPTY_ICONS, GRIP_ICON, NAV_ICON,
@@ -15,10 +15,10 @@ import {
   USER_ICON, YMAP_PIN_ICON, debounce, extractTimeShort,
   formatStoreTitleHtml, getTodayDatePrefixRu, getTodayUtcMs, getUserInitials,
   isActionDebounced, parseStoreDateParts, promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.2.0';
-import { pluralStores } from './admin.js?v=2.2.0';
-import { getFilteredStores, renderAccessBlockedEmpty, renderAll } from './stores.js?v=2.2.0';
-import { renderStoreDetail } from './store-detail.js?v=2.2.0';
+} from './ui-state.js?v=2.2.1';
+import { pluralStores } from './admin.js?v=2.2.1';
+import { getFilteredStores, renderAccessBlockedEmpty, renderAll } from './stores.js?v=2.2.1';
+import { renderStoreDetail } from './store-detail.js?v=2.2.1';
 
 // === БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ И УМНЫЙ СТАРТ ===
 
@@ -1286,6 +1286,8 @@ function renderRouteView() {
   }
 }
 
+const debouncedRenderRoutePickerList = debounce(() => renderRoutePickerList(), 140);
+
 function openRoutePickerModal() {
   const me = getCurrentUser();
   if (me.accessStatus !== 'ok') {
@@ -1302,10 +1304,13 @@ function openRoutePickerModal() {
   openSheetModal('routePickerModal');
 }
 
-const debouncedRenderRoutePickerList = debounce(() => renderRoutePickerList(), 140);
-
 function handleRoutePickerSearch(el) {
   ui.routePickerQuery = String(el?.value || '').trim().toLowerCase();
+  if (!ui.routePickerQuery) {
+    debouncedRenderRoutePickerList.cancel();
+    renderRoutePickerList();
+    return;
+  }
   debouncedRenderRoutePickerList();
 }
 

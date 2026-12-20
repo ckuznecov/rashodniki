@@ -1,4 +1,4 @@
-// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.2.0) ===
+// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.2.1) ===
 
 import {
   DEFAULT_CITIES, canSwitchCities, closeSheetModal, confirmDialog,
@@ -8,7 +8,7 @@ import {
   makeId, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, queueAction, renderOutboxBanner, saveCache,
   shortCityLabel, showToast, state, tg
-} from './sync.js?v=2.2.0';
+} from './sync.js?v=2.2.1';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, EMPTY_ICONS,
   NOTE_ICON, PLUS_ICON, ROUTE_ICON, USER_ICON,
@@ -16,17 +16,17 @@ import {
   formatStoreTitleHtml, isActionDebounced, isModalDirty, isPriorityTask,
   markAllViewsDirty, modalInitialSnapshots, renderEmpty, resetSearchQueries,
   ui
-} from './ui-state.js?v=2.2.0';
-import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.2.0';
+} from './ui-state.js?v=2.2.1';
+import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.2.1';
 import {
   renderAdminView, renderBulkDetailModalContent, renderBulkTaskModalContent, renderCitySwitchModal,
   renderTeamModalContent, updateTopbarBrandUI
-} from './admin.js?v=2.2.0';
+} from './admin.js?v=2.2.1';
 import {
   compareStoresByVisitStaleness, flushPendingRoutePicker, flushPendingRouteReorder, getMyRouteStoresRaw,
   getStoreRouteMeta, getStoreVisitInfo, renderRoutePickerList, renderRouteView
-} from './route.js?v=2.2.0';
-import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.2.0';
+} from './route.js?v=2.2.1';
+import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.2.1';
 
 // === НАВИГАЦИЯ, ФИЛЬТР ГОРОДОВ И ТОЧЕЧНЫЙ РЕНДЕР ===
 
@@ -557,6 +557,11 @@ function handleStoresSearchInput(el) {
   ui.storesSearchQuery = String(el?.value || '').trim();
   const clearBtnEl = document.getElementById('storesSearchClearBtn');
   if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !ui.storesSearchQuery);
+  if (!ui.storesSearchQuery) {
+    debouncedRenderStores.cancel();
+    renderStores();
+    return;
+  }
   debouncedRenderStores();
 }
 
@@ -622,6 +627,11 @@ function handleArchiveSearchInput(el) {
   ui.archiveSearchQuery = String(el?.value || '').trim();
   const clearBtnEl = document.getElementById('archiveSearchClearBtn');
   if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !ui.archiveSearchQuery);
+  if (!ui.archiveSearchQuery) {
+    debouncedRenderArchivedStores.cancel();
+    renderArchivedStores();
+    return;
+  }
   debouncedRenderArchivedStores();
 }
 

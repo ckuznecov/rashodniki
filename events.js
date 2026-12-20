@@ -1,25 +1,25 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.2.0) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.2.1) ===
 
 import {
   closeConfirmModal, closeSheetModal, flushAllPendingCompletions, flushOutbox,
-  getActiveTodayIso, haptic, hasPendingCompletions, isCapacitorEnv,
-  isTelegramEnv, loadData, needsStandaloneLogin, normalizeStore,
-  saveCache, showToast, startAutoSync, state,
-  stopAutoSync, syncRuntime, triggerResumeSync
-} from './sync.js?v=2.2.0';
+  getActiveTodayIso, haptic, hasPendingCompletions, hasRunnableOutboxItems,
+  isCapacitorEnv, isTelegramEnv, loadData, needsStandaloneLogin,
+  normalizeStore, saveCache, showToast, startAutoSync,
+  state, stopAutoSync, syncRuntime, triggerResumeSync
+} from './sync.js?v=2.2.1';
 import {
   PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, isModalDirty,
   ui
-} from './ui-state.js?v=2.2.0';
-import { closeLightbox } from './lightbox.js?v=2.2.0';
-import { finishOnboarding, markOnboardingDone } from './profile.js?v=2.2.0';
-import { flushPendingRouteReorder, isRouteDragActive, renderRouteView } from './route.js?v=2.2.0';
-import { closePhotoSourceModal } from './tasks.js?v=2.2.0';
+} from './ui-state.js?v=2.2.1';
+import { closeLightbox } from './lightbox.js?v=2.2.1';
+import { finishOnboarding, markOnboardingDone } from './profile.js?v=2.2.1';
+import { flushPendingRouteReorder, isRouteDragActive, renderRouteView } from './route.js?v=2.2.1';
+import { closePhotoSourceModal } from './tasks.js?v=2.2.1';
 import {
   closeArchiveSearch, closeArchiveView, closeModal, closeStoresSearch,
   renderAll, requestCloseModal
-} from './stores.js?v=2.2.0';
-import { closeStoreDetail } from './store-detail.js?v=2.2.0';
+} from './stores.js?v=2.2.1';
+import { closeStoreDetail } from './store-detail.js?v=2.2.1';
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;
@@ -419,9 +419,10 @@ document.addEventListener('touchend', async () => {
     try {
       flushPendingRouteReorder();
       if (hasPendingCompletions()) flushAllPendingCompletions();
-      if (syncRuntime.outbox.length > 0) {
-        await flushOutbox(true);
-      } else {
+      if (hasRunnableOutboxItems()) {
+        await flushOutbox(false);
+      }
+      if (!hasRunnableOutboxItems()) {
         await loadData(true);
       }
     } finally {

@@ -1,4 +1,4 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.2.0) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.2.1) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
@@ -7,22 +7,23 @@ import {
   fetchWithTimeout, findAnyStore, flushAllPendingCompletions, flushOutbox,
   formatAddressWithCity, getAuthPayloadFields, getCurrentUser, getPushPlugin,
   getSavedAuthToken, getThemePref, handleServerAuthRequired, haptic,
-  hasPendingCompletions, hasValidTelemostUrl, hideToast, initPushNotifications,
-  isCapacitorEnv, isRealAdmin, isTelegramEnv, loadData,
-  loadedFullArchiveStoreIds, localThumbUrls, needsStandaloneLogin, openSheetModal,
-  saveCache, saveOutbox, sentViewTaskIds, setSavedAuthToken,
-  setSavedAuthUserId, setThemePref, showToast, startAutoSync,
-  state, stopAutoSync, syncRuntime
-} from './sync.js?v=2.2.0';
+  hasFailedOutboxItems, hasPendingCompletions, hasRunnableOutboxItems, hasValidTelemostUrl,
+  hideToast, initPushNotifications, isCapacitorEnv, isRealAdmin,
+  isTelegramEnv, loadData, loadedFullArchiveStoreIds, localThumbUrls,
+  needsStandaloneLogin, openSheetModal, saveCache, saveOutbox,
+  sentViewTaskIds, setSavedAuthToken, setSavedAuthUserId, setThemePref,
+  showToast, startAutoSync, state, stopAutoSync,
+  syncRuntime
+} from './sync.js?v=2.2.1';
 import {
   ADMIN_GRID_ICON, CAM_ICON, CHECK_ICON, EMPTY_ICONS,
   PTR_SPIN_SVG, ROUTE_ICON, STORE_ICON, WIFI_OFF_ICON,
   completingTaskIds, expandedViewersTaskIds, extractTimeShort, getTodayDatePrefixRu,
   getTodayUtcMs, getUserInitials, isAnyOverlayOpen, isVisitReportTask,
   markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.2.0';
-import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.2.0';
-import { applyTabUI, getFilteredStores } from './stores.js?v=2.2.0';
+} from './ui-state.js?v=2.2.1';
+import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.2.1';
+import { applyTabUI, getFilteredStores } from './stores.js?v=2.2.1';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
@@ -303,12 +304,15 @@ function renderProfileSyncStatus() {
   const btnEl = document.getElementById('profileSyncBtn');
   const queueDot = document.getElementById('profileQueueDot');
 
-  const failedItems = syncRuntime.outbox.filter(i => i.failed);
+  const pendingItems = syncRuntime.outbox.filter(i => i && !i.failed);
+  const failedItems = syncRuntime.outbox.filter(i => i && i.failed);
+  const rootFailed = failedItems.find(i => !i.blockedByQid) || failedItems[0] || null;
   const hasFailed = failedItems.length > 0;
+  const hasPending = pendingItems.length > 0;
   const isOffline = navigator.onLine === false;
 
   if (queueDot) {
-    queueDot.classList.toggle('hidden', !hasFailed && !isOffline);
+    queueDot.classList.toggle('hidden', !hasFailed && !hasPending && !isOffline);
   }
 
   if (!iconEl || !titleEl || !subEl || !btnEl) return;
@@ -318,20 +322,40 @@ function renderProfileSyncStatus() {
   btnEl.disabled = false;
 
   if (syncRuntime.isFlushing || syncRuntime.isLoadingData) {
+    const activeItem = syncRuntime.outbox.find(i => i && i.inFlight) || pendingItems[0];
     iconEl.classList.add('is-accent', 'is-spinning');
     iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
-    titleEl.textContent = syncRuntime.isFlushing ? `Отправка (${syncRuntime.outbox.length})...` : 'Обновление данных...';
-    subEl.textContent = syncRuntime.isFlushing && syncRuntime.outbox[0] ? syncRuntime.outbox[0].label : 'Связь с сервером';
+    titleEl.textContent = syncRuntime.isFlushing ? `Отправка (${pendingItems.length || syncRuntime.outbox.length})...` : 'Обновление данных...';
+    subEl.textContent = syncRuntime.isFlushing && activeItem ? activeItem.label : 'Связь с сервером';
     btnEl.textContent = 'Ждите...';
     btnEl.disabled = true;
     return;
   }
 
-  if (hasFailed) {
+  if (hasPending) {
+    const retryWaitSec = (!isOffline && syncRuntime.nextRetryAt > Date.now())
+      ? Math.max(1, Math.ceil((syncRuntime.nextRetryAt - Date.now()) / 1000))
+      : 0;
+    iconEl.classList.add('is-warn');
+    iconEl.innerHTML = isOffline
+      ? EMPTY_ICONS.wifi
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
+    titleEl.textContent = `В очереди: ${pendingItems.length}`;
+    subEl.textContent = isOffline
+      ? `Нет интернета · ${pendingItems[0].label}`
+      : (retryWaitSec > 0
+        ? `Повтор через ${retryWaitSec} сек · ${pendingItems[0].label}`
+        : `${syncRuntime.retryReason || 'Ожидает отправки'} · ${pendingItems[0].label}`);
+    subEl.classList.add('is-warn');
+    btnEl.textContent = 'Отправить';
+    return;
+  }
+
+  if (hasFailed && rootFailed) {
     iconEl.classList.add('is-warn');
     iconEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-    titleEl.textContent = `В очереди: ${syncRuntime.outbox.length}`;
-    subEl.textContent = `${failedItems[0].label} · ${failedItems[0].error || 'нет связи'}`;
+    titleEl.textContent = `Не отправлено: ${failedItems.length}`;
+    subEl.textContent = `${rootFailed.label} · ${rootFailed.error || 'Ошибка сервера'}`;
     subEl.classList.add('is-warn');
     btnEl.textContent = 'Повторить';
     return;
@@ -347,15 +371,6 @@ function renderProfileSyncStatus() {
     return;
   }
 
-  if (syncRuntime.outbox.length > 0) {
-    iconEl.classList.add('is-accent');
-    iconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PTR_SPIN_SVG}</svg>`;
-    titleEl.textContent = `В очереди: ${syncRuntime.outbox.length}`;
-    subEl.textContent = syncRuntime.outbox[0].label || 'Ожидает отправки';
-    btnEl.textContent = 'Отправить';
-    return;
-  }
-
   iconEl.classList.add('is-ok');
   iconEl.innerHTML = CHECK_ICON;
   const timeStr = formatSyncTimeShort(syncRuntime.lastSyncCompletedAt);
@@ -368,8 +383,11 @@ async function refreshFromProfile() {
   haptic('light');
   flushPendingRouteReorder();
   if (hasPendingCompletions()) flushAllPendingCompletions();
-  if (syncRuntime.outbox.length > 0) {
+  if (hasRunnableOutboxItems() || hasFailedOutboxItems()) {
     await flushOutbox(true);
+    if (!hasRunnableOutboxItems()) {
+      await loadData(true);
+    }
   } else {
     await loadData(true);
   }
