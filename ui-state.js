@@ -1,6 +1,6 @@
-// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.2.1) ===
+// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.3.0) ===
 
-import { esc, getActiveTodayIso, needsStandaloneLogin } from './sync.js?v=2.2.1';
+import { esc, needsStandaloneLogin } from './sync.js?v=2.3.0';
 
 const YMAP_PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
@@ -91,7 +91,6 @@ const promptCompleteVisitStoreIds = new Set();
 const expandedViewersTaskIds = new Set();
 const completingTaskIds = new Set();
 const actionDebounceMap = {};
-const modalInitialSnapshots = {};
 const dirtyViews = new Set(['stores', 'route', 'admin', 'profile', 'archive']);
 
 function markAllViewsDirty() {
@@ -100,14 +99,6 @@ function markAllViewsDirty() {
   dirtyViews.add('admin');
   dirtyViews.add('profile');
   dirtyViews.add('archive');
-}
-
-function isVisitReportTask(t) {
-  return Boolean(t && (String(t.id || '').startsWith('vr_') || t.kind === 'report'));
-}
-
-function isPriorityTask(t) {
-  return Boolean(t && (t.urgent || t.kind !== 'admin'));
 }
 
 async function withMediaCompressingLock(submitBtnId, asyncWork) {
@@ -168,97 +159,6 @@ function isActionDebounced(key, windowMs = 500) {
   return false;
 }
 
-function captureModalSnapshot(modalId) {
-  if (modalId === 'storeModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      name: String(document.getElementById('storeNameInput')?.value || ''),
-      addr: String(document.getElementById('storeAddrInput')?.value || ''),
-      note: String(document.getElementById('storeNoteInput')?.value || ''),
-      city: String(ui.modalSelectedCity || '')
-    });
-  } else if (modalId === 'taskModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      part: String(document.getElementById('partInput')?.value || ''),
-      note: String(document.getElementById('noteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('urgentInput')?.checked),
-      mediaIds: ui.modalMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'bulkTaskModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      part: String(document.getElementById('bulkPartInput')?.value || ''),
-      note: String(document.getElementById('bulkNoteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('bulkUrgentInput')?.checked),
-      hasPhoto: Boolean(ui.bulkPhotoBase64),
-      customIds: Array.from(ui.bulkSelectedStoreIds).sort()
-    });
-  } else if (modalId === 'completeReportModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      note: String(document.getElementById('completeNoteInput')?.value || ''),
-      mediaIds: ui.completeReportMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'visitReportModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      note: String(document.getElementById('visitReportNoteInput')?.value || ''),
-      mediaIds: ui.visitReportMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'bulkDetailModal') {
-    modalInitialSnapshots[modalId] = JSON.stringify({
-      part: String(document.getElementById('bulkEditPartInput')?.value || ''),
-      note: String(document.getElementById('bulkEditNoteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('bulkEditUrgentInput')?.checked)
-    });
-  }
-}
-
-function isModalDirty(modalId) {
-  const base = modalInitialSnapshots[modalId];
-  if (base === undefined) return false;
-  let cur = '';
-  if (modalId === 'storeModal') {
-    cur = JSON.stringify({
-      name: String(document.getElementById('storeNameInput')?.value || ''),
-      addr: String(document.getElementById('storeAddrInput')?.value || ''),
-      note: String(document.getElementById('storeNoteInput')?.value || ''),
-      city: String(ui.modalSelectedCity || '')
-    });
-  } else if (modalId === 'taskModal') {
-    cur = JSON.stringify({
-      part: String(document.getElementById('partInput')?.value || ''),
-      note: String(document.getElementById('noteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('urgentInput')?.checked),
-      mediaIds: ui.modalMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'bulkTaskModal') {
-    cur = JSON.stringify({
-      part: String(document.getElementById('bulkPartInput')?.value || ''),
-      note: String(document.getElementById('bulkNoteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('bulkUrgentInput')?.checked),
-      hasPhoto: Boolean(ui.bulkPhotoBase64),
-      customIds: Array.from(ui.bulkSelectedStoreIds).sort()
-    });
-  } else if (modalId === 'completeReportModal') {
-    cur = JSON.stringify({
-      note: String(document.getElementById('completeNoteInput')?.value || ''),
-      mediaIds: ui.completeReportMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'visitReportModal') {
-    cur = JSON.stringify({
-      note: String(document.getElementById('visitReportNoteInput')?.value || ''),
-      mediaIds: ui.visitReportMediaItems.map(m => m.id)
-    });
-  } else if (modalId === 'bulkDetailModal') {
-    if (!ui.bulkDetailEditing) return false;
-    cur = JSON.stringify({
-      part: String(document.getElementById('bulkEditPartInput')?.value || ''),
-      note: String(document.getElementById('bulkEditNoteInput')?.value || ''),
-      urgent: Boolean(document.getElementById('bulkEditUrgentInput')?.checked)
-    });
-  } else {
-    return false;
-  }
-  return cur !== base;
-}
-
 function resetSearchQueries() {
   ui.storesSearchOpen = false;
   ui.storesSearchQuery = '';
@@ -306,57 +206,7 @@ function renderSkeletons() {
   `).join('');
 }
 
-// === ОБЩИЕ УТИЛИТЫ ДАТ, ИНИЦИАЛОВ И ОВЕРЛЕЕВ (v1.9.8) ===
-
-function getUserInitials(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return 'R';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-}
-
-function parseStoreDateParts(dateStr) {
-  const s = String(dateStr || '').trim();
-  if (!s) return null;
-  const m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
-  if (!m) return null;
-  const dd = Number(m[1]);
-  const mm = Number(m[2]);
-  const yyyy = Number(m[3]);
-  const hh = m[4] !== undefined ? Number(m[4]) : 0;
-  const min = m[5] !== undefined ? Number(m[5]) : 0;
-  if (!dd || !mm || !yyyy) return null;
-  return {
-    dayUtcMs: Date.UTC(yyyy, mm - 1, dd),
-    tsMs: Date.UTC(yyyy, mm - 1, dd, hh, min),
-    dateShort: `${m[1]}.${m[2]}`,
-    timeStr: (m[4] !== undefined && m[5] !== undefined) ? `${m[4]}:${m[5]}` : ''
-  };
-}
-
-function getTodayUtcMs() {
-  const iso = getActiveTodayIso();
-  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) {
-    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  }
-  const d = new Date();
-  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-}
-
-function extractTimeShort(dateTimeStr) {
-  const m = String(dateTimeStr || '').match(/(\d{2}:\d{2})$/);
-  return m ? m[1] : '';
-}
-
-function getTodayDatePrefixRu() {
-  const iso = getActiveTodayIso();
-  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
-  const d = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
-}
+// === ПРОВЕРКА ОТКРЫТЫХ ОВЕРЛЕЕВ ===
 
 function isAnyOverlayOpen() {
   return (
@@ -398,11 +248,9 @@ export {
   NAV_ICON, NOTE_ICON, ORDER_ICON, PLUS_ICON,
   PTR_ARROW_SVG, PTR_SPIN_SVG, REPORT_ICON, RESTORE_ICON,
   ROUTE_ICON, STORE_ICON, TRASH_ICON, UP_ICON,
-  USER_ICON, WIFI_OFF_ICON, YMAP_PIN_ICON, captureModalSnapshot,
-  completingTaskIds, debounce, dirtyViews, expandedViewersTaskIds,
-  extractTimeShort, formatStoreTitleHtml, getTodayDatePrefixRu, getTodayUtcMs,
-  getUserInitials, isActionDebounced, isAnyOverlayOpen, isModalDirty,
-  isPriorityTask, isVisitReportTask, markAllViewsDirty, modalInitialSnapshots,
-  parseStoreDateParts, promptCompleteVisitStoreIds, renderEmpty, renderSkeletons,
-  resetSearchQueries, ui, withMediaCompressingLock
+  USER_ICON, WIFI_OFF_ICON, YMAP_PIN_ICON, completingTaskIds,
+  debounce, dirtyViews, expandedViewersTaskIds, formatStoreTitleHtml,
+  isActionDebounced, isAnyOverlayOpen, markAllViewsDirty, promptCompleteVisitStoreIds,
+  renderEmpty, renderSkeletons, resetSearchQueries, ui,
+  withMediaCompressingLock
 };

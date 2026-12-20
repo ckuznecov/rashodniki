@@ -1,4 +1,4 @@
-// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.2.1) ===
+// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.3.0) ===
 
 import {
   canSwitchCities, commitPendingVisitCompletion, confirmDialog, esc,
@@ -7,18 +7,20 @@ import {
   isStoreInRouteToday, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, pendingVisitCompletions, queueAction, saveCache,
   shortCityLabel, showToast, state
-} from './sync.js?v=2.2.1';
+} from './sync.js?v=2.3.0';
+import {
+  compareStoresByVisitStaleness, extractTimeShort, getColleagueRouteStoresRaw, getFilteredStores,
+  getMyRouteStoresRaw, getStoreRouteMeta, getStoreVisitInfo, getTodayDatePrefixRu,
+  getUserInitials, parseStoreDateParts, pluralStores
+} from './domain.js?v=2.3.0';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, COPY_ICON,
   DOWN_ICON, EMPTY_ICONS, GRIP_ICON, NAV_ICON,
   NOTE_ICON, ORDER_ICON, PLUS_ICON, UP_ICON,
-  USER_ICON, YMAP_PIN_ICON, debounce, extractTimeShort,
-  formatStoreTitleHtml, getTodayDatePrefixRu, getTodayUtcMs, getUserInitials,
-  isActionDebounced, parseStoreDateParts, promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.2.1';
-import { pluralStores } from './admin.js?v=2.2.1';
-import { getFilteredStores, renderAccessBlockedEmpty, renderAll } from './stores.js?v=2.2.1';
-import { renderStoreDetail } from './store-detail.js?v=2.2.1';
+  USER_ICON, YMAP_PIN_ICON, debounce, formatStoreTitleHtml,
+  isActionDebounced, promptCompleteVisitStoreIds, ui
+} from './ui-state.js?v=2.3.0';
+import { refreshStoreDetailView, renderAccessBlockedEmpty, renderAll } from './router.js?v=2.3.0';
 
 // === БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ И УМНЫЙ СТАРТ ===
 
@@ -32,7 +34,7 @@ function dismissVisitFinishPrompt(storeId) {
   haptic('light');
   const sid = storeId || state.selectedStoreId;
   if (sid) promptCompleteVisitStoreIds.delete(String(sid));
-  if (state.selectedStoreId) renderStoreDetail();
+  if (state.selectedStoreId) refreshStoreDetailView();
   if (state.tab === 'route') renderRouteView();
 }
 
@@ -59,69 +61,6 @@ function applySmartStartTab(source) {
 }
 
 // === ДАВНОСТЬ ВИЗИТОВ И СТАТУС МАРШРУТА ===
-
-function getStoreVisitInfo(store) {
-  const raw = String(store?.last_visit_at || '').trim();
-  const byName = String(store?.last_visit_by_name || '').trim();
-  const parsed = parseStoreDateParts(raw);
-
-  if (!parsed) {
-    return {
-      hasVisit: false,
-      daysAgo: Infinity,
-      tsMs: 0,
-      shortLabel: 'Не отмечались',
-      detailMain: 'Посещений ещё не было',
-      byName: '',
-      tone: 'is-never'
-    };
-  }
-
-  const todayMs = getTodayUtcMs();
-  const diffDays = Math.max(0, Math.round((todayMs - parsed.dayUtcMs) / 86400000));
-
-  let shortLabel = '';
-  let detailMain = '';
-  let tone = '';
-
-  if (diffDays === 0) {
-    shortLabel = 'Сегодня';
-    detailMain = parsed.timeStr ? `Посещение сегодня в ${parsed.timeStr}` : 'Посещение сегодня';
-    tone = 'is-fresh';
-  } else if (diffDays === 1) {
-    shortLabel = 'Вчера';
-    detailMain = parsed.timeStr ? `Посещение вчера в ${parsed.timeStr}` : 'Посещение вчера';
-  } else {
-    shortLabel = `${diffDays} дн. назад`;
-    detailMain = `Посещение ${diffDays} дн. назад (${parsed.dateShort})`;
-    if (diffDays >= 7) tone = 'is-stale';
-  }
-
-  return {
-    hasVisit: true,
-    daysAgo: diffDays,
-    tsMs: parsed.tsMs,
-    shortLabel,
-    detailMain,
-    byName,
-    tone
-  };
-}
-
-function compareStoresByVisitStaleness(a, b) {
-  const va = getStoreVisitInfo(a);
-  const vb = getStoreVisitInfo(b);
-
-  // Сначала магазины, где ещё ни разу не отмечались
-  if (!va.hasVisit && vb.hasVisit) return -1;
-  if (va.hasVisit && !vb.hasVisit) return 1;
-
-  // Затем от самых «застоявшихся» (больше дней назад / более ранняя отметка) к недавним
-  if (va.daysAgo !== vb.daysAgo) return vb.daysAgo - va.daysAgo;
-  if (va.tsMs !== vb.tsMs) return va.tsMs - vb.tsMs;
-
-  return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
-}
 
 function markStoreVisit(storeId, e) {
   if (e) e.stopPropagation();
@@ -153,23 +92,6 @@ function markStoreVisit(storeId, e) {
     user_name: me.name,
     mark_route_done: false
   }, `Посещение: ${store.name}`);
-}
-
-function getStoreRouteMeta(store) {
-  const me = getCurrentUser();
-  if (!store || !isStoreInRouteToday(store)) {
-    return { inRoute: false, isMine: false, isDone: false, ownerId: '', ownerName: '' };
-  }
-  const ownerId = String(store.route_user_id || '').trim();
-  const ownerName = String(store.route_user_name || '').trim() || 'СПВ';
-  const isMine = Boolean(me.id && ownerId === String(me.id));
-  return {
-    inRoute: true,
-    isMine,
-    isDone: Boolean(store.route_done),
-    ownerId,
-    ownerName
-  };
 }
 
 // === ОПЕРАЦИИ С МАРШРУТОМ И ЗАВЕРШЕНИЕМ ВИЗИТОВ ===
@@ -508,46 +430,6 @@ function toggleRouteEditMode() {
     flushPendingRouteReorder();
   }
   renderRouteView();
-}
-
-function getAllRouteStoresTodayRaw() {
-  const todayIso = getActiveTodayIso();
-  if (!todayIso) return [];
-  return state.stores.filter(s => s.route_date === todayIso && String(s.route_user_id || '').trim() !== '');
-}
-
-function getMyRouteStoresRaw() {
-  const me = getCurrentUser();
-  const todayIso = getActiveTodayIso();
-  if (!me.id || !todayIso) return [];
-  return state.stores
-    .filter(s => s.route_date === todayIso && String(s.route_user_id || '') === String(me.id))
-    .sort((a, b) => {
-      if (Boolean(a.route_done) !== Boolean(b.route_done)) return Number(a.route_done) - Number(b.route_done);
-      const oa = Number(a.route_order) || 9999;
-      const ob = Number(b.route_order) || 9999;
-      if (oa !== ob) return oa - ob;
-      return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
-    });
-}
-
-function getColleagueRouteStoresRaw() {
-  const me = getCurrentUser();
-  const todayIso = getActiveTodayIso();
-  if (!todayIso) return [];
-  return state.stores
-    .filter(s =>
-      s.route_date === todayIso &&
-      String(s.route_user_id || '').trim() !== '' &&
-      String(s.route_user_id || '') !== String(me.id || '')
-    )
-    .sort((a, b) => {
-      if (Boolean(a.route_done) !== Boolean(b.route_done)) return Number(a.route_done) - Number(b.route_done);
-      const oa = Number(a.route_order) || 9999;
-      const ob = Number(b.route_order) || 9999;
-      if (oa !== ob) return oa - ob;
-      return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
-    });
 }
 
 function pluralStops(n) {
@@ -1425,9 +1307,8 @@ function renderRoutePickerList() {
 }
 
 export {
-  applySmartStartTab, compareStoresByVisitStaleness, completeStoreVisit, dismissVisitFinishPrompt,
-  flushPendingRoutePicker, flushPendingRouteReorder, getMyRouteStoresRaw, getStoreRouteMeta,
-  getStoreVisitInfo, handleRoutePickerSearch, isRouteDragActive, isRoutePickerOpen,
+  applySmartStartTab, completeStoreVisit, dismissVisitFinishPrompt, flushPendingRoutePicker,
+  flushPendingRouteReorder, handleRoutePickerSearch, isRouteDragActive, isRoutePickerOpen,
   markStoreVisit, moveRouteStore, openRoutePickerModal, renderRoutePickerList,
   renderRouteView, reopenStoreVisit, toggleColleaguesRoute, toggleRouteEditMode,
   toggleStoreRoute

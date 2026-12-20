@@ -1,4 +1,4 @@
-// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.2.1) ===
+// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.3.0) ===
 
 import {
   MAX_TASK_MEDIA, cancelUnsentTaskInOutbox, cleanupLocalThumbUrls, closeSheetModal,
@@ -7,14 +7,13 @@ import {
   isStoreArchived, localThumbUrls, makeId, nowLocalStr,
   offlineToast, openSheetModal, pendingCompletions, preparePhotoFiles,
   queueAction, saveCache, showToast, state
-} from './sync.js?v=2.2.1';
+} from './sync.js?v=2.3.0';
+import { getStoreRouteMeta } from './domain.js?v=2.3.0';
 import {
-  captureModalSnapshot, completingTaskIds, isActionDebounced, promptCompleteVisitStoreIds,
-  ui, withMediaCompressingLock
-} from './ui-state.js?v=2.2.1';
-import { handleBulkPhotoFiles } from './admin.js?v=2.2.1';
-import { getStoreRouteMeta } from './route.js?v=2.2.1';
-import { closeModal, renderAll } from './stores.js?v=2.2.1';
+  completingTaskIds, isActionDebounced, promptCompleteVisitStoreIds, ui,
+  withMediaCompressingLock
+} from './ui-state.js?v=2.3.0';
+import { captureModalSnapshot, closeModal, handleBulkPhotoSelection, renderAll } from './router.js?v=2.3.0';
 
 // === ЕДИНЫЙ ВЫБОР ФОТО (КАМЕРА / ГАЛЕРЕЯ) И ФОТО-СТАРТ ===
 
@@ -111,7 +110,7 @@ async function handleUnifiedMediaInputChange(e) {
   } else if (target.kind === 'visitReport') {
     await handleVisitReportMediaFiles(files);
   } else if (target.kind === 'bulk') {
-    await handleBulkPhotoFiles(files);
+    await handleBulkPhotoSelection(files);
   } else if (target.kind === 'existing') {
     await handleExistingTaskMediaFiles(target.id, files);
   } else if (target.kind === 'photoStart') {

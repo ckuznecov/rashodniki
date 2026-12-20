@@ -1,4 +1,4 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.2.1) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.3.0) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
@@ -14,16 +14,19 @@ import {
   sentViewTaskIds, setSavedAuthToken, setSavedAuthUserId, setThemePref,
   showToast, startAutoSync, state, stopAutoSync,
   syncRuntime
-} from './sync.js?v=2.2.1';
+} from './sync.js?v=2.3.0';
+import {
+  extractTimeShort, getFilteredStores, getMyRouteStoresRaw, getStoreVisitInfo,
+  getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isVisitReportTask,
+  parseStoreDateParts
+} from './domain.js?v=2.3.0';
 import {
   ADMIN_GRID_ICON, CAM_ICON, CHECK_ICON, EMPTY_ICONS,
   PTR_SPIN_SVG, ROUTE_ICON, STORE_ICON, WIFI_OFF_ICON,
-  completingTaskIds, expandedViewersTaskIds, extractTimeShort, getTodayDatePrefixRu,
-  getTodayUtcMs, getUserInitials, isAnyOverlayOpen, isVisitReportTask,
-  markAllViewsDirty, parseStoreDateParts, promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.2.1';
-import { flushPendingRouteReorder, getMyRouteStoresRaw, getStoreVisitInfo } from './route.js?v=2.2.1';
-import { applyTabUI, getFilteredStores } from './stores.js?v=2.2.1';
+  completingTaskIds, expandedViewersTaskIds, isAnyOverlayOpen, markAllViewsDirty,
+  promptCompleteVisitStoreIds, ui
+} from './ui-state.js?v=2.3.0';
+import { applyTabUI, flushRouteReorder } from './router.js?v=2.3.0';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
@@ -381,7 +384,7 @@ function renderProfileSyncStatus() {
 
 async function refreshFromProfile() {
   haptic('light');
-  flushPendingRouteReorder();
+  flushRouteReorder();
   if (hasPendingCompletions()) flushAllPendingCompletions();
   if (hasRunnableOutboxItems() || hasFailedOutboxItems()) {
     await flushOutbox(true);

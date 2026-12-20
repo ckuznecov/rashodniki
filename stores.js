@@ -1,406 +1,27 @@
-// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.2.1) ===
+// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.3.0) ===
 
 import {
-  DEFAULT_CITIES, canSwitchCities, closeSheetModal, confirmDialog,
-  esc, findAnyStore, getAllowedCities, getCurrentUser,
-  getEffectiveTechCity, getTaskMedia, haptic, isCapacitorEnv,
-  isEmulatingTechnician, isRealAdmin, isStoreArchived, isTelegramEnv,
-  makeId, needsStandaloneLogin, nowLocalStr, offlineToast,
-  openSheetModal, queueAction, renderOutboxBanner, saveCache,
-  shortCityLabel, showToast, state, tg
-} from './sync.js?v=2.2.1';
+  DEFAULT_CITIES, canSwitchCities, confirmDialog, esc,
+  findAnyStore, getAllowedCities, getCurrentUser, getEffectiveTechCity,
+  getTaskMedia, haptic, isEmulatingTechnician, isStoreArchived,
+  makeId, nowLocalStr, offlineToast, openSheetModal,
+  queueAction, saveCache, shortCityLabel, showToast,
+  state
+} from './sync.js?v=2.3.0';
+import {
+  compareStoresByVisitStaleness, getFilteredStores, getStoreRouteMeta, getStoreVisitInfo,
+  isPriorityTask
+} from './domain.js?v=2.3.0';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, EMPTY_ICONS,
   NOTE_ICON, PLUS_ICON, ROUTE_ICON, USER_ICON,
-  YMAP_PIN_ICON, captureModalSnapshot, debounce, dirtyViews,
-  formatStoreTitleHtml, isActionDebounced, isModalDirty, isPriorityTask,
-  markAllViewsDirty, modalInitialSnapshots, renderEmpty, resetSearchQueries,
-  ui
-} from './ui-state.js?v=2.2.1';
-import { renderProfileSyncStatus, renderProfileView } from './profile.js?v=2.2.1';
+  YMAP_PIN_ICON, debounce, formatStoreTitleHtml, isActionDebounced,
+  renderEmpty, ui
+} from './ui-state.js?v=2.3.0';
 import {
-  renderAdminView, renderBulkDetailModalContent, renderBulkTaskModalContent, renderCitySwitchModal,
-  renderTeamModalContent, updateTopbarBrandUI
-} from './admin.js?v=2.2.1';
-import {
-  compareStoresByVisitStaleness, flushPendingRoutePicker, flushPendingRouteReorder, getMyRouteStoresRaw,
-  getStoreRouteMeta, getStoreVisitInfo, renderRoutePickerList, renderRouteView
-} from './route.js?v=2.2.1';
-import { closeStoreDetail, openStoreDetail, renderStoreDetail } from './store-detail.js?v=2.2.1';
-
-// === НАВИГАЦИЯ, ФИЛЬТР ГОРОДОВ И ТОЧЕЧНЫЙ РЕНДЕР ===
-
-function openArchiveView() {
-  if (needsStandaloneLogin()) return;
-  ui.userTouchedTab = true;
-  if (ui.routeEditMode) {
-    ui.routeEditMode = false;
-    flushPendingRouteReorder();
-  }
-  if (state.tab === 'stores' || state.tab === 'route' || state.tab === 'admin' || state.tab === 'profile') {
-    state.lastMainTab = state.tab;
-  }
-  if (state.selectedStoreId) {
-    state.selectedStoreId = null;
-    document.getElementById('viewStoreDetail').classList.add('hidden');
-    document.getElementById('detailBottomBar').classList.add('hidden');
-    document.getElementById('detailTopbar').classList.add('hidden');
-  }
-  state.tab = 'archive';
-  applyTabUI();
-  renderCityFilterBar();
-  renderNavBadges();
-  renderActiveTabView(false);
-  window.scrollTo(0, 0);
-
-  if (!isTelegramEnv && !isCapacitorEnv) {
-    try {
-      if (!history.state || history.state.view !== 'archive') {
-        history.pushState({ view: 'archive' }, '');
-      }
-    } catch (_) {}
-  }
-}
-
-function closeArchiveView(fromPopState = false) {
-  if (state.tab !== 'archive') return;
-  haptic('light');
-  ui.archiveSearchOpen = false;
-  ui.archiveSearchQuery = '';
-  const archInp = document.getElementById('archiveSearchInput');
-  if (archInp) archInp.value = '';
-  let targetTab = state.lastMainTab || 'stores';
-  if (targetTab === 'admin' && !isRealAdmin()) targetTab = 'stores';
-  if (targetTab !== 'route' && targetTab !== 'admin' && targetTab !== 'profile') targetTab = 'stores';
-  state.tab = targetTab;
-  applyTabUI();
-  renderCityFilterBar();
-  renderNavBadges();
-  renderActiveTabView(false);
-  window.scrollTo(0, 0);
-
-  if (!isTelegramEnv && !isCapacitorEnv && !fromPopState && history.state && history.state.view === 'archive') {
-    try { history.back(); } catch (_) {}
-  }
-}
-
-function applyTabUI() {
-  if (needsStandaloneLogin()) return;
-
-  const realAdmin = isRealAdmin();
-  if (state.tab === 'admin' && !realAdmin) {
-    state.tab = 'stores';
-  }
-
-  const isArchive = state.tab === 'archive';
-  const isRoute = state.tab === 'route';
-  const isAdmin = state.tab === 'admin' && realAdmin;
-  const isProfile = state.tab === 'profile';
-  const isStores = !isRoute && !isArchive && !isProfile && !isAdmin;
-
-  const mainTopbar = document.getElementById('mainTopbar');
-  const mainBottomNav = document.getElementById('mainBottomNav');
-  const archiveTopbar = document.getElementById('archiveTopbar');
-  const archiveBackBtn = document.getElementById('archiveBackBtn');
-  const tabStores = document.getElementById('tabStores');
-  const tabRoute = document.getElementById('tabRoute');
-  const tabAdmin = document.getElementById('tabAdmin');
-  const tabProfile = document.getElementById('tabProfile');
-
-  if (tabAdmin) tabAdmin.classList.toggle('hidden', !realAdmin);
-  if (mainBottomNav) mainBottomNav.classList.toggle('has-4-tabs', realAdmin);
-
-  if (tabStores) tabStores.classList.toggle('active', isStores);
-  if (tabRoute) tabRoute.classList.toggle('active', isRoute);
-  if (tabAdmin) tabAdmin.classList.toggle('active', isAdmin);
-  if (tabProfile) tabProfile.classList.toggle('active', isProfile);
-
-  if (archiveBackBtn) {
-    archiveBackBtn.classList.toggle('hidden', isTelegramEnv);
-  }
-
-  const addBtn = document.getElementById('storesAddBtn');
-  const meAccessOk = getCurrentUser().accessStatus === 'ok';
-
-  if (state.selectedStoreId) {
-    if (mainTopbar) mainTopbar.classList.add('hidden');
-    if (mainBottomNav) mainBottomNav.classList.add('hidden');
-    if (archiveTopbar) archiveTopbar.classList.add('hidden');
-    if (addBtn) addBtn.classList.add('hidden');
-    document.getElementById('viewStores').classList.add('hidden');
-    document.getElementById('viewRoute').classList.add('hidden');
-    document.getElementById('viewAdmin').classList.add('hidden');
-    document.getElementById('viewProfile').classList.add('hidden');
-    document.getElementById('viewArchive').classList.add('hidden');
-    tg?.BackButton?.show();
-    return;
-  }
-
-  if (mainTopbar) mainTopbar.classList.toggle('hidden', isArchive);
-  if (mainBottomNav) mainBottomNav.classList.toggle('hidden', isArchive);
-  if (archiveTopbar) archiveTopbar.classList.toggle('hidden', !isArchive);
-  document.getElementById('viewStores').classList.toggle('hidden', !isStores);
-  document.getElementById('viewRoute').classList.toggle('hidden', !isRoute);
-  document.getElementById('viewAdmin').classList.toggle('hidden', !isAdmin);
-  document.getElementById('viewProfile').classList.toggle('hidden', !isProfile);
-  document.getElementById('viewArchive').classList.toggle('hidden', !isArchive);
-  if (addBtn) addBtn.classList.toggle('hidden', !(isStores && meAccessOk));
-  if (!isStores) {
-    document.getElementById('storesSearchBtn')?.classList.add('hidden');
-    document.getElementById('storesArchiveBtn')?.classList.add('hidden');
-    document.getElementById('storesAddBtn')?.classList.add('hidden');
-  }
-
-  if (isArchive) {
-    tg?.BackButton?.show();
-  } else {
-    tg?.BackButton?.hide();
-  }
-}
-
-function buildCityFilterPillsHtml(sourceList, includeStatusDots, tasksByStore) {
-  const cities = getAllowedCities();
-  const pills = [
-    `<button type="button" class="city-pill ${state.selectedCity === 'all' ? 'active' : ''}" data-action="select-city-filter" data-city="all">
-      Все <span class="city-pill-count">${sourceList.length}</span>
-    </button>`
-  ];
-
-  cities.forEach(city => {
-    const cityStores = sourceList.filter(s => s.city === city);
-    let hasNeed = false;
-    let hasUrgent = false;
-
-    if (includeStatusDots) {
-      cityStores.forEach(s => {
-        const ts = tasksByStore[s.id] || [];
-        if (ts.length) hasNeed = true;
-        if (ts.some(t => t.urgent)) hasUrgent = true;
-      });
-    }
-
-    const dotHtml = hasUrgent
-      ? '<span class="city-pill-dot is-urgent"></span>'
-      : (hasNeed ? '<span class="city-pill-dot"></span>' : '');
-
-    pills.push(`
-      <button type="button" class="city-pill ${state.selectedCity === city ? 'active' : ''}" data-action="select-city-filter" data-city="${esc(city)}">
-        ${dotHtml}${esc(shortCityLabel(city))} <span class="city-pill-count">${cityStores.length}</span>
-      </button>
-    `);
-  });
-
-  const unassignedCount = sourceList.filter(s => !s.city).length;
-  if (unassignedCount > 0) {
-    pills.push(`
-      <button type="button" class="city-pill ${state.selectedCity === '__none__' ? 'active' : ''}" data-action="select-city-filter" data-city="__none__">
-        <span class="city-pill-dot"></span>Без города <span class="city-pill-count">${unassignedCount}</span>
-      </button>
-    `);
-  }
-
-  return pills.join('');
-}
-
-function renderCityFilterBar() {
-  const mainBar = document.getElementById('cityFilterBar');
-  const archiveBar = document.getElementById('archiveCityFilterBar');
-
-  updateTopbarBrandUI();
-
-  // На главном экране выбор города теперь всегда в компактном чипе в шапке
-  if (mainBar) {
-    mainBar.classList.add('hidden');
-    mainBar.innerHTML = '';
-  }
-
-  if (isRealAdmin() || !canSwitchCities()) {
-    if (archiveBar) { archiveBar.classList.add('hidden'); archiveBar.innerHTML = ''; }
-    return;
-  }
-
-  const tasksByStore = {};
-  state.openTasks.forEach(t => {
-    if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
-    tasksByStore[t.store_id].push(t);
-  });
-
-  if (archiveBar) {
-    archiveBar.innerHTML = buildCityFilterPillsHtml(state.archivedStores, false, tasksByStore);
-    archiveBar.classList.remove('hidden');
-  }
-}
-
-function selectCityFilter(city) {
-  haptic('light');
-  if (state.selectedCity !== city) resetSearchQueries();
-  state.selectedCity = city;
-  renderAll();
-}
-
-function renderNavBadges() {
-  const me = getCurrentUser();
-  const countEl = document.getElementById('countRoute');
-  if (countEl) {
-    if (me.accessStatus !== 'ok') {
-      countEl.classList.add('hidden');
-      countEl.classList.remove('is-done');
-    } else {
-      const list = getFilteredStores(getMyRouteStoresRaw());
-      if (list.length === 0) {
-        countEl.classList.add('hidden');
-        countEl.classList.remove('is-done');
-      } else {
-        const doneCount = list.filter(s => s.route_done).length;
-        const activeCount = list.length - doneCount;
-        countEl.textContent = doneCount > 0 ? `${doneCount}/${list.length}` : String(list.length);
-        countEl.classList.remove('hidden');
-        countEl.classList.toggle('is-done', activeCount === 0);
-      }
-    }
-  }
-
-  const emulDot = document.getElementById('adminEmulDot');
-  if (emulDot) {
-    const teamArr = Array.isArray(state.team) ? state.team : [];
-    const pendingTeamCount = teamArr.filter(u => u.pending && !u.blocked).length;
-    emulDot.classList.toggle('hidden', !isEmulatingTechnician() && pendingTeamCount === 0);
-  }
-}
-
-function renderActiveTabView(force = false) {
-  const tab = (state.tab === 'archive' || state.tab === 'route' || state.tab === 'admin' || state.tab === 'profile')
-    ? state.tab
-    : 'stores';
-
-  if (!force && !dirtyViews.has(tab)) {
-    if (tab === 'stores') {
-      const me = getCurrentUser();
-      renderStoresHeaderBar(me.accessStatus === 'ok', getFilteredStores(state.stores).length);
-    } else if (tab === 'profile') {
-      renderProfileSyncStatus();
-    }
-    return;
-  }
-
-  dirtyViews.delete(tab);
-  if (tab === 'archive') {
-    renderArchivedStores();
-  } else if (tab === 'route') {
-    renderRouteView();
-  } else if (tab === 'admin') {
-    renderAdminView();
-  } else if (tab === 'profile') {
-    renderProfileView();
-  } else {
-    renderStores();
-  }
-}
-
-function renderAll() {
-  if (needsStandaloneLogin()) return;
-  markAllViewsDirty();
-  applyTabUI();
-  renderCityFilterBar();
-  renderNavBadges();
-
-  if (state.selectedStoreId) {
-    renderStoreDetail();
-  } else {
-    renderActiveTabView(true);
-  }
-
-  if (document.getElementById('routePickerModal')?.classList.contains('open')) {
-    renderRoutePickerList();
-  }
-  if (document.getElementById('citySwitchModal')?.classList.contains('open')) {
-    renderCitySwitchModal();
-  }
-  if (document.getElementById('teamModal')?.classList.contains('open')) {
-    renderTeamModalContent();
-  }
-  if (document.getElementById('bulkTaskModal')?.classList.contains('open')) {
-    renderBulkTaskModalContent();
-  }
-  if (document.getElementById('bulkDetailModal')?.classList.contains('open') && !ui.bulkDetailEditing) {
-    renderBulkDetailModalContent();
-  }
-  renderOutboxBanner();
-}
-
-function switchTab(tab) {
-  if (tab === 'admin' && !isRealAdmin()) return;
-  haptic('light');
-  ui.userTouchedTab = true;
-  if (tab !== 'route' && ui.routeEditMode) {
-    ui.routeEditMode = false;
-    flushPendingRouteReorder();
-  }
-  state.tab = tab;
-  if (tab === 'stores' || tab === 'route' || tab === 'admin' || tab === 'profile') {
-    state.lastMainTab = tab;
-  }
-  applyTabUI();
-  renderCityFilterBar();
-  renderNavBadges();
-  renderActiveTabView(false);
-  window.scrollTo(0, 0);
-}
-
-function renderAccessBlockedEmpty(container) {
-  const me = getCurrentUser();
-  if (me.accessStatus === 'blocked') {
-    const logoutBtnHtml = !isTelegramEnv
-      ? '<button type="button" class="empty-action-btn" data-action="logout">Выйти из аккаунта</button>'
-      : '';
-    container.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon-circle">${EMPTY_ICONS.pin}</div>
-        <div class="empty-title">Доступ закрыт</div>
-        <div class="empty-sub">Администратор ограничил доступ к ReCon для этого аккаунта</div>
-        ${logoutBtnHtml}
-      </div>
-    `;
-    return true;
-  }
-  if (me.accessStatus === 'pending') {
-    container.innerHTML = renderEmpty(
-      'pin',
-      'Заявка на рассмотрении',
-      'Руководитель получил твой запрос. Как только доступ подтвердят, придёт уведомление в Telegram — затем нажми «Обновить»',
-      false,
-      { text: 'Обновить', action: 'load-data-fresh', subtle: true }
-    );
-    return true;
-  }
-  if (me.accessStatus === 'no_city') {
-    container.innerHTML = renderEmpty(
-      'pin',
-      'Город не назначен',
-      'Попроси руководителя назначить тебе город, затем нажми «Обновить»',
-      false,
-      { text: 'Обновить', action: 'load-data-fresh', subtle: true }
-    );
-    return true;
-  }
-  if (me.accessStatus === 'unregistered') {
-    container.innerHTML = renderEmpty(
-      'pin',
-      'Нужна регистрация',
-      'Отправь /start в чате с ботом, чтобы указать имя и выбрать свой город'
-    );
-    return true;
-  }
-  if (me.accessStatus === 'no_auth') {
-    container.innerHTML = renderEmpty(
-      'pin',
-      'Нужен вход',
-      'Отправь /code в Telegram-боте, чтобы войти в приложение'
-    );
-    return true;
-  }
-  return false;
-}
+  captureModalSnapshot, closeModal, closeStoreDetailView, openStoreDetailView,
+  renderAccessBlockedEmpty, renderAll
+} from './router.js?v=2.3.0';
 
 // === СПИСОК МАГАЗИНОВ, ПОИСК, ФИЛЬТРЫ И АРХИВ ===
 
@@ -489,25 +110,6 @@ function renderStoreCardHtml(s, tasks) {
     </div>
   `;
 }
-function getFilteredStores(sourceList) {
-  if (isRealAdmin()) {
-    if (isEmulatingTechnician()) {
-      const effCity = getEffectiveTechCity();
-      return sourceList.filter(s => s.city === effCity);
-    }
-    if (state.selectedCity === 'all') return sourceList;
-    if (state.selectedCity === '__none__') return sourceList.filter(s => !s.city);
-    return sourceList.filter(s => s.city === state.selectedCity);
-  }
-  if (!canSwitchCities() || state.selectedCity === 'all') {
-    return sourceList;
-  }
-  if (state.selectedCity === '__none__') {
-    return sourceList.filter(s => !s.city);
-  }
-  return sourceList.filter(s => s.city === state.selectedCity);
-}
-
 function selectStoresFilter(filterKey) {
   const next = (filterKey === 'urgent' || filterKey === 'need' || filterKey === 'stale') ? filterKey : 'all';
   if (state.storesFilter === next) return;
@@ -1059,49 +661,6 @@ function openEditStoreModal() {
   openSheetModal('storeModal');
 }
 
-function cleanupModalStateOnClose(modalId) {
-  delete modalInitialSnapshots[modalId];
-  if (modalId === 'bulkDetailModal') {
-    ui.bulkDetailEditing = false;
-  }
-}
-
-function requestCloseModal(modalId, fromSwipe = false) {
-  if (isModalDirty(modalId)) {
-    const bg = document.getElementById(modalId);
-    const modal = bg && bg.querySelector('.modal');
-    if (bg) bg.style.background = '';
-    if (modal) modal.style.transform = '';
-    confirmDialog('Закрыть без сохранения изменений?', () => {
-      cleanupModalStateOnClose(modalId);
-      closeSheetModal(modalId, false);
-    }, { okText: 'Закрыть', danger: true });
-    return;
-  }
-  cleanupModalStateOnClose(modalId);
-  closeSheetModal(modalId, fromSwipe);
-  if (modalId === 'routePickerModal') {
-    flushPendingRoutePicker();
-  }
-}
-
-function closeModal(modalId, e, fromSwipe = false) {
-  if (e) {
-    if (e.target.id !== modalId) return;
-    requestCloseModal(modalId, false);
-    return;
-  }
-  if (fromSwipe) {
-    requestCloseModal(modalId, true);
-    return;
-  }
-  cleanupModalStateOnClose(modalId);
-  closeSheetModal(modalId, false);
-  if (modalId === 'routePickerModal') {
-    flushPendingRoutePicker();
-  }
-}
-
 function saveStore() {
   if (isActionDebounced('save_store', 500)) return;
   const name = document.getElementById('storeNameInput').value.trim();
@@ -1142,7 +701,7 @@ function saveStore() {
     });
     saveCache();
     showToast(offlineToast('Магазин добавлен'));
-    openStoreDetail(id);
+    openStoreDetailView(id);
     queueAction({ action: 'addStore', id, name, address, city, note }, `Новый магазин: ${name}`);
   }
 }
@@ -1169,7 +728,7 @@ function archiveCurrentStore() {
       route_done_at: ''
     });
     saveCache();
-    closeStoreDetail();
+    closeStoreDetailView();
     showToast('Магазин перенесён в архив');
     queueAction({ action: 'archiveStore', store_id: id }, `В архив: ${store.name}`);
   }, { okText: 'В архив' });
@@ -1200,7 +759,7 @@ function deleteStorePermanently(storeId) {
   const msg = `Удалить «${store ? store.name : 'магазин'}» навсегда?`;
   confirmDialog(msg, () => {
     haptic('heavy');
-    closeStoreDetail();
+    closeStoreDetailView();
     state.archivedStores = state.archivedStores.filter(s => s.id !== storeId);
     state.openTasks = state.openTasks.filter(t => t.store_id !== storeId);
     saveCache();
@@ -1211,12 +770,9 @@ function deleteStorePermanently(storeId) {
 }
 
 export {
-  applyTabUI, archiveCurrentStore, clearArchiveSearch, clearStoresSearch,
-  closeArchiveSearch, closeArchiveView, closeModal, closeStoresSearch,
-  deleteStorePermanently, getFilteredStores, handleArchiveSearchInput, handleStoresSearchInput,
-  openArchiveSearch, openArchiveView, openEditStoreModal, openStoreModal,
-  openStoresSearch, pickModalCity, renderAccessBlockedEmpty, renderActiveTabView,
-  renderAll, renderCityFilterBar, renderNavBadges, requestCloseModal,
-  restoreStore, saveStore, selectCityFilter, selectStoresFilter,
-  switchTab
+  archiveCurrentStore, clearArchiveSearch, clearStoresSearch, closeArchiveSearch,
+  closeStoresSearch, deleteStorePermanently, handleArchiveSearchInput, handleStoresSearchInput,
+  openArchiveSearch, openEditStoreModal, openStoreModal, openStoresSearch,
+  pickModalCity, renderArchivedStores, renderStores, renderStoresHeaderBar,
+  restoreStore, saveStore, selectStoresFilter
 };

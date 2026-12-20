@@ -15,7 +15,7 @@ const MAPS_ALLOWED_HOSTS = ['yandex.ru', 'ya.ru', 'maps.app.goo.gl', '2gis.ru', 
 const OUTBOX_RETRY_DELAYS_MS = [5000, 15000, 45000];
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.2.1)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.3.0)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -1472,10 +1472,12 @@ function getDependentOutboxQids(targetItem) {
   while (queue.length > 0) {
     const parent = queue.shift();
     const parentIdx = syncRuntime.outbox.findIndex(it => it && it.qid === parent.qid);
-    for (let i = Math.max(0, parentIdx + 1); i < syncRuntime.outbox.length; i++) {
+    for (let i = 0; i < syncRuntime.outbox.length; i++) {
       const candidate = syncRuntime.outbox[i];
       if (!candidate || visited.has(candidate.qid)) continue;
-      if (isDirectDependentOutboxItem(parent, candidate)) {
+      const blockedByParent = Boolean(candidate.blockedByQid && String(candidate.blockedByQid) === String(parent.qid));
+      const payloadDep = i > parentIdx && isDirectDependentOutboxItem(parent, candidate);
+      if (blockedByParent || payloadDep) {
         visited.add(candidate.qid);
         deps.push(candidate.qid);
         queue.push(candidate);
@@ -2141,7 +2143,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.2.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.3.0').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
@@ -2356,16 +2358,16 @@ export {
   getTaskOutboxStatus, getThemePref, handleServerAuthRequired, haptic,
   hasFailedOutboxItems, hasLegacyStandaloneSession, hasPendingCompletions, hasRunnableOutboxItems,
   hasValidTelemostUrl, hideToast, initPushNotifications, isCapacitorEnv,
-  isEmulatingTechnician, isRealAdmin, isRealLeader, isSafeExternalUrl,
-  isStoreArchived, isStoreInRouteToday, isTelegramEnv, loadCache,
-  loadData, loadOutbox, loadedFullArchiveStoreIds, localThumbUrls,
-  makeId, markStoreTasksViewed, needsStandaloneLogin, normalizeStore,
-  normalizeTask, nowLocalStr, offlineToast, openSheetModal,
-  openYandexMaps, openYandexTelemost, pendingCompletions, pendingVisitCompletions,
-  preparePhotoFiles, queueAction, registerUiHooks, removeUnsentMediaFromOutbox,
-  renderOutboxBanner, retryOutbox, saveAdminPrefs, saveCache,
-  saveOutbox, sentViewTaskIds, setSavedAuthToken, setSavedAuthUserId,
-  setThemePref, shortCityLabel, showToast, startAutoSync,
-  state, stopAutoSync, syncBodyModalLock, syncRuntime,
-  tg, triggerResumeSync
+  isEmulatingTechnician, isRealAdmin, isRealLeader, isStoreArchived,
+  isStoreInRouteToday, isTelegramEnv, loadCache, loadData,
+  loadOutbox, loadedFullArchiveStoreIds, localThumbUrls, makeId,
+  markStoreTasksViewed, needsStandaloneLogin, normalizeStore, normalizeTask,
+  nowLocalStr, offlineToast, openSheetModal, openYandexMaps,
+  openYandexTelemost, pendingCompletions, pendingVisitCompletions, preparePhotoFiles,
+  queueAction, registerUiHooks, removeUnsentMediaFromOutbox, renderOutboxBanner,
+  retryOutbox, saveAdminPrefs, saveCache, saveOutbox,
+  sentViewTaskIds, setSavedAuthToken, setSavedAuthUserId, setThemePref,
+  shortCityLabel, showToast, startAutoSync, state,
+  stopAutoSync, syncBodyModalLock, syncRuntime, tg,
+  triggerResumeSync
 };

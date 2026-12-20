@@ -1,4 +1,4 @@
-// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.2.1) ===
+// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.3.0) ===
 
 import {
   API_URL, canSwitchCities, cleanupLocalThumbUrls, esc,
@@ -9,21 +9,20 @@ import {
   normalizeTask, openSheetModal, pendingCompletions, queueAction,
   removeUnsentMediaFromOutbox, saveCache, shortCityLabel, showToast,
   state, syncRuntime, tg
-} from './sync.js?v=2.2.1';
+} from './sync.js?v=2.3.0';
+import { extractTimeShort, getStoreRouteMeta, getStoreVisitInfo, isVisitReportTask } from './domain.js?v=2.3.0';
 import {
   ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
   COPY_ICON, EDIT_ICON, EXT_ARROW_ICON, EYE_ICON,
   REPORT_ICON, RESTORE_ICON, ROUTE_ICON, TRASH_ICON,
-  USER_ICON, YMAP_PIN_ICON, expandedViewersTaskIds, extractTimeShort,
-  isActionDebounced, isVisitReportTask, promptCompleteVisitStoreIds, renderEmpty,
-  ui
-} from './ui-state.js?v=2.2.1';
-import { completeStoreVisit, getStoreRouteMeta, getStoreVisitInfo, markStoreVisit } from './route.js?v=2.2.1';
+  USER_ICON, YMAP_PIN_ICON, expandedViewersTaskIds, isActionDebounced,
+  promptCompleteVisitStoreIds, renderEmpty, ui
+} from './ui-state.js?v=2.3.0';
 import {
-  applyTabUI, archiveCurrentStore, closeModal, deleteStorePermanently,
-  openEditStoreModal, renderActiveTabView, renderAll, renderCityFilterBar,
-  renderNavBadges, restoreStore
-} from './stores.js?v=2.2.1';
+  applyTabUI, closeModal, openEditStoreDialog, renderActiveTabView,
+  renderAll, renderCityFilterBar, renderNavBadges, triggerArchiveCurrentStore,
+  triggerCompleteStoreVisit, triggerDeleteStorePermanently, triggerMarkStoreVisit, triggerRestoreStore
+} from './router.js?v=2.3.0';
 
 function toggleTaskViewers(taskId, e) {
   if (e) e.stopPropagation();
@@ -160,24 +159,24 @@ function openStoreActionsModal() {
 
 function storeActionEdit() {
   closeModal('storeActionsModal');
-  openEditStoreModal();
+  openEditStoreDialog();
 }
 
 function storeActionArchive() {
   closeModal('storeActionsModal');
-  archiveCurrentStore();
+  triggerArchiveCurrentStore();
 }
 
 function storeActionRestore() {
   const id = state.selectedStoreId;
   closeModal('storeActionsModal');
-  if (id) restoreStore(id);
+  if (id) triggerRestoreStore(id);
 }
 
 function storeActionDelete() {
   const id = state.selectedStoreId;
   closeModal('storeActionsModal');
-  if (id) deleteStorePermanently(id);
+  if (id) triggerDeleteStorePermanently(id);
 }
 
 function closeStoreDetail(fromPopState = false) {
@@ -233,9 +232,9 @@ function handleDetailVisitAction() {
   if (!store || isStoreArchived(store.id)) return;
   const route = getStoreRouteMeta(store);
   if (route.inRoute && route.isMine && !route.isDone) {
-    completeStoreVisit(store.id);
+    triggerCompleteStoreVisit(store.id);
   } else {
-    markStoreVisit(store.id);
+    triggerMarkStoreVisit(store.id);
   }
 }
 

@@ -1,4 +1,4 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.2.1) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.3.0) ===
 
 import {
   closeConfirmModal, closeSheetModal, flushAllPendingCompletions, flushOutbox,
@@ -6,20 +6,15 @@ import {
   isCapacitorEnv, isTelegramEnv, loadData, needsStandaloneLogin,
   normalizeStore, saveCache, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime, triggerResumeSync
-} from './sync.js?v=2.2.1';
+} from './sync.js?v=2.3.0';
+import { PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, ui } from './ui-state.js?v=2.3.0';
+import { closeLightbox } from './lightbox.js?v=2.3.0';
 import {
-  PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, isModalDirty,
-  ui
-} from './ui-state.js?v=2.2.1';
-import { closeLightbox } from './lightbox.js?v=2.2.1';
-import { finishOnboarding, markOnboardingDone } from './profile.js?v=2.2.1';
-import { flushPendingRouteReorder, isRouteDragActive, renderRouteView } from './route.js?v=2.2.1';
-import { closePhotoSourceModal } from './tasks.js?v=2.2.1';
-import {
-  closeArchiveSearch, closeArchiveView, closeModal, closeStoresSearch,
-  renderAll, requestCloseModal
-} from './stores.js?v=2.2.1';
-import { closeStoreDetail } from './store-detail.js?v=2.2.1';
+  closeArchiveSearchBar, closeArchiveView, closeModal, closePhotoSourceDialog,
+  closeStoreDetailView, closeStoresSearchBar, finishOnboardingFlow, flushRouteReorder,
+  isModalDirty, isRouteDragRunning, markOnboardingCompleted, renderAll,
+  renderRouteScreen, requestCloseModal
+} from './router.js?v=2.3.0';
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;
@@ -245,11 +240,11 @@ function handleSystemBack() {
     return;
   }
   if (document.getElementById('photoSourceModal')?.classList.contains('open')) {
-    closePhotoSourceModal();
+    closePhotoSourceDialog();
     return;
   }
   if (document.getElementById('onboardingModal')?.classList.contains('open')) {
-    finishOnboarding();
+    finishOnboardingFlow();
     return;
   }
   if (document.getElementById('bulkDetailModal')?.classList.contains('open')) {
@@ -297,21 +292,21 @@ function handleSystemBack() {
     return;
   }
   if (state.selectedStoreId) {
-    closeStoreDetail();
+    closeStoreDetailView();
     return;
   }
   if (state.tab === 'stores' && !state.selectedStoreId && ui.storesSearchOpen) {
-    closeStoresSearch();
+    closeStoresSearchBar();
     return;
   }
   if (state.tab === 'archive' && !state.selectedStoreId && ui.archiveSearchOpen) {
-    closeArchiveSearch();
+    closeArchiveSearchBar();
     return;
   }
   if (state.tab === 'route' && !state.selectedStoreId && ui.routeEditMode) {
     ui.routeEditMode = false;
-    flushPendingRouteReorder();
-    renderRouteView();
+    flushRouteReorder();
+    renderRouteScreen();
     return;
   }
   if (state.tab === 'archive' && !needsStandaloneLogin()) {
@@ -340,7 +335,7 @@ if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.addListener) {
 if (!isTelegramEnv && !isCapacitorEnv) {
   window.addEventListener('popstate', () => {
     if (state.selectedStoreId) {
-      closeStoreDetail(true);
+      closeStoreDetailView(true);
     } else if (state.tab === 'archive') {
       closeArchiveView(true);
     }
@@ -364,7 +359,7 @@ const ptrIcon = document.getElementById('ptrIcon');
 const ptrText = document.getElementById('ptrText');
 
 document.addEventListener('touchstart', e => {
-  if (ptr.refreshing || isRouteDragActive() || isAnyOverlayOpen() || e.touches.length !== 1) return;
+  if (ptr.refreshing || isRouteDragRunning() || isAnyOverlayOpen() || e.touches.length !== 1) return;
   if (window.scrollY <= 1) {
     ptr.startY = e.touches[0].clientY;
     ptr.pulling = true;
@@ -417,7 +412,7 @@ document.addEventListener('touchend', async () => {
     ptrText.textContent = 'Обновляю...';
 
     try {
-      flushPendingRouteReorder();
+      flushRouteReorder();
       if (hasPendingCompletions()) flushAllPendingCompletions();
       if (hasRunnableOutboxItems()) {
         await flushOutbox(false);
@@ -556,7 +551,7 @@ function initModalSwipeToClose() {
           closeConfirmModal(null, true);
         } else if (bg.id === 'onboardingModal') {
           modal.style.transform = 'translateY(100%)';
-          markOnboardingDone();
+          markOnboardingCompleted();
           closeSheetModal('onboardingModal', true);
         } else if (bg.id === 'photoSourceModal') {
           modal.style.transform = 'translateY(100%)';

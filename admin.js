@@ -1,4 +1,4 @@
-// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.2.1) ===
+// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.3.0) ===
 
 import {
   canSwitchCities, confirmDialog, esc, findAnyStore,
@@ -7,16 +7,20 @@ import {
   isStoreInRouteToday, makeId, nowLocalStr, offlineToast,
   openSheetModal, preparePhotoFiles, queueAction, saveAdminPrefs,
   saveCache, shortCityLabel, showToast, state
-} from './sync.js?v=2.2.1';
+} from './sync.js?v=2.3.0';
+import {
+  getFilteredStores, getStoreVisitInfo, getTodayDatePrefixRu, getUserInitials,
+  isVisitReportTask, parseStoreDateParts, pluralStores
+} from './domain.js?v=2.3.0';
 import {
   CHECK_ICON, EDIT_ICON, PLUS_ICON, TRASH_ICON,
-  captureModalSnapshot, dirtyViews, getTodayDatePrefixRu, getUserInitials,
-  isActionDebounced, isVisitReportTask, modalInitialSnapshots, parseStoreDateParts,
-  resetSearchQueries, ui, withMediaCompressingLock
-} from './ui-state.js?v=2.2.1';
-import { getStoreVisitInfo } from './route.js?v=2.2.1';
-import { closeModal, getFilteredStores, renderAll, switchTab } from './stores.js?v=2.2.1';
-import { openStoreDetail } from './store-detail.js?v=2.2.1';
+  dirtyViews, isActionDebounced, resetSearchQueries, ui,
+  withMediaCompressingLock
+} from './ui-state.js?v=2.3.0';
+import {
+  captureModalSnapshot, closeModal, modalInitialSnapshots, openStoreDetailView,
+  renderAll, switchTab
+} from './router.js?v=2.3.0';
 
 // === ШАПКА, ПЕРЕКЛЮЧАТЕЛЬ ГОРОДОВ И ДАШБОРД УПРАВЛЕНИЯ ===
 
@@ -782,14 +786,6 @@ function toggleUserBlocked(targetId, shouldBlock) {
 
 // === МАССОВЫЕ ЗАДАЧИ ОТ АДМИНА ===
 
-function pluralStores(n) {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${n} магазин`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} магазина`;
-  return `${n} магазинов`;
-}
-
 function openBulkTaskModal() {
   if (!isRealAdmin()) return;
   haptic('light');
@@ -1069,7 +1065,7 @@ function openBulkDetailStore(storeId, targetTab) {
   ui.bulkDetailEditing = false;
   delete modalInitialSnapshots['bulkDetailModal'];
   closeModal('bulkDetailModal');
-  openStoreDetail(storeId, targetTab || 'open');
+  openStoreDetailView(storeId, targetTab || 'open');
 }
 
 function renderBulkDetailModalContent() {
@@ -1218,8 +1214,8 @@ export {
   approveUser, cancelBulkDetailEdit, clearBulkPhoto, deleteBulkTaskBatch,
   handleBulkPhotoFiles, openAdminKpiTarget, openBulkDetailModal, openBulkDetailStore,
   openBulkTaskModal, openCitySwitchModal, openTeamModal, pickTopbarCity,
-  pluralStores, renderAdminView, renderBulkDetailModalContent, renderBulkTaskModalContent,
-  renderCitySwitchModal, renderTeamModalContent, saveBulkDetailEdit, selectBulkScope,
-  setAdminViewMode, startBulkDetailEdit, submitBulkTask, toggleAdminFeedExpanded,
-  toggleBulkStore, toggleUserBlocked, updateTopbarBrandUI
+  renderAdminView, renderBulkDetailModalContent, renderBulkTaskModalContent, renderCitySwitchModal,
+  renderTeamModalContent, saveBulkDetailEdit, selectBulkScope, setAdminViewMode,
+  startBulkDetailEdit, submitBulkTask, toggleAdminFeedExpanded, toggleBulkStore,
+  toggleUserBlocked, updateTopbarBrandUI
 };
