@@ -1,4 +1,4 @@
-// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.4.0) ===
+// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.4.1) ===
 
 import {
   canSwitchCities, commitPendingVisitCompletion, confirmDialog, esc,
@@ -7,20 +7,20 @@ import {
   isStoreInRouteToday, needsStandaloneLogin, nowLocalStr, offlineToast,
   openSheetModal, pendingVisitCompletions, queueAction, saveCache,
   shortCityLabel, showToast, state
-} from './sync.js?v=2.4.0';
+} from './sync.js?v=2.4.1';
 import {
   compareStoresByVisitStaleness, extractTimeShort, getColleagueRouteStoresRaw, getFilteredStores,
   getMyRouteStoresRaw, getStoreRouteMeta, getStoreVisitInfo, getTodayDatePrefixRu,
   getUserInitials, parseStoreDateParts, pluralStores
-} from './domain.js?v=2.4.0';
+} from './domain.js?v=2.4.1';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, COPY_ICON,
   DOWN_ICON, EMPTY_ICONS, GRIP_ICON, NAV_ICON,
   NOTE_ICON, ORDER_ICON, PLUS_ICON, UP_ICON,
   USER_ICON, YMAP_PIN_ICON, debounce, formatStoreTitleHtml,
   isActionDebounced, promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.4.0';
-import { refreshStoreDetailView, renderAccessBlockedEmpty, renderAll } from './router.js?v=2.4.0';
+} from './ui-state.js?v=2.4.1';
+import { refreshStoreDetailView, renderAccessBlockedEmpty, renderAll } from './router.js?v=2.4.1';
 
 // === БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ И УМНЫЙ СТАРТ ===
 
@@ -117,13 +117,16 @@ function applyLocalAddToRoute(store, deferSync = false) {
   const me = getCurrentUser();
   const todayIso = getActiveTodayIso();
   const nextOrder = getNextMyRouteOrder();
+  const savedState = (deferSync && ui.routePickerInitialStates)
+    ? ui.routePickerInitialStates[String(store.id)]
+    : null;
 
   store.route_date = todayIso;
   store.route_user_id = String(me.id);
   store.route_user_name = me.name || 'СПВ';
-  store.route_order = nextOrder;
-  store.route_done = false;
-  store.route_done_at = '';
+  store.route_order = (savedState && savedState.route_order > 0) ? savedState.route_order : nextOrder;
+  store.route_done = savedState ? Boolean(savedState.route_done) : false;
+  store.route_done_at = savedState ? String(savedState.route_done_at || '') : '';
 
   saveCache();
   renderAll();
@@ -169,6 +172,7 @@ function flushPendingRoutePicker() {
   if (!ui.routePickerInitialMine) return;
   const initialSet = ui.routePickerInitialMine;
   ui.routePickerInitialMine = null;
+  ui.routePickerInitialStates = null;
 
   const me = getCurrentUser();
   if (!me.id || me.accessStatus !== 'ok') return;
@@ -401,7 +405,37 @@ function isRouteDragActive() {
   return Boolean(routeDrag.active);
 }
 
+function onRouteDragTouchMove(e) {
+  if (!routeDrag.active || routeDrag.pointerType !== 'touch') return;
+  if (!e.touches.length) return;
+  e.preventDefault();
+  updateRouteDragPosition(e.touches[0].clientY);
+}
+
+function onRouteDragTouchEnd() {
+  if (routeDrag.active && routeDrag.pointerType === 'touch') {
+    finishRouteDrag();
+  }
+}
+
+function onRouteDragMouseMove(e) {
+  if (!routeDrag.active || routeDrag.pointerType !== 'mouse') return;
+  e.preventDefault();
+  updateRouteDragPosition(e.clientY);
+}
+
+function onRouteDragMouseUp() {
+  if (routeDrag.active && routeDrag.pointerType === 'mouse') {
+    finishRouteDrag();
+  }
+}
+
 function cancelRouteDrag() {
+  document.removeEventListener('touchmove', onRouteDragTouchMove, { passive: false });
+  document.removeEventListener('touchend', onRouteDragTouchEnd);
+  document.removeEventListener('touchcancel', onRouteDragTouchEnd);
+  document.removeEventListener('mousemove', onRouteDragMouseMove);
+  document.removeEventListener('mouseup', onRouteDragMouseUp);
   if (!routeDrag.active) return;
   if (routeDrag.autoScrollRaf) {
     cancelAnimationFrame(routeDrag.autoScrollRaf);
@@ -607,6 +641,15 @@ function startRouteDrag(handleEl, clientY, pointerType) {
   routeDrag.lastClientY = clientY;
   routeDrag.baseTop = rect.top;
 
+  if (pointerType === 'touch') {
+    document.addEventListener('touchmove', onRouteDragTouchMove, { passive: false });
+    document.addEventListener('touchend', onRouteDragTouchEnd);
+    document.addEventListener('touchcancel', onRouteDragTouchEnd);
+  } else {
+    document.addEventListener('mousemove', onRouteDragMouseMove);
+    document.addEventListener('mouseup', onRouteDragMouseUp);
+  }
+
   haptic('medium');
   routeDrag.autoScrollRaf = requestAnimationFrame(runRouteDragAutoScroll);
 }
@@ -632,37 +675,6 @@ function bindRouteDragHandlers() {
     startRouteDrag(handle, e.clientY, 'mouse');
   });
 }
-
-document.addEventListener('touchmove', e => {
-  if (!routeDrag.active || routeDrag.pointerType !== 'touch') return;
-  if (!e.touches.length) return;
-  e.preventDefault();
-  updateRouteDragPosition(e.touches[0].clientY);
-}, { passive: false });
-
-document.addEventListener('touchend', () => {
-  if (routeDrag.active && routeDrag.pointerType === 'touch') {
-    finishRouteDrag();
-  }
-});
-
-document.addEventListener('touchcancel', () => {
-  if (routeDrag.active && routeDrag.pointerType === 'touch') {
-    finishRouteDrag();
-  }
-});
-
-document.addEventListener('mousemove', e => {
-  if (!routeDrag.active || routeDrag.pointerType !== 'mouse') return;
-  e.preventDefault();
-  updateRouteDragPosition(e.clientY);
-});
-
-document.addEventListener('mouseup', () => {
-  if (routeDrag.active && routeDrag.pointerType === 'mouse') {
-    finishRouteDrag();
-  }
-});
 
 // === РЕНДЕР ВКЛАДКИ «МАРШРУТ», КОЛЛЕГ И ШТОРКИ ВЫБОРА ===
 
@@ -1177,7 +1189,16 @@ function openRoutePickerModal() {
     return;
   }
   haptic('light');
-  ui.routePickerInitialMine = new Set(getMyRouteStoresRaw().map(s => String(s.id)));
+  const myRaw = getMyRouteStoresRaw();
+  ui.routePickerInitialMine = new Set(myRaw.map(s => String(s.id)));
+  ui.routePickerInitialStates = {};
+  myRaw.forEach(s => {
+    ui.routePickerInitialStates[String(s.id)] = {
+      route_done: Boolean(s.route_done),
+      route_done_at: String(s.route_done_at || ''),
+      route_order: Number(s.route_order) || 0
+    };
+  });
   ui.routePickerQuery = '';
   const searchEl = document.getElementById('routePickerSearch');
   debouncedRenderRoutePickerList.cancel();

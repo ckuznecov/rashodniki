@@ -1,9 +1,9 @@
-// === ДОМЕННАЯ ЛОГИКА, СЕЛЕКТОРЫ СОСТОЯНИЯ И ЧИСТЫЕ УТИЛИТЫ ReCon (v2.4.0) ===
+// === ДОМЕННАЯ ЛОГИКА, СЕЛЕКТОРЫ СОСТОЯНИЯ И ЧИСТЫЕ УТИЛИТЫ ReCon (v2.4.1) ===
 
 import {
   canSwitchCities, getActiveTodayIso, getCurrentUser, getEffectiveTechCity,
   isEmulatingTechnician, isRealAdmin, isStoreInRouteToday, state
-} from './sync.js?v=2.4.0';
+} from './sync.js?v=2.4.1';
 
 // === ДАТЫ, ФОРМАТИРОВАНИЕ И ПРЕДИКАТЫ ЗАДАЧ ===
 
@@ -172,12 +172,6 @@ function getStoreRouteMeta(store) {
     ownerId,
     ownerName
   };
-}
-
-function getAllRouteStoresTodayRaw() {
-  const todayIso = getActiveTodayIso();
-  if (!todayIso) return [];
-  return state.stores.filter(s => s.route_date === todayIso && String(s.route_user_id || '').trim() !== '');
 }
 
 function getMyRouteStoresRaw() {

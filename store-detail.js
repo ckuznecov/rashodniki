@@ -1,4 +1,4 @@
-// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.4.0) ===
+// === КАРТОЧКА МАГАЗИНА, МЕДИА-СЕТКА И ПОЛНАЯ ИСТОРИЯ ReCon (v2.4.1) ===
 
 import {
   API_URL, canSwitchCities, cleanupLocalThumbUrls, esc,
@@ -9,20 +9,20 @@ import {
   normalizeTask, openSheetModal, pendingCompletions, queueAction,
   removeUnsentMediaFromOutbox, saveCache, shortCityLabel, showToast,
   state, syncRuntime, tg
-} from './sync.js?v=2.4.0';
-import { extractTimeShort, getStoreRouteMeta, getStoreVisitInfo, isVisitReportTask } from './domain.js?v=2.4.0';
+} from './sync.js?v=2.4.1';
+import { extractTimeShort, getStoreRouteMeta, getStoreVisitInfo, isVisitReportTask } from './domain.js?v=2.4.1';
 import {
   ARCHIVE_BOX_ICON, CAM_ICON, CHECK_ICON, CLOCK_ICON,
   COPY_ICON, EDIT_ICON, EXT_ARROW_ICON, EYE_ICON,
   REPORT_ICON, RESTORE_ICON, ROUTE_ICON, TRASH_ICON,
   USER_ICON, YMAP_PIN_ICON, expandedViewersTaskIds, isActionDebounced,
   promptCompleteVisitStoreIds, renderEmpty, ui
-} from './ui-state.js?v=2.4.0';
+} from './ui-state.js?v=2.4.1';
 import {
   applyTabUI, closeModal, openEditStoreDialog, renderActiveTabView,
   renderAll, renderCityFilterBar, renderNavBadges, triggerArchiveCurrentStore,
   triggerCompleteStoreVisit, triggerDeleteStorePermanently, triggerMarkStoreVisit, triggerRestoreStore
-} from './router.js?v=2.4.0';
+} from './router.js?v=2.4.1';
 
 function toggleTaskViewers(taskId, e) {
   if (e) e.stopPropagation();
@@ -605,6 +605,7 @@ async function loadFullStoreArchive(storeId) {
         ...authFields
       })
     }, 18000);
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     const data = await res.json();
     if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     if (data && data.auth_required) {
@@ -626,9 +627,11 @@ async function loadFullStoreArchive(storeId) {
     if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     showToast('Нет связи — не удалось загрузить историю');
   } finally {
-    ui.loadingStoreArchiveId = null;
-    if (epoch === syncRuntime.sessionEpoch && !needsStandaloneLogin() && state.selectedStoreId === storeId) {
-      renderStoreDetail();
+    if (epoch === syncRuntime.sessionEpoch) {
+      ui.loadingStoreArchiveId = null;
+      if (!needsStandaloneLogin() && state.selectedStoreId === storeId) {
+        renderStoreDetail();
+      }
     }
   }
 }

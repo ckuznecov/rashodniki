@@ -1,4 +1,4 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.4.0) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.4.1) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
@@ -6,31 +6,33 @@ import {
   clearPushTokenOnServer, closeSheetModal, confirmDialog, esc,
   fetchWithTimeout, findAnyStore, flushAllPendingCompletions, flushOutbox,
   formatAddressWithCity, getAuthPayloadFields, getCurrentUser, getPushPlugin,
-  getSavedAuthToken, getThemePref, handleServerAuthRequired, haptic,
+  getSavedAuthToken, getSavedAuthUserId, getThemePref, handleServerAuthRequired, haptic,
   hasFailedOutboxItems, hasPendingCompletions, hasRunnableOutboxItems, hasValidTelemostUrl,
   hideToast, initPushNotifications, isCapacitorEnv, isRealAdmin,
   isTelegramEnv, loadData, loadedFullArchiveStoreIds, localThumbUrls,
   needsStandaloneLogin, openSheetModal, saveCache, saveOutbox,
-  sentViewTaskIds, setSavedAuthToken, setSavedAuthUserId, setThemePref,
+  sentViewTaskIds, setAuthExpiredFlag, setSavedAuthToken, setSavedAuthUserId, setThemePref,
   showToast, startAutoSync, state, stopAutoSync,
   syncRuntime
-} from './sync.js?v=2.4.0';
+} from './sync.js?v=2.4.1';
 import {
   extractTimeShort, getFilteredStores, getMyRouteStoresRaw, getStoreVisitInfo,
   getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isVisitReportTask,
   parseStoreDateParts
-} from './domain.js?v=2.4.0';
+} from './domain.js?v=2.4.1';
 import {
   ADMIN_GRID_ICON, CAM_ICON, CHECK_ICON, EMPTY_ICONS,
   PTR_SPIN_SVG, ROUTE_ICON, STORE_ICON, WIFI_OFF_ICON,
   completingTaskIds, expandedViewersTaskIds, isAnyOverlayOpen, markAllViewsDirty,
   promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.4.0';
-import { applyTabUI, flushRouteReorder } from './router.js?v=2.4.0';
+} from './ui-state.js?v=2.4.1';
+import { applyTabUI, flushRouteReorder } from './router.js?v=2.4.1';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
 function showAuthScreen(noticeMsg = '') {
+  ui.tgNotifySaving = false;
+  ui.loadingStoreArchiveId = null;
   document.getElementById('viewAuth').classList.remove('hidden');
   document.getElementById('mainTopbar').classList.add('hidden');
   document.getElementById('archiveTopbar').classList.add('hidden');
@@ -109,12 +111,34 @@ async function submitLoginCode() {
     if (epoch !== syncRuntime.sessionEpoch) return;
 
     if (data && data.ok && data.user_id) {
-      bumpSessionEpoch();
-      setSavedAuthUserId(data.user_id);
+      const prevUid = getSavedAuthUserId();
+      const nextUid = String(data.user_id).trim();
+      const isSameUser = Boolean(prevUid && prevUid === nextUid);
+      const loginEpoch = bumpSessionEpoch();
+      if (!isSameUser) {
+        clearAllPendingTimers();
+        syncRuntime.outbox = [];
+        await saveOutbox();
+        if (loginEpoch !== syncRuntime.sessionEpoch) return;
+        try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
+        clearAdminPrefs();
+        Object.keys(localThumbUrls).forEach(k => delete localThumbUrls[k]);
+        loadedFullArchiveStoreIds.clear();
+        sentViewTaskIds.clear();
+        state.selectedCity = 'all';
+        state.adminViewMode = 'admin';
+        state.storesFilter = 'all';
+        state.selectedStoreId = null;
+        state.dataVer = '';
+        state.telemostUrl = '';
+        syncRuntime.lastSyncCompletedAt = 0;
+      }
+      setAuthExpiredFlag(false);
+      setSavedAuthUserId(nextUid);
       if (data.session_token) setSavedAuthToken(data.session_token);
       hideAuthScreen();
       applyServerData(data);
-      if (syncRuntime.outbox.length > 0) flushOutbox(true);
+      if (isSameUser && syncRuntime.outbox.length > 0) flushOutbox(true);
       startAutoSync();
       initPushNotifications(false);
       showToast('Вход выполнен');
@@ -260,6 +284,7 @@ async function toggleTgNotify(checkboxEl) {
         enabled
       })
     }, 12000);
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     const data = await res.json();
     if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     if (data && data.auth_required) {
@@ -285,9 +310,11 @@ async function toggleTgNotify(checkboxEl) {
     saveCache();
     showToast('Нет связи — не удалось сохранить настройку');
   } finally {
-    ui.tgNotifySaving = false;
-    if (epoch === syncRuntime.sessionEpoch && !needsStandaloneLogin()) {
-      renderTgNotifyInModal();
+    if (epoch === syncRuntime.sessionEpoch) {
+      ui.tgNotifySaving = false;
+      if (!needsStandaloneLogin()) {
+        renderTgNotifyInModal();
+      }
     }
   }
 }
@@ -336,9 +363,7 @@ function renderProfileSyncStatus() {
   }
 
   if (hasPending) {
-    const retryWaitSec = (!isOffline && syncRuntime.nextRetryAt > Date.now())
-      ? Math.max(1, Math.ceil((syncRuntime.nextRetryAt - Date.now()) / 1000))
-      : 0;
+    const hasScheduledRetry = !isOffline && syncRuntime.nextRetryAt > Date.now();
     iconEl.classList.add('is-warn');
     iconEl.innerHTML = isOffline
       ? EMPTY_ICONS.wifi
@@ -346,8 +371,8 @@ function renderProfileSyncStatus() {
     titleEl.textContent = `В очереди: ${pendingItems.length}`;
     subEl.textContent = isOffline
       ? `Нет интернета · ${pendingItems[0].label}`
-      : (retryWaitSec > 0
-        ? `Повтор через ${retryWaitSec} сек · ${pendingItems[0].label}`
+      : (hasScheduledRetry
+        ? `Повтор скоро… · ${pendingItems[0].label}`
         : `${syncRuntime.retryReason || 'Ожидает отправки'} · ${pendingItems[0].label}`);
     subEl.classList.add('is-warn');
     btnEl.textContent = 'Отправить';
@@ -478,6 +503,7 @@ function logoutAccount() {
     cleanupLocalThumbUrls();
     clearPushTokenOnServer(prevUid, prevTok);
     clearAdminPrefs();
+    setAuthExpiredFlag(false);
     setSavedAuthToken('');
     setSavedAuthUserId('');
     try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
@@ -518,6 +544,8 @@ function logoutAccount() {
     ui.completeReportMediaItems = [];
     ui.modalMediaItems = [];
     ui.bulkPhotoBase64 = '';
+    ui.routePickerInitialMine = null;
+    ui.routePickerInitialStates = null;
     ui.activeMediaPickTarget = null;
     ui.photoSourcePendingTarget = null;
     Object.keys(localThumbUrls).forEach(k => delete localThumbUrls[k]);
@@ -773,7 +801,7 @@ function renderProfileStats() {
     elFreshDot.className = 'kpi-dot' + (freshPct === null ? '' : (freshPct >= 80 ? ' is-ok' : ' is-warn'));
   }
   if (elFreshSub) {
-    elFreshSub.textContent = scopedStores.length ? `${freshStores}/${scopedStores.length}` : '—';
+    elFreshSub.textContent = scopedStores.length ? `Охват · ${freshStores}/${scopedStores.length}` : 'Охват · —';
   }
 
   const copyTxt = document.getElementById('profileCopyShiftText');

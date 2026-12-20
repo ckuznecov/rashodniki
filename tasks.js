@@ -1,19 +1,20 @@
-// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.4.0) ===
+// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.4.1) ===
 
 import {
   MAX_TASK_MEDIA, cancelUnsentTaskInOutbox, cleanupLocalThumbUrls, closeSheetModal,
   commitPendingCompletion, confirmDialog, esc, findAnyStore,
   getCurrentUser, getTaskMedia, haptic, hideToast,
-  isStoreArchived, localThumbUrls, makeId, nowLocalStr,
-  offlineToast, openSheetModal, pendingCompletions, preparePhotoFiles,
-  queueAction, saveCache, showToast, state
-} from './sync.js?v=2.4.0';
-import { getStoreRouteMeta } from './domain.js?v=2.4.0';
+  isStoreArchived, localThumbUrls, makeId, needsStandaloneLogin,
+  nowLocalStr, offlineToast, openSheetModal, pendingCompletions,
+  preparePhotoFiles, queueAction, removeUnsentMediaFromOutbox, saveCache,
+  showToast, state, syncRuntime
+} from './sync.js?v=2.4.1';
+import { getStoreRouteMeta } from './domain.js?v=2.4.1';
 import {
   completingTaskIds, isActionDebounced, promptCompleteVisitStoreIds, ui,
   withMediaCompressingLock
-} from './ui-state.js?v=2.4.0';
-import { captureModalSnapshot, closeModal, handleBulkPhotoSelection, renderAll } from './router.js?v=2.4.0';
+} from './ui-state.js?v=2.4.1';
+import { captureModalSnapshot, closeModal, handleBulkPhotoSelection, renderAll } from './router.js?v=2.4.1';
 
 // === ЕДИНЫЙ ВЫБОР ФОТО (КАМЕРА / ГАЛЕРЕЯ) И ФОТО-СТАРТ ===
 
@@ -41,7 +42,11 @@ function renderModalMediaGrid() {
 
 function removeModalMedia(idx) {
   haptic('light');
-  ui.modalMediaItems.splice(idx, 1);
+  const removed = ui.modalMediaItems.splice(idx, 1);
+  if (removed.length && removed[0] && removed[0].isNew && removed[0].id) {
+    delete localThumbUrls[removed[0].id];
+  }
+  cleanupLocalThumbUrls();
   renderModalMediaGrid();
 }
 
@@ -136,11 +141,16 @@ function triggerPhotoStart(storeId, e) {
 
 async function handlePhotoStartFiles(targetStoreId, files) {
   const sid = targetStoreId || state.selectedStoreId;
-  if (!files || !files.length || !sid) return;
+  if (!files || !files.length || !sid || needsStandaloneLogin()) return;
 
+  const epoch = syncRuntime.sessionEpoch;
   const takeCount = Math.min(files.length, MAX_TASK_MEDIA);
   showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
   const added = await withMediaCompressingLock(null, () => preparePhotoFiles(files, MAX_TASK_MEDIA));
+  if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) {
+    cleanupLocalThumbUrls();
+    return;
+  }
   if (!added.length) return;
 
   openAddTaskModal({ storeId: sid, initialMedia: added });
@@ -223,10 +233,15 @@ async function handleTaskMediaFiles(files) {
     return;
   }
 
+  const epoch = syncRuntime.sessionEpoch;
   const takeCount = Math.min(files.length, remaining);
   showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
   await withMediaCompressingLock('saveTaskBtn', async () => {
     const added = await preparePhotoFiles(files, remaining);
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) {
+      cleanupLocalThumbUrls();
+      return;
+    }
     if (added.length) {
       ui.modalMediaItems.push(...added);
       renderModalMediaGrid();
@@ -244,6 +259,9 @@ function saveTask() {
   const urgent = document.getElementById('urgentInput').checked;
   const newMedia = ui.modalMediaItems.filter(m => m.isNew);
   const keepExistingIds = ui.modalMediaItems.filter(m => !m.isNew).map(m => m.id);
+  const modalMode = ui.taskModalMode;
+  const editTaskId = ui.editingTaskId;
+  const modalTargetStoreId = ui.taskModalTargetStoreId;
   const me = getCurrentUser();
 
   const uiMediaList = ui.modalMediaItems.map(m => ({
@@ -257,23 +275,32 @@ function saveTask() {
   closeModal('taskModal');
   haptic('medium');
 
-  let targetTaskId = ui.editingTaskId;
+  let targetTaskId = editTaskId;
 
-  if (ui.taskModalMode === 'edit' && ui.editingTaskId) {
-    const task = state.openTasks.find(t => t.id === ui.editingTaskId);
+  if (modalMode === 'edit' && editTaskId) {
+    const task = state.openTasks.find(t => t.id === editTaskId);
+    const keepIdSet = new Set(keepExistingIds.map(String));
+    const removedMediaIds = task
+      ? getTaskMedia(task).map(m => String(m.id || '')).filter(id => id && !keepIdSet.has(id))
+      : [];
     if (task) {
       task.part = part;
       task.note = note;
       task.urgent = urgent;
       task.media = uiMediaList;
       task.photo_url = uiMediaList.length ? uiMediaList[0].url : '';
+      removedMediaIds.forEach(mid => {
+        delete localThumbUrls[mid];
+        removeUnsentMediaFromOutbox(mid);
+      });
+      cleanupLocalThumbUrls();
       saveCache();
       renderAll();
     }
 
     queueAction({
       action: 'editTask',
-      task_id: ui.editingTaskId,
+      task_id: editTaskId,
       part,
       note,
       urgent,
@@ -284,7 +311,7 @@ function saveTask() {
 
     showToast(offlineToast(newMedia.length ? `Сохраняю и загружаю фото (${newMedia.length})...` : 'Изменения сохранены'));
   } else {
-    const storeId = ui.taskModalTargetStoreId || state.selectedStoreId;
+    const storeId = modalTargetStoreId || state.selectedStoreId;
     if (!storeId) { showToast('Не выбран магазин'); return; }
     targetTaskId = makeId('tk');
     const store = findAnyStore(storeId);
@@ -390,7 +417,7 @@ function triggerExistingTaskMedia(taskId) {
 }
 
 async function handleExistingTaskMediaFiles(taskId, files) {
-  if (!files || !files.length || !taskId) return;
+  if (!files || !files.length || !taskId || needsStandaloneLogin()) return;
   const existingTask = state.openTasks.find(t => t.id === taskId);
   const currentCount = existingTask ? getTaskMedia(existingTask).length : 0;
   const remaining = MAX_TASK_MEDIA - currentCount;
@@ -399,13 +426,22 @@ async function handleExistingTaskMediaFiles(taskId, files) {
     return;
   }
 
+  const epoch = syncRuntime.sessionEpoch;
   const takeCount = Math.min(files.length, remaining);
   showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
   const added = await withMediaCompressingLock(null, () => preparePhotoFiles(files, remaining));
+  if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) {
+    cleanupLocalThumbUrls();
+    return;
+  }
   if (!added.length) return;
 
   const task = state.openTasks.find(t => t.id === taskId);
-  if (task) {
+  if (!task) {
+    cleanupLocalThumbUrls();
+    return;
+  }
+  {
     if (!Array.isArray(task.media)) task.media = getTaskMedia(task);
     added.forEach(m => {
       task.media.push({
@@ -490,7 +526,11 @@ function renderCompleteMediaGrid() {
 
 function removeCompleteMedia(idx) {
   haptic('light');
-  ui.completeReportMediaItems.splice(idx, 1);
+  const removed = ui.completeReportMediaItems.splice(idx, 1);
+  if (removed.length && removed[0] && removed[0].id) {
+    delete localThumbUrls[removed[0].id];
+  }
+  cleanupLocalThumbUrls();
   renderCompleteMediaGrid();
 }
 
@@ -518,7 +558,11 @@ function renderVisitReportMediaGrid() {
 
 function removeVisitReportMedia(idx) {
   haptic('light');
-  ui.visitReportMediaItems.splice(idx, 1);
+  const removed = ui.visitReportMediaItems.splice(idx, 1);
+  if (removed.length && removed[0] && removed[0].id) {
+    delete localThumbUrls[removed[0].id];
+  }
+  cleanupLocalThumbUrls();
   renderVisitReportMediaGrid();
 }
 
@@ -562,10 +606,15 @@ async function handleVisitReportMediaFiles(files) {
     return;
   }
 
+  const epoch = syncRuntime.sessionEpoch;
   const takeCount = Math.min(files.length, remaining);
   showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
   await withMediaCompressingLock('visitReportSubmitBtn', async () => {
     const added = await preparePhotoFiles(files, remaining);
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) {
+      cleanupLocalThumbUrls();
+      return;
+    }
     if (added.length) {
       added.forEach(m => { m.role = 'result'; });
       ui.visitReportMediaItems.push(...added);
@@ -755,10 +804,15 @@ async function handleCompleteMediaFiles(files) {
     return;
   }
 
+  const epoch = syncRuntime.sessionEpoch;
   const takeCount = Math.min(files.length, remaining);
   showToast(takeCount > 1 ? `Сжимаю фото (${takeCount})...` : 'Сжимаю фото...');
   await withMediaCompressingLock('completeReportSubmitBtn', async () => {
     const added = await preparePhotoFiles(files, remaining);
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) {
+      cleanupLocalThumbUrls();
+      return;
+    }
     if (added.length) {
       added.forEach(m => { m.role = 'result'; });
       ui.completeReportMediaItems.push(...added);

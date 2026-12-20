@@ -1,4 +1,4 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.4.0) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.4.1) ===
 
 import {
   closeConfirmModal, closeSheetModal, flushAllPendingCompletions, flushOutbox,
@@ -6,15 +6,15 @@ import {
   isCapacitorEnv, isTelegramEnv, loadData, needsStandaloneLogin,
   normalizeStore, saveCache, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime, triggerResumeSync
-} from './sync.js?v=2.4.0';
-import { PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, ui } from './ui-state.js?v=2.4.0';
-import { closeLightbox } from './lightbox.js?v=2.4.0';
+} from './sync.js?v=2.4.1';
+import { PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, ui } from './ui-state.js?v=2.4.1';
+import { closeLightbox } from './lightbox.js?v=2.4.1';
 import {
   closeArchiveSearchBar, closeArchiveView, closeModal, closePhotoSourceDialog,
   closeStoreDetailView, closeStoresSearchBar, finishOnboardingFlow, flushRouteReorder,
   isModalDirty, isRouteDragRunning, markOnboardingCompleted, renderAll,
   renderRouteScreen, requestCloseModal
-} from './router.js?v=2.4.0';
+} from './router.js?v=2.4.1';
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;
@@ -334,6 +334,17 @@ if (isCapacitorEnv && window.Capacitor?.Plugins?.App?.addListener) {
 
 if (!isTelegramEnv && !isCapacitorEnv) {
   window.addEventListener('popstate', () => {
+    if (isAnyOverlayOpen() && !needsStandaloneLogin()) {
+      const hadStoreId = state.selectedStoreId;
+      const wasArchive = state.tab === 'archive';
+      handleSystemBack();
+      if (hadStoreId) {
+        try { history.pushState({ view: 'store', id: hadStoreId }, ''); } catch (_) {}
+      } else if (wasArchive) {
+        try { history.pushState({ view: 'archive' }, ''); } catch (_) {}
+      }
+      return;
+    }
     if (state.selectedStoreId) {
       closeStoreDetailView(true);
     } else if (state.tab === 'archive') {

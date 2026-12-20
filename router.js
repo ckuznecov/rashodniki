@@ -1,16 +1,16 @@
-// === РОУТЕР, НАВИГАЦИЯ, МОДАЛКИ И РЕЕСТР ЭКРАНОВ ReCon (v2.4.0) ===
+// === РОУТЕР, НАВИГАЦИЯ, МОДАЛКИ И РЕЕСТР ЭКРАНОВ ReCon (v2.4.1) ===
 
 import {
-  canSwitchCities, closeSheetModal, confirmDialog, esc,
+  canSwitchCities, cleanupLocalThumbUrls, closeSheetModal, confirmDialog, esc,
   getAllowedCities, getCurrentUser, haptic, isCapacitorEnv,
   isEmulatingTechnician, isRealAdmin, isTelegramEnv, needsStandaloneLogin,
   renderOutboxBanner, shortCityLabel, state, tg
-} from './sync.js?v=2.4.0';
-import { getFilteredStores, getMyRouteStoresRaw } from './domain.js?v=2.4.0';
+} from './sync.js?v=2.4.1';
+import { getFilteredStores, getMyRouteStoresRaw } from './domain.js?v=2.4.1';
 import {
   EMPTY_ICONS, dirtyViews, markAllViewsDirty, renderEmpty,
   resetSearchQueries, ui
-} from './ui-state.js?v=2.4.0';
+} from './ui-state.js?v=2.4.1';
 
 const screenHandlers = {};
 
@@ -33,10 +33,6 @@ function refreshStoreDetailView() {
 
 function flushRouteReorder() {
   return screenHandlers.flushPendingRouteReorder?.();
-}
-
-function flushRoutePicker() {
-  return screenHandlers.flushPendingRoutePicker?.();
 }
 
 function isRouteDragRunning() {
@@ -568,6 +564,23 @@ function cleanupModalStateOnClose(modalId) {
   delete modalInitialSnapshots[modalId];
   if (modalId === 'bulkDetailModal') {
     ui.bulkDetailEditing = false;
+  } else if (modalId === 'taskModal') {
+    ui.modalMediaItems = [];
+    ui.editingTaskId = null;
+    ui.taskModalTargetStoreId = null;
+    cleanupLocalThumbUrls();
+  } else if (modalId === 'completeReportModal') {
+    ui.completeReportTaskId = null;
+    ui.completeReportMediaItems = [];
+    cleanupLocalThumbUrls();
+  } else if (modalId === 'visitReportModal') {
+    ui.visitReportStoreId = null;
+    ui.visitReportMediaItems = [];
+    cleanupLocalThumbUrls();
+  } else if (modalId === 'bulkTaskModal') {
+    ui.bulkPhotoBase64 = '';
+    ui.bulkSelectedStoreIds = new Set();
+    cleanupLocalThumbUrls();
   }
 }
 

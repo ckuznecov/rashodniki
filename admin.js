@@ -1,26 +1,27 @@
-// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.4.0) ===
+// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.4.1) ===
 
 import {
-  canSwitchCities, confirmDialog, esc, findAnyStore,
-  getAllAdminCities, getAllowedCities, getCurrentUser, getEffectiveTechCity,
-  haptic, isEmulatingTechnician, isRealAdmin, isRealLeader,
-  isStoreInRouteToday, makeId, nowLocalStr, offlineToast,
-  openSheetModal, preparePhotoFiles, queueAction, saveAdminPrefs,
-  saveCache, shortCityLabel, showToast, state
-} from './sync.js?v=2.4.0';
+  canSwitchCities, cancelUnsentBulkTaskInOutbox, cleanupLocalThumbUrls, confirmDialog,
+  esc, findAnyStore, getAllAdminCities, getAllowedCities,
+  getCurrentUser, getEffectiveTechCity, haptic, isEmulatingTechnician,
+  isRealAdmin, isRealLeader, isStoreInRouteToday, makeId,
+  needsStandaloneLogin, nowLocalStr, offlineToast, openSheetModal,
+  preparePhotoFiles, queueAction, saveAdminPrefs, saveCache,
+  shortCityLabel, showToast, state, syncRuntime
+} from './sync.js?v=2.4.1';
 import {
   getFilteredStores, getStoreVisitInfo, getTodayDatePrefixRu, getUserInitials,
   isVisitReportTask, parseStoreDateParts, pluralStores
-} from './domain.js?v=2.4.0';
+} from './domain.js?v=2.4.1';
 import {
   CHECK_ICON, EDIT_ICON, PLUS_ICON, TRASH_ICON,
   dirtyViews, isActionDebounced, resetSearchQueries, ui,
   withMediaCompressingLock
-} from './ui-state.js?v=2.4.0';
+} from './ui-state.js?v=2.4.1';
 import {
-  captureModalSnapshot, closeModal, modalInitialSnapshots, openStoreDetailView,
-  renderAll, switchTab
-} from './router.js?v=2.4.0';
+  captureModalSnapshot, closeModal, isModalDirty, modalInitialSnapshots,
+  openStoreDetailView, renderAll, switchTab
+} from './router.js?v=2.4.1';
 
 // === ШАПКА, ПЕРЕКЛЮЧАТЕЛЬ ГОРОДОВ И ДАШБОРД УПРАВЛЕНИЯ ===
 
@@ -75,7 +76,7 @@ function updateTopbarBrandUI() {
   }
 
   if (archiveCityEl) {
-    const showArchCity = canPickCity && (emulTech || (state.selectedCity && state.selectedCity !== 'all'));
+    const showArchCity = canPickCity && (realAdmin || emulTech || (state.selectedCity && state.selectedCity !== 'all'));
     archiveCityEl.textContent = showArchCity ? chipText : '';
     archiveCityEl.classList.toggle('hidden', !showArchCity);
   }
@@ -109,11 +110,15 @@ function renderCitySwitchModal() {
   const cities = realAdmin ? getAllAdminCities() : getAllowedCities();
   const activeCity = emulTech ? getEffectiveTechCity() : state.selectedCity;
 
+  const isArchiveCtx = state.tab === 'archive' && !state.selectedStoreId;
+  const sourceStores = isArchiveCtx ? state.archivedStores : state.stores;
   const tasksByStore = {};
-  state.openTasks.forEach(t => {
-    if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
-    tasksByStore[t.store_id].push(t);
-  });
+  if (!isArchiveCtx) {
+    state.openTasks.forEach(t => {
+      if (!tasksByStore[t.store_id]) tasksByStore[t.store_id] = [];
+      tasksByStore[t.store_id].push(t);
+    });
+  }
 
   const rows = [];
   if (!emulTech) {
@@ -124,7 +129,7 @@ function renderCitySwitchModal() {
           <span class="admin-city-name">Все города</span>
         </span>
         <span class="admin-city-right">
-          <span class="admin-city-count">${state.stores.length}</span>
+          <span class="admin-city-count">${sourceStores.length}</span>
           ${isAllActive ? `<span class="admin-city-check">${CHECK_ICON}</span>` : ''}
         </span>
       </button>
@@ -132,14 +137,16 @@ function renderCitySwitchModal() {
   }
 
   cities.forEach(city => {
-    const cityStores = state.stores.filter(s => s.city === city);
+    const cityStores = sourceStores.filter(s => s.city === city);
     let hasNeed = false;
     let hasUrgent = false;
-    cityStores.forEach(s => {
-      const ts = tasksByStore[s.id] || [];
-      if (ts.length) hasNeed = true;
-      if (ts.some(t => t.urgent)) hasUrgent = true;
-    });
+    if (!isArchiveCtx) {
+      cityStores.forEach(s => {
+        const ts = tasksByStore[s.id] || [];
+        if (ts.length) hasNeed = true;
+        if (ts.some(t => t.urgent)) hasUrgent = true;
+      });
+    }
     const dotHtml = hasUrgent
       ? '<span class="city-pill-dot is-urgent"></span>'
       : (hasNeed ? '<span class="city-pill-dot"></span>' : '');
@@ -159,7 +166,7 @@ function renderCitySwitchModal() {
     `);
   });
 
-  const unassignedCount = state.stores.filter(s => !s.city).length;
+  const unassignedCount = sourceStores.filter(s => !s.city).length;
   if (!emulTech && unassignedCount > 0) {
     const isNoneActive = activeCity === '__none__';
     rows.push(`
@@ -744,6 +751,7 @@ function approveUser(targetId) {
 
 function toggleUserBlocked(targetId, shouldBlock) {
   if (!isRealAdmin()) return;
+  if (isActionDebounced('block_user_' + targetId, 500)) return;
   const user = (state.team || []).find(u => String(u.id) === String(targetId));
   if (!user || user.isAdmin) return;
 
@@ -837,16 +845,23 @@ function renderBulkPhotoUI() {
 function clearBulkPhoto() {
   haptic('light');
   ui.bulkPhotoBase64 = '';
+  cleanupLocalThumbUrls();
   renderBulkPhotoUI();
 }
 
 async function handleBulkPhotoFiles(files) {
-  if (!files || !files.length) return;
+  if (!files || !files.length || needsStandaloneLogin()) return;
+  const epoch = syncRuntime.sessionEpoch;
   showToast('Сжимаю фото...');
   await withMediaCompressingLock('bulkSubmitBtn', async () => {
     const added = await preparePhotoFiles([files[0]], 1);
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) {
+      cleanupLocalThumbUrls();
+      return;
+    }
     if (added.length) {
       ui.bulkPhotoBase64 = added[0].file_base64;
+      cleanupLocalThumbUrls();
       renderBulkPhotoUI();
     }
   });
@@ -1062,10 +1077,17 @@ function saveBulkDetailEdit() {
 
 function openBulkDetailStore(storeId, targetTab) {
   if (!storeId) return;
-  ui.bulkDetailEditing = false;
-  delete modalInitialSnapshots['bulkDetailModal'];
-  closeModal('bulkDetailModal');
-  openStoreDetailView(storeId, targetTab || 'open');
+  const proceed = () => {
+    ui.bulkDetailEditing = false;
+    delete modalInitialSnapshots['bulkDetailModal'];
+    closeModal('bulkDetailModal');
+    openStoreDetailView(storeId, targetTab || 'open');
+  };
+  if (isModalDirty('bulkDetailModal')) {
+    confirmDialog('Закрыть без сохранения изменений?', proceed, { okText: 'Закрыть', danger: true });
+    return;
+  }
+  proceed();
 }
 
 function renderBulkDetailModalContent() {
@@ -1203,10 +1225,16 @@ function deleteBulkTaskBatch(batchId) {
       delete modalInitialSnapshots['bulkDetailModal'];
       closeModal('bulkDetailModal');
     }
+    const canceledLocally = cancelUnsentBulkTaskInOutbox(batchId);
+    if (!canceledLocally) {
+      cleanupLocalThumbUrls();
+    }
     saveCache();
     renderAll();
     showToast('Задача удалена');
-    queueAction({ action: 'deleteBulkTask', batch_id: batchId }, 'Удаление задачи');
+    if (!canceledLocally) {
+      queueAction({ action: 'deleteBulkTask', batch_id: batchId }, 'Удаление задачи');
+    }
   }, { okText: 'Удалить', danger: true });
 }
 

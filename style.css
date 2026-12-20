@@ -1,5 +1,5 @@
 /* ===========================================================================
-   ReCon · Precision Monochrome Stylesheet (v2.4.0)
+   ReCon · Precision Monochrome Stylesheet (v2.4.1)
    Architecture: tokens -> reset -> layout -> components -> views -> modals
    =========================================================================== */
 
@@ -262,7 +262,7 @@ textarea:focus-visible { outline-offset: 2px; outline: none; }
 }
 .container { padding: 12px 16px 24px; }
 .topbar { position: sticky; top: 0; z-index: var(--z-topbar); background: var(--header-bg); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); overflow: hidden; padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px; border-bottom: 1px solid var(--border); }
-.topbar-row-compact { display: flex; align-items: center; justify-content: space-between; min-height: 40px; height: 40px; gap: 8px; }
+.topbar-row-compact { display: flex; align-items: center; justify-content: space-between; min-height: 40px; gap: 8px; }
 .topbar-section-left { display: flex; flex-direction: column; justify-content: center; min-width: 0; flex: 1; }
 .topbar-title-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .topbar-section-title { font-family: var(--font-display); color: var(--text); user-select: none; -webkit-user-select: none; font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -273,7 +273,6 @@ textarea:focus-visible { outline-offset: 2px; outline: none; }
   font-weight: 600;
   gap: 5px;
   cursor: pointer;
-  box-shadow: var(--card-shadow);
   transition: transform 0.12s ease, background 0.14s ease, color 0.14s ease;
   width: 40px;
   height: 40px;
@@ -305,7 +304,11 @@ textarea:focus-visible { outline-offset: 2px; outline: none; }
   background: var(--header-bg);
 }
 .detail-topbar-title { min-width: 0; font-family: var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(4px); transition: opacity 0.18s ease, transform 0.18s ease; pointer-events: none; font-size: 15px; font-weight: 600; letter-spacing: -0.015em; color: var(--text); }
-.detail-topbar-city { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: var(--r-pill); background: var(--surface-subtle); color: var(--text-sec); border: 1px solid var(--border); }
+:where(#archiveTopbarCity) { background: transparent; border: none; font: inherit; color: inherit; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.detail-topbar-city { font-size: 11px; font-weight: 600; line-height: 1.35; padding: 3px 8px; border-radius: var(--r-pill); background: var(--surface-subtle); color: var(--text-sec); border: 1px solid var(--border); }
+button.detail-topbar-city { font-family: inherit; cursor: pointer; position: relative; }
+button.detail-topbar-city::after { content: ""; position: absolute; inset: -8px -4px; }
+button.detail-topbar-city:active { transform: scale(0.95); background: var(--surface-press); }
 .detail-bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bottom-bar-bg); border-top: 1px solid var(--border); }
 .main-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)); gap: 4px; background: var(--bottom-bar-bg); border-top: 1px solid var(--border); }
 .bottom-nav-btn { border: none; background: transparent; padding: 2px 6px; margin: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: inherit; transition: color 0.16s ease, transform 0.12s ease; color: var(--text-muted); }
@@ -722,7 +725,7 @@ body.modal-open .detail-bottom-bar { backdrop-filter: none; -webkit-backdrop-fil
 .city-choice-btn:active { transform: scale(0.96); }
 .store-filter-pill:active { transform: scale(0.96); }
 .part-tag-urgent::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--danger-solid); flex-shrink: 0; }
-.store-filter-pill.is-urgent-filter.active .store-filter-count { color: var(--danger); }
+.store-filter-pill.is-urgent-filter.active .store-filter-count { color: inherit; opacity: 0.72; }
 .settings-row-icon.is-spinning svg { animation: spin 0.9s linear infinite; }
 .inline-search-clear:active { background: var(--surface-press); }
 .inline-search-cancel:active { opacity: 0.72; }
@@ -733,7 +736,7 @@ body.modal-open .detail-bottom-bar { backdrop-filter: none; -webkit-backdrop-fil
 .input:focus { background: var(--surface); border-color: var(--border-strong); box-shadow: none; }
 .textarea:focus { background: var(--surface); border-color: var(--border-strong); box-shadow: none; }
 .inline-search-field:focus-within { box-shadow: 0 0 0 2px var(--accent-soft); border-color: var(--border-strong); }
-.store-filter-pill.active .store-filter-count { color: var(--accent-tint); opacity: 0.8; }
+.store-filter-pill.active .store-filter-count { color: inherit; opacity: 0.72; }
 .store-filter-pill .city-pill-dot.is-urgent { background: var(--danger-solid); }
 .store-filter-pill.active .city-pill-dot { background: var(--warn); }
 .store-filter-pill.active .city-pill-dot.is-urgent { background: var(--danger-solid); }
@@ -948,7 +951,6 @@ body.modal-open .detail-bottom-bar { backdrop-filter: none; -webkit-backdrop-fil
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  box-shadow: var(--card-shadow);
   transition: transform 0.12s, background 0.12s;
   height: 40px;
   min-height: 40px;
@@ -969,7 +971,6 @@ body.modal-open .detail-bottom-bar { backdrop-filter: none; -webkit-backdrop-fil
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: var(--card-shadow);
   transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
   width: 40px;
   height: 40px;
@@ -1209,8 +1210,6 @@ body.modal-open .detail-bottom-bar { backdrop-filter: none; -webkit-backdrop-fil
 .shift-route-btn svg { width: 15px; height: 15px; flex-shrink: 0; display: block; }
 .detail-address-row .detail-address-pill { flex: 1; min-width: 0; }
 .detail-address-copy-btn svg { width: 16.5px; height: 16.5px; display: block; }
-.detail-bottom-row .btn-add-task-fixed { flex: 1; min-width: 0; padding: 12px 10px; font-size: 14px; gap: 5px; white-space: nowrap; }
-.detail-bottom-row .btn-photo-start-fixed { width: 48px; border-radius: 14px; }
 .visit-finish-dismiss::after { content: ""; position: absolute; inset: -7px; }
 .task-header-actions .icon-btn { width: 38px; height: 38px; background: transparent; border: none; color: var(--text-sec); }
 .btn-confirm svg { width: 15px; height: 15px; color: var(--success); flex-shrink: 0; }
@@ -1527,7 +1526,6 @@ body.modal-open .detail-bottom-bar { backdrop-filter: none; -webkit-backdrop-fil
 }
 .route-order-num svg { width: 15px; height: 15px; display: block; }
 .route-ctrl-btn svg { width: 15px; height: 15px; display: block; }
-.route-header-bar .btn-route-pick-inline { padding: 6px 11px; font-size: 12.5px; }
 .route-quick-start-icon svg { width: 17px; height: 17px; display: block; }
 .colleagues-toggle-left svg { width: 16px; height: 16px; color: var(--hint); flex-shrink: 0; }
 .colleagues-toggle-chevron svg { width: 16px; height: 16px; display: block; }
@@ -1595,7 +1593,7 @@ body.is-route-dragging { user-select: none; -webkit-user-select: none; }
 .route-group-list .card.route-card:active { background: var(--surface-subtle); transform: none; }
 .route-card .map-circle-btn:active { background: var(--surface-press); color: var(--text); }
 .route-ctrl-btn.is-icon-remove:active { background: var(--danger-soft); color: var(--danger); }
-.route-edit-actions .route-ctrl-btn { padding: 0; width: 36px; min-width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-sec); }
+.route-edit-actions .route-ctrl-btn:not(.is-icon-remove) { padding: 0; width: var(--tap-min); min-width: var(--tap-min); height: var(--tap-min); border-radius: var(--r-sm); background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-sec); }
 
 /* === 5.5 VIEW: ADMIN — Управление, KPI, массовые задачи и лента событий === */
 .admin-city-row {
@@ -1953,8 +1951,6 @@ body.is-route-dragging { user-select: none; -webkit-user-select: none; }
 .route-picker-check svg { width: 14px; height: 14px; display: block; }
 .picker-mini-tag svg { width: 11px; height: 11px; display: block; }
 .bulk-photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
-#taskModal .photo-picker-btn { margin-bottom: 12px; }
-#completeReportModal .photo-picker-btn { margin-bottom: 12px; }
 .lb-top-left .lb-counter { position: static; }
 .lightbox-delete svg { width: 18px; height: 18px; display: block; }
 .bulk-detail-act-btn svg { width: 14.5px; height: 14.5px; display: block; flex-shrink: 0; }

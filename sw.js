@@ -1,30 +1,29 @@
-const CACHE_NAME = 'recon-shell-v2.4.0';
+const CACHE_NAME = 'recon-shell-v2.4.1';
 const NAV_NET_TIMEOUT_MS = 1200;
 const SHELL_URLS = [
   './',
   './index.html',
-  './style.css?v=2.4.0',
-  './sync.js?v=2.4.0',
-  './domain.js?v=2.4.0',
-  './ui-state.js?v=2.4.0',
-  './lightbox.js?v=2.4.0',
-  './router.js?v=2.4.0',
-  './profile.js?v=2.4.0',
-  './admin.js?v=2.4.0',
-  './route.js?v=2.4.0',
-  './tasks.js?v=2.4.0',
-  './stores.js?v=2.4.0',
-  './store-detail.js?v=2.4.0',
-  './events.js?v=2.4.0',
-  './main.js?v=2.4.0'
+  './style.css?v=2.4.1',
+  './sync.js?v=2.4.1',
+  './domain.js?v=2.4.1',
+  './ui-state.js?v=2.4.1',
+  './lightbox.js?v=2.4.1',
+  './router.js?v=2.4.1',
+  './profile.js?v=2.4.1',
+  './admin.js?v=2.4.1',
+  './route.js?v=2.4.1',
+  './tasks.js?v=2.4.1',
+  './stores.js?v=2.4.1',
+  './store-detail.js?v=2.4.1',
+  './events.js?v=2.4.1',
+  './main.js?v=2.4.1'
 ];
 
 self.addEventListener('install', event => {
-  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(SHELL_URLS))
-      .catch(() => {})
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -57,7 +56,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Версионированные ассеты (?v=2.4.0) неизменяемы — отдаём Cache-First мгновенно
+  // Версионированные ассеты (?v=2.4.1) неизменяемы — отдаём Cache-First мгновенно
   const isVersionedAsset = url.searchParams.has('v') && req.mode !== 'navigate';
   if (isVersionedAsset) {
     event.respondWith((async () => {
@@ -82,10 +81,9 @@ self.addEventListener('fetch', event => {
     const cachedPromise = matchCachedFallback(req);
     const networkPromise = fetch(req, { cache: 'no-cache' })
       .then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy)).catch(() => {});
-        }
+        if (!res || !res.ok) return null;
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(req, copy)).catch(() => {});
         return res;
       })
       .catch(() => null);

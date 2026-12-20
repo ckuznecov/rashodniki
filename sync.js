@@ -4,6 +4,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbyh8Jo7d2fNrPTlWxQNOqwc
 const CACHE_KEY = 'recon_cache_v1';
 const AUTH_USER_KEY = 'recon_auth_user_id_v1';
 const AUTH_TOKEN_KEY = 'recon_auth_token_v1';
+const AUTH_EXPIRED_KEY = 'recon_auth_expired_v1';
 const ADMIN_PREFS_KEY = 'recon_admin_prefs_v1';
 const THEME_PREF_KEY = 'recon_theme_pref_v1';
 const ONBOARDING_DONE_KEY = 'recon_onboarding_v1_done';
@@ -15,7 +16,7 @@ const MAPS_ALLOWED_HOSTS = ['yandex.ru', 'ya.ru', 'maps.app.goo.gl', '2gis.ru', 
 const OUTBOX_RETRY_DELAYS_MS = [5000, 15000, 45000];
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.4.0)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.4.1)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -54,13 +55,28 @@ function getSavedAuthToken() {
 
 function setSavedAuthToken(tok) {
   try {
-    if (tok) localStorage.setItem(AUTH_TOKEN_KEY, String(tok).trim());
-    else localStorage.removeItem(AUTH_TOKEN_KEY);
+    if (tok) {
+      localStorage.setItem(AUTH_TOKEN_KEY, String(tok).trim());
+      localStorage.removeItem(AUTH_EXPIRED_KEY);
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch (_) {}
+}
+
+function isAuthExpiredFlag() {
+  try { return localStorage.getItem(AUTH_EXPIRED_KEY) === '1'; } catch (_) { return false; }
+}
+
+function setAuthExpiredFlag(expired) {
+  try {
+    if (expired) localStorage.setItem(AUTH_EXPIRED_KEY, '1');
+    else localStorage.removeItem(AUTH_EXPIRED_KEY);
   } catch (_) {}
 }
 
 function hasLegacyStandaloneSession() {
-  return !isTelegramEnv && Boolean(getSavedAuthUserId()) && !getSavedAuthToken();
+  return !isTelegramEnv && Boolean(getSavedAuthUserId()) && !getSavedAuthToken() && !isAuthExpiredFlag();
 }
 
 function needsStandaloneLogin() {
@@ -85,7 +101,35 @@ function handleServerAuthRequired(errMsg) {
   }
   bumpSessionEpoch();
   stopAutoSync();
+  clearAllPendingTimers();
   setSavedAuthToken('');
+  setAuthExpiredFlag(true);
+  try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
+  state.stores = [];
+  state.archivedStores = [];
+  state.openTasks = [];
+  state.archive = [];
+  state.archiveTotals = {};
+  state.technicians = {};
+  state.team = [];
+  state.selectedStoreId = null;
+  state.dataVer = '';
+  state.telemostUrl = '';
+  state.currentUser = {
+    id: '',
+    name: '',
+    city: '',
+    cities: [],
+    isAdmin: false,
+    isLeader: false,
+    roleLabel: '',
+    accessStatus: 'loading',
+    tgNotify: false
+  };
+  loadedFullArchiveStoreIds.clear();
+  sentViewTaskIds.clear();
+  syncRuntime.hasRenderedData = false;
+  syncRuntime.lastSyncCompletedAt = 0;
   uiHooks.showAuthScreen?.(errMsg || 'Сессия истекла — запроси новый код командой /code в боте');
 }
 
@@ -212,6 +256,10 @@ function cancelOutboxRetryTimer(resetAttempt = false) {
 
 function bumpSessionEpoch() {
   syncRuntime.sessionEpoch += 1;
+  syncRuntime.isFlushing = false;
+  syncRuntime.isLoadingData = false;
+  syncRuntime.outbox.forEach(it => { if (it) it.inFlight = false; });
+  setSyncing(false);
   cancelOutboxRetryTimer(true);
   return syncRuntime.sessionEpoch;
 }
@@ -864,7 +912,7 @@ function saveCache() {
     cities: state.cities || DEFAULT_CITIES,
     currentUser: state.currentUser,
     dataVer: state.dataVer || '',
-    telemostUrl: isSafeExternalUrl(state.telemostUrl, TELEMOST_ALLOWED_HOSTS) ? state.telemostUrl : ''
+    telemostUrl: isSafeExternalUrl(state.telemostUrl, TELEMOST_ALLOWED_HOSTS, true) ? state.telemostUrl : ''
   };
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
@@ -898,7 +946,7 @@ function loadCache() {
     state.cities = (Array.isArray(parsed.cities) && parsed.cities.length) ? parsed.cities : [...DEFAULT_CITIES];
     if (parsed.currentUser) state.currentUser = parsed.currentUser;
     state.dataVer = String(parsed.dataVer || '').trim();
-    state.telemostUrl = (typeof parsed.telemostUrl === 'string' && isSafeExternalUrl(parsed.telemostUrl, TELEMOST_ALLOWED_HOSTS))
+    state.telemostUrl = (typeof parsed.telemostUrl === 'string' && isSafeExternalUrl(parsed.telemostUrl, TELEMOST_ALLOWED_HOSTS, true))
       ? parsed.telemostUrl.trim()
       : '';
     state.stores = (parsed.stores || []).map(normalizeStore);
@@ -1000,6 +1048,20 @@ function mergeFailedOutboxOverlay(prevStores, prevOpenTasks, prevArchive) {
       if (!targetTask.photo_url) targetTask.photo_url = prevMediaItem.url || '';
     }
   });
+
+  // 4. Сохраняем локально созданные массовые задачи, чьё addBulkTask изолировано с ошибкой
+  failedItems.forEach(it => {
+    if (it.payload.action !== 'addBulkTask' || !it.payload.batch_id) return;
+    const bid = String(it.payload.batch_id);
+    const prevBulkTasks = prevOpenTasks.filter(t => String(t.batch_id || '') === bid);
+    prevBulkTasks.forEach(pt => {
+      const tid = String(pt.id || '');
+      const exists = state.openTasks.some(t => String(t.id) === tid) || state.archive.some(t => String(t.id) === tid);
+      if (!exists) {
+        state.openTasks.push(pt);
+      }
+    });
+  });
 }
 
 function applyServerData(data) {
@@ -1026,7 +1088,7 @@ function applyServerData(data) {
     state.dataVer = data.ver.trim();
   }
   if (Object.prototype.hasOwnProperty.call(data, 'telemostUrl')) {
-    state.telemostUrl = (typeof data.telemostUrl === 'string' && isSafeExternalUrl(data.telemostUrl, TELEMOST_ALLOWED_HOSTS))
+    state.telemostUrl = (typeof data.telemostUrl === 'string' && isSafeExternalUrl(data.telemostUrl, TELEMOST_ALLOWED_HOSTS, true))
       ? data.telemostUrl.trim()
       : '';
   }
@@ -1045,8 +1107,25 @@ function applyServerData(data) {
     state.openTasks = data.openTasks.map(normalizeTask);
   }
   if (Array.isArray(data.archive)) {
-    state.archive = data.archive.map(normalizeTask);
-    loadedFullArchiveStoreIds.clear();
+    const activeStoreId = state.selectedStoreId ? String(state.selectedStoreId) : '';
+    const keepActiveFull = Boolean(activeStoreId && loadedFullArchiveStoreIds.has(activeStoreId));
+    const nextArchive = data.archive.map(normalizeTask);
+    if (keepActiveFull) {
+      const incomingIds = new Set(nextArchive.map(t => String(t.id || '')));
+      const openIds = new Set(state.openTasks.map(t => String(t.id || '')));
+      const mergedOldForActive = prevArchive.filter(t =>
+        String(t.store_id || '') === activeStoreId &&
+        t.id &&
+        !incomingIds.has(String(t.id)) &&
+        !openIds.has(String(t.id))
+      );
+      state.archive = mergedOldForActive.length ? [...nextArchive, ...mergedOldForActive] : nextArchive;
+      loadedFullArchiveStoreIds.clear();
+      loadedFullArchiveStoreIds.add(activeStoreId);
+    } else {
+      state.archive = nextArchive;
+      loadedFullArchiveStoreIds.clear();
+    }
   }
   if (data.archiveTotals && typeof data.archiveTotals === 'object') {
     state.archiveTotals = data.archiveTotals;
@@ -1109,12 +1188,16 @@ function formatAddressWithCity(addr, city) {
 }
 
 
-function isSafeExternalUrl(raw, allowedHosts = null) {
+function isSafeExternalUrl(raw, allowedHosts = null, requireHttps = false) {
   const clean = String(raw || '').trim();
   if (!clean) return false;
   try {
     const parsed = new URL(clean);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    if (requireHttps) {
+      if (parsed.protocol !== 'https:') return false;
+    } else if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return false;
+    }
     if (Array.isArray(allowedHosts) && allowedHosts.length > 0) {
       const host = parsed.hostname.toLowerCase();
       return allowedHosts.some(h => host === h || host.endsWith('.' + h));
@@ -1126,11 +1209,11 @@ function isSafeExternalUrl(raw, allowedHosts = null) {
 }
 
 function hasValidTelemostUrl() {
-  return isSafeExternalUrl(state.telemostUrl, TELEMOST_ALLOWED_HOSTS);
+  return isSafeExternalUrl(state.telemostUrl, TELEMOST_ALLOWED_HOSTS, true);
 }
 
-function openExternalUrl(url, allowedHosts = null) {
-  if (!isSafeExternalUrl(url, allowedHosts)) return false;
+function openExternalUrl(url, allowedHosts = null, requireHttps = false) {
+  if (!isSafeExternalUrl(url, allowedHosts, requireHttps)) return false;
   const safeUrl = String(url).trim();
   if (tg && typeof tg.openLink === 'function') {
     tg.openLink(safeUrl);
@@ -1142,12 +1225,12 @@ function openExternalUrl(url, allowedHosts = null) {
 
 function openYandexTelemost(customUrl) {
   const candidate = String(customUrl || state.telemostUrl || '').trim();
-  if (!isSafeExternalUrl(candidate, TELEMOST_ALLOWED_HOSTS)) {
+  if (!isSafeExternalUrl(candidate, TELEMOST_ALLOWED_HOSTS, true)) {
     showToast('Ссылка на Телемост не настроена');
     return;
   }
   haptic('light');
-  openExternalUrl(candidate, TELEMOST_ALLOWED_HOSTS);
+  openExternalUrl(candidate, TELEMOST_ALLOWED_HOSTS, true);
 }
 
 function openYandexMaps(storeId, e) {
@@ -1371,16 +1454,14 @@ function renderOutboxBanner() {
   if (pendingItems.length > 0) {
     const firstPending = pendingItems[0];
     const isOffline = navigator.onLine === false;
-    const retryWaitSec = (!isOffline && syncRuntime.nextRetryAt > Date.now())
-      ? Math.max(1, Math.ceil((syncRuntime.nextRetryAt - Date.now()) / 1000))
-      : 0;
+    const hasScheduledRetry = !isOffline && syncRuntime.nextRetryAt > Date.now();
     const countText = pendingItems.length > 1 ? ` (${pendingItems.length})` : '';
     const statusText = isOffline
       ? 'Нет интернета'
-      : (retryWaitSec > 0
-        ? `Повтор через ${retryWaitSec} сек`
+      : (hasScheduledRetry
+        ? 'Повтор скоро…'
         : (syncRuntime.retryReason || 'Ожидает отправки'));
-    const subPrefix = (!isOffline && retryWaitSec > 0 && syncRuntime.retryReason)
+    const subPrefix = (!isOffline && hasScheduledRetry && syncRuntime.retryReason)
       ? `${syncRuntime.retryReason} · `
       : '';
     const failedNote = failedItems.length > 0 ? ` · ошибок: ${failedItems.length}` : '';
@@ -1440,6 +1521,9 @@ function isDirectDependentOutboxItem(parent, candidate) {
     if (cAct === 'reorderRoute' && Array.isArray(candidate.payload.store_ids)) {
       if (candidate.payload.store_ids.some(id => String(id) === sid)) return true;
     }
+    if (cAct === 'addBulkTask' && Array.isArray(candidate.payload.store_ids)) {
+      if (candidate.payload.store_ids.some(id => String(id) === sid)) return true;
+    }
   }
 
   if (pAct === 'addTask' && parent.payload.id) {
@@ -1449,6 +1533,13 @@ function isDirectDependentOutboxItem(parent, candidate) {
        cAct === 'editTask' || cAct === 'deleteTask' || cAct === 'restoreTask' || cAct === 'removeTaskMedia') &&
       String(candidate.payload.task_id || '') === tid
     ) {
+      return true;
+    }
+  }
+
+  if (pAct === 'completeTask' && parent.payload.task_id) {
+    const tid = String(parent.payload.task_id);
+    if ((cAct === 'addTaskMedia' || cAct === 'addTaskPhoto') && String(candidate.payload.task_id || '') === tid) {
       return true;
     }
   }
@@ -1554,12 +1645,12 @@ function isOutboxPhotoItem(item) {
   return Boolean(item && item.payload && (item.payload.file_base64 || item.payload.photo_base64));
 }
 
-function getNextOutboxBatch() {
+function getNextOutboxBatch(singleOnly = false) {
   const firstIdx = syncRuntime.outbox.findIndex(it => it && !it.failed && !it.inFlight);
   if (firstIdx === -1) return [];
 
   const first = syncRuntime.outbox[firstIdx];
-  if (isOutboxPhotoItem(first)) return [first];
+  if (singleOnly || isOutboxPhotoItem(first)) return [first];
 
   const batch = [first];
   for (let i = firstIdx + 1; i < syncRuntime.outbox.length && batch.length < 20; i++) {
@@ -1644,6 +1735,7 @@ async function flushOutbox(forceRetry = false, options = {}) {
   let lastServerData = null;
   let sentAnything = false;
   let lastShownPermError = '';
+  let singleItemMode = false;
 
   try {
     while (true) {
@@ -1651,7 +1743,7 @@ async function flushOutbox(forceRetry = false, options = {}) {
         return;
       }
 
-      const batchItems = getNextOutboxBatch();
+      const batchItems = getNextOutboxBatch(singleItemMode);
       if (!batchItems.length) {
         break;
       }
@@ -1728,11 +1820,11 @@ async function flushOutbox(forceRetry = false, options = {}) {
           }
         }
 
-        batchItems.forEach(it => { it.inFlight = false; });
-
         if (epoch !== syncRuntime.sessionEpoch || isAuthBlocked()) {
           return;
         }
+
+        batchItems.forEach(it => { it.inFlight = false; });
 
         if (data && data.ok) {
           const sentQids = new Set(batchItems.map(it => it.qid));
@@ -1753,8 +1845,19 @@ async function flushOutbox(forceRetry = false, options = {}) {
           handleServerAuthRequired(data.error);
           return;
         } else {
+          // Если batch упал и сервер не прислал валидный appliedCount — переходим на одиночную отправку
+          const hasValidAppliedCount = Boolean(
+            data && typeof data.appliedCount === 'number' && Number.isFinite(data.appliedCount)
+          );
+          if (batchItems.length > 1 && !hasValidAppliedCount) {
+            singleItemMode = true;
+            continue;
+          }
+
           // Постоянная ошибка 4xx / data.ok === false: изолируем элемент + зависимые, но НЕ тормозим остальные!
-          const applied = Math.min(batchItems.length, Math.max(0, Number(data && data.appliedCount) || 0));
+          const applied = hasValidAppliedCount
+            ? Math.min(batchItems.length, Math.max(0, Math.floor(data.appliedCount)))
+            : 0;
           if (applied > 0) {
             const appliedQids = new Set(batchItems.slice(0, applied).map(it => it.qid));
             syncRuntime.outbox = syncRuntime.outbox.filter(it => !appliedQids.has(it.qid));
@@ -1780,10 +1883,10 @@ async function flushOutbox(forceRetry = false, options = {}) {
           // Продолжаем цикл — отправляем оставшиеся независимые действия!
         }
       } catch (err) {
-        batchItems.forEach(it => { it.inFlight = false; });
         if (epoch !== syncRuntime.sessionEpoch || isAuthBlocked()) {
           return;
         }
+        batchItems.forEach(it => { it.inFlight = false; });
         // Временный сбой (5xx / timeout / обрыв сети): НЕ помечаем failed, ставим экспоненциальный авто-ретрай
         const isOffline = navigator.onLine === false;
         const isTimeout = Boolean(err && err.name === 'AbortError');
@@ -1808,9 +1911,11 @@ async function flushOutbox(forceRetry = false, options = {}) {
       }
     }
   } finally {
-    syncRuntime.outbox.forEach(it => { it.inFlight = false; });
-    syncRuntime.isFlushing = false;
-    setSyncing(false);
+    if (epoch === syncRuntime.sessionEpoch) {
+      syncRuntime.outbox.forEach(it => { if (it) it.inFlight = false; });
+      syncRuntime.isFlushing = false;
+      setSyncing(false);
+    }
   }
 
   if (epoch !== syncRuntime.sessionEpoch || isAuthBlocked()) {
@@ -1867,6 +1972,26 @@ function cancelUnsentTaskInOutbox(taskId) {
   return true;
 }
 
+function cancelUnsentBulkTaskInOutbox(batchId) {
+  const cleanId = String(batchId || '').trim();
+  if (!cleanId) return false;
+  const createItem = syncRuntime.outbox.find(
+    it => it && it.payload && it.payload.action === 'addBulkTask' && String(it.payload.batch_id || '') === cleanId
+  );
+  if (!createItem) return false;
+
+  const removeSet = new Set([createItem.qid, ...getDependentOutboxQids(createItem)]);
+  const anyInFlight = syncRuntime.outbox.some(it => removeSet.has(it.qid) && it.inFlight);
+  if (anyInFlight) return false;
+
+  syncRuntime.outbox = syncRuntime.outbox.filter(it => !removeSet.has(it.qid));
+  if (!hasRunnableOutboxItems()) cancelOutboxRetryTimer(true);
+  saveOutbox();
+  renderOutboxBanner();
+  cleanupLocalThumbUrls();
+  return true;
+}
+
 function removeUnsentMediaFromOutbox(mediaId) {
   const cleanId = String(mediaId || '');
   if (!cleanId) return false;
@@ -1902,7 +2027,9 @@ function discardOutbox() {
     ? `Пропустить ${targetLabel}${depSuffix}? Они не сохранятся, а остальные действия (${restCount}) останутся в очереди.`
     : `Удалить неотправленное изменение ${targetLabel}${depSuffix}? Оно не сохранится на сервере.`;
 
+  const epoch = syncRuntime.sessionEpoch;
   confirmDialog(msg, async () => {
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     const liveTarget = syncRuntime.outbox.find(i => i.qid === targetQid);
     if (!liveTarget) return;
     const removeSet = new Set([liveTarget.qid, ...getDependentOutboxQids(liveTarget)]);
@@ -1914,6 +2041,7 @@ function discardOutbox() {
     syncRuntime.outbox = syncRuntime.outbox.filter(i => !removeSet.has(i.qid));
     if (!hasRunnableOutboxItems()) cancelOutboxRetryTimer(true);
     await saveOutbox();
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     cleanupLocalThumbUrls();
     renderOutboxBanner();
     if (hasRunnableOutboxItems()) {
@@ -2054,8 +2182,10 @@ async function loadData(forceFresh = false, options = {}) {
       showToast('Слабый сигнал — показаны сохранённые данные');
     }
   } finally {
-    syncRuntime.isLoadingData = false;
-    setSyncing(false);
+    if (epoch === syncRuntime.sessionEpoch) {
+      syncRuntime.isLoadingData = false;
+      setSyncing(false);
+    }
   }
 }
 function compressImage(file, maxSize = 1400, quality = 0.82) {
@@ -2143,7 +2273,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.4.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.4.1').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
@@ -2289,25 +2419,33 @@ async function initPushNotifications(forcePrompt = false) {
   const me = getCurrentUser();
   if (!Push || !me.id || needsStandaloneLogin()) return;
 
+  const epoch = syncRuntime.sessionEpoch;
   bindPushListeners(Push);
   await ensurePushChannels(Push);
+  if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
 
   try {
     let perm = await Push.checkPermissions();
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale' || (forcePrompt && perm.receive !== 'granted')) {
       perm = await Push.requestPermissions();
+      if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     }
     syncRuntime.pushPermissionState = perm.receive || 'unknown';
 
     if (perm.receive === 'granted') {
       await Push.register();
+      if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
       if (syncRuntime.currentPushToken) sendPushTokenToServer(syncRuntime.currentPushToken);
     }
   } catch (_) {
+    if (epoch !== syncRuntime.sessionEpoch || needsStandaloneLogin()) return;
     syncRuntime.pushPermissionState = 'error';
   }
 
-  uiHooks.renderPushStatusInModal?.();
+  if (epoch === syncRuntime.sessionEpoch && !needsStandaloneLogin()) {
+    uiHooks.renderPushStatusInModal?.();
+  }
 }
 function syncApkPresence() {
   if (!isCapacitorEnv || needsStandaloneLogin()) return;
@@ -2348,13 +2486,13 @@ function syncApkPresence() {
 export {
   API_URL, CACHE_KEY, DEFAULT_CITIES, MAX_TASK_MEDIA,
   ONBOARDING_DONE_KEY, acceptConfirmModal, applyServerData, bumpSessionEpoch,
-  canSwitchCities, cancelUnsentTaskInOutbox, cleanupLocalThumbUrls, clearAdminPrefs,
+  canSwitchCities, cancelUnsentBulkTaskInOutbox, cancelUnsentTaskInOutbox, cleanupLocalThumbUrls, clearAdminPrefs,
   clearAllPendingTimers, clearPushTokenOnServer, closeConfirmModal, closeSheetModal,
   commitPendingCompletion, commitPendingVisitCompletion, confirmDialog, discardOutbox,
   esc, fetchWithTimeout, findAnyStore, flushAllPendingCompletions,
   flushOutbox, formatAddressWithCity, getActiveTodayIso, getAllAdminCities,
   getAllowedCities, getAuthPayloadFields, getCurrentUser, getEffectiveTechCity,
-  getMediaOutboxStatus, getPushPlugin, getSavedAuthToken, getTaskMedia,
+  getMediaOutboxStatus, getPushPlugin, getSavedAuthToken, getSavedAuthUserId, getTaskMedia,
   getTaskOutboxStatus, getThemePref, handleServerAuthRequired, haptic,
   hasFailedOutboxItems, hasLegacyStandaloneSession, hasPendingCompletions, hasRunnableOutboxItems,
   hasValidTelemostUrl, hideToast, initPushNotifications, isCapacitorEnv,
@@ -2366,7 +2504,7 @@ export {
   openYandexTelemost, pendingCompletions, pendingVisitCompletions, preparePhotoFiles,
   queueAction, registerUiHooks, removeUnsentMediaFromOutbox, renderOutboxBanner,
   retryOutbox, saveAdminPrefs, saveCache, saveOutbox,
-  sentViewTaskIds, setSavedAuthToken, setSavedAuthUserId, setThemePref,
+  sentViewTaskIds, setAuthExpiredFlag, setSavedAuthToken, setSavedAuthUserId, setThemePref,
   shortCityLabel, showToast, startAutoSync, state,
   stopAutoSync, syncBodyModalLock, syncRuntime, tg,
   triggerResumeSync
