@@ -1,22 +1,22 @@
-const CACHE_NAME = 'recon-shell-v2.4.1';
+const CACHE_NAME = 'recon-shell-v2.4.2';
 const NAV_NET_TIMEOUT_MS = 1200;
 const SHELL_URLS = [
   './',
   './index.html',
-  './style.css?v=2.4.1',
-  './sync.js?v=2.4.1',
-  './domain.js?v=2.4.1',
-  './ui-state.js?v=2.4.1',
-  './lightbox.js?v=2.4.1',
-  './router.js?v=2.4.1',
-  './profile.js?v=2.4.1',
-  './admin.js?v=2.4.1',
-  './route.js?v=2.4.1',
-  './tasks.js?v=2.4.1',
-  './stores.js?v=2.4.1',
-  './store-detail.js?v=2.4.1',
-  './events.js?v=2.4.1',
-  './main.js?v=2.4.1'
+  './style.css?v=2.4.2',
+  './sync.js?v=2.4.2',
+  './domain.js?v=2.4.2',
+  './ui-state.js?v=2.4.2',
+  './lightbox.js?v=2.4.2',
+  './router.js?v=2.4.2',
+  './profile.js?v=2.4.2',
+  './admin.js?v=2.4.2',
+  './route.js?v=2.4.2',
+  './tasks.js?v=2.4.2',
+  './stores.js?v=2.4.2',
+  './store-detail.js?v=2.4.2',
+  './events.js?v=2.4.2',
+  './main.js?v=2.4.2'
 ];
 
 self.addEventListener('install', event => {
@@ -56,7 +56,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Версионированные ассеты (?v=2.4.1) неизменяемы — отдаём Cache-First мгновенно
+  // Версионированные ассеты (?v=2.4.2) неизменяемы — отдаём Cache-First мгновенно
   const isVersionedAsset = url.searchParams.has('v') && req.mode !== 'navigate';
   if (isVersionedAsset) {
     event.respondWith((async () => {

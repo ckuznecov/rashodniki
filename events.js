@@ -1,4 +1,4 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.4.1) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.4.2) ===
 
 import {
   closeConfirmModal, closeSheetModal, flushAllPendingCompletions, flushOutbox,
@@ -6,15 +6,15 @@ import {
   isCapacitorEnv, isTelegramEnv, loadData, needsStandaloneLogin,
   normalizeStore, saveCache, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime, triggerResumeSync
-} from './sync.js?v=2.4.1';
-import { PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, ui } from './ui-state.js?v=2.4.1';
-import { closeLightbox } from './lightbox.js?v=2.4.1';
+} from './sync.js?v=2.4.2';
+import { PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, ui } from './ui-state.js?v=2.4.2';
+import { closeLightbox } from './lightbox.js?v=2.4.2';
 import {
   closeArchiveSearchBar, closeArchiveView, closeModal, closePhotoSourceDialog,
   closeStoreDetailView, closeStoresSearchBar, finishOnboardingFlow, flushRouteReorder,
   isModalDirty, isRouteDragRunning, markOnboardingCompleted, renderAll,
   renderRouteScreen, requestCloseModal
-} from './router.js?v=2.4.1';
+} from './router.js?v=2.4.2';
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;
@@ -519,6 +519,21 @@ function initModalSwipeToClose() {
         const atTop = modal.scrollTop <= 1 && (!innerList || innerList.scrollTop <= 1);
         if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.15 && (atTop || startedOnHandle)) {
           dragging = true;
+          const computedBg = window.getComputedStyle(bg).backgroundColor || '';
+          const match = computedBg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/);
+          if (match) {
+            bg._dragBackdrop = {
+              r: Number(match[1]),
+              g: Number(match[2]),
+              b: Number(match[3]),
+              a: match[4] !== undefined ? Number(match[4]) : 1
+            };
+          } else {
+            const isDark = document.documentElement.classList.contains('dark');
+            bg._dragBackdrop = isDark
+              ? { r: 0, g: 0, b: 0, a: 0.68 }
+              : { r: 9, g: 9, b: 11, a: 0.44 };
+          }
           modal.classList.add('is-dragging');
           bg.classList.add('is-dragging');
         } else {
@@ -532,8 +547,9 @@ function initModalSwipeToClose() {
 
       const modalH = Math.max(220, modal.offsetHeight || 320);
       const progress = Math.min(1, currentDy / modalH);
-      const alpha = (0.56 * (1 - progress * 0.72)).toFixed(3);
-      bg.style.background = `rgba(8, 12, 20, ${alpha})`;
+      const base = bg._dragBackdrop || { r: 9, g: 9, b: 11, a: 0.44 };
+      const alpha = (base.a * (1 - progress * 0.72)).toFixed(3);
+      bg.style.background = `rgba(${base.r}, ${base.g}, ${base.b}, ${alpha})`;
     }, { passive: false });
 
     const finishDrag = () => {

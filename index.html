@@ -46,7 +46,7 @@
     html, body { background: #f6f6f7; }
     html.dark, html.dark body { background: #0a0a0c; }
   </style>
-  <link rel="stylesheet" href="style.css?v=2.4.1" />
+  <link rel="stylesheet" href="style.css?v=2.4.2" />
 </head>
 <body>
 
@@ -466,7 +466,7 @@
       <button type="button" class="btn-modal-danger" data-action="logout">Выйти из аккаунта</button>
     </div>
 
-    <div class="account-version">ReCon · v2.4.1</div>
+    <div class="account-version">ReCon · v2.4.2</div>
   </div>
 
   <!-- Архив магазинов -->
@@ -621,10 +621,12 @@
         </svg>
         <span>Отчёт</span>
       </button>
-      <button type="button" class="btn-photo-start-fixed" data-action="trigger-photo-start" title="Фото-старт проблемы" aria-label="Создать проблему с фото">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-          <circle cx="12" cy="13" r="4"/>
+      <button type="button" id="btnPhotoStartFixed" class="btn-photo-start-fixed" data-action="trigger-photo-start" title="Фото-старт проблемы" aria-label="Создать проблему с фото">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6.5"/>
+          <circle cx="12" cy="13.5" r="3.5"/>
+          <path d="M19 3v6"/>
+          <path d="M16 6h6"/>
         </svg>
       </button>
     </div>
@@ -780,7 +782,7 @@
           </button>
         </div>
 
-        <div class="sheet-section-label" style="margin-top: 10px;">Какие магазины</div>
+        <div class="sheet-section-label bulk-scope-label">Какие магазины</div>
         <div class="bulk-scope-pills" id="bulkScopePills"></div>
 
         <div class="bulk-stores-checklist hidden" id="bulkStoresChecklist"></div>
@@ -925,7 +927,7 @@
     </div>
   </div>
 
-  <!-- Шторка короткого онбординга для новых сотрудников (3 слайда) -->
+  <!-- Шторка короткого онбординга для новых сотрудников (4 слайда) -->
   <div class="modal-bg" id="onboardingModal" data-backdrop-close="onboarding">
     <div class="modal modal-onboarding">
       <div class="sheet-handle"></div>
@@ -988,7 +990,7 @@
 
   <script>
     (function () {
-      var ver = '2.4.1';
+      var ver = '2.4.2';
       var booted = false;
       function bootApp() {
         if (booted) return;

@@ -1,4 +1,4 @@
-// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.4.1) ===
+// === УПРАВЛЕНИЕ, ГОРОДА В ШАПКЕ, КОМАНДА И МАССОВЫЕ ЗАДАЧИ ReCon (v2.4.2) ===
 
 import {
   canSwitchCities, cancelUnsentBulkTaskInOutbox, cleanupLocalThumbUrls, confirmDialog,
@@ -8,20 +8,20 @@ import {
   needsStandaloneLogin, nowLocalStr, offlineToast, openSheetModal,
   preparePhotoFiles, queueAction, saveAdminPrefs, saveCache,
   shortCityLabel, showToast, state, syncRuntime
-} from './sync.js?v=2.4.1';
+} from './sync.js?v=2.4.2';
 import {
   getFilteredStores, getStoreVisitInfo, getTodayDatePrefixRu, getUserInitials,
   isVisitReportTask, parseStoreDateParts, pluralStores
-} from './domain.js?v=2.4.1';
+} from './domain.js?v=2.4.2';
 import {
   CHECK_ICON, EDIT_ICON, PLUS_ICON, TRASH_ICON,
   dirtyViews, isActionDebounced, resetSearchQueries, ui,
   withMediaCompressingLock
-} from './ui-state.js?v=2.4.1';
+} from './ui-state.js?v=2.4.2';
 import {
   captureModalSnapshot, closeModal, isModalDirty, modalInitialSnapshots,
   openStoreDetailView, renderAll, switchTab
-} from './router.js?v=2.4.1';
+} from './router.js?v=2.4.2';
 
 // === ШАПКА, ПЕРЕКЛЮЧАТЕЛЬ ГОРОДОВ И ДАШБОРД УПРАВЛЕНИЯ ===
 
@@ -1143,7 +1143,7 @@ function renderBulkDetailModalContent() {
       : '';
     topBlockHtml = `
       <div class="bulk-detail-summary">
-        ${sample.urgent ? '<span class="status-pill is-urgent" style="margin-bottom:5px;">Срочно</span>' : ''}
+        ${sample.urgent ? '<span class="status-pill is-urgent bulk-urgent-pill">Срочно</span>' : ''}
         <div class="bulk-batch-title">${esc(sample.part)}</div>
         ${sample.note ? `<div class="bulk-batch-note">${esc(sample.note)}</div>` : ''}
         <div class="admin-bulk-progress-track">

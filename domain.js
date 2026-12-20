@@ -1,9 +1,9 @@
-// === ДОМЕННАЯ ЛОГИКА, СЕЛЕКТОРЫ СОСТОЯНИЯ И ЧИСТЫЕ УТИЛИТЫ ReCon (v2.4.1) ===
+// === ДОМЕННАЯ ЛОГИКА, СЕЛЕКТОРЫ СОСТОЯНИЯ И ЧИСТЫЕ УТИЛИТЫ ReCon (v2.4.2) ===
 
 import {
   canSwitchCities, getActiveTodayIso, getCurrentUser, getEffectiveTechCity,
   isEmulatingTechnician, isRealAdmin, isStoreInRouteToday, state
-} from './sync.js?v=2.4.1';
+} from './sync.js?v=2.4.2';
 
 // === ДАТЫ, ФОРМАТИРОВАНИЕ И ПРЕДИКАТЫ ЗАДАЧ ===
 

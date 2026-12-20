@@ -12,11 +12,11 @@ const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
 const TELEMOST_ALLOWED_HOSTS = ['telemost.yandex.ru', 'telemost.yandex.com'];
-const MAPS_ALLOWED_HOSTS = ['yandex.ru', 'ya.ru', 'maps.app.goo.gl', '2gis.ru', 'go.2gis.com'];
+const MAPS_ALLOWED_HOSTS = ['maps.yandex.ru', 'yandex.ru', 'ya.ru', 'maps.app.goo.gl', '2gis.ru', 'go.2gis.com'];
 const OUTBOX_RETRY_DELAYS_MS = [5000, 15000, 45000];
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.4.1)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.4.2)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -1233,6 +1233,28 @@ function openYandexTelemost(customUrl) {
   openExternalUrl(candidate, TELEMOST_ALLOWED_HOSTS, true);
 }
 
+function isSafeMapUrl(raw) {
+  const clean = String(raw || '').trim();
+  if (!clean) return false;
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+
+    if (host === 'maps.yandex.ru') return true;
+    if (host === 'yandex.ru' || host === 'www.yandex.ru' || host === 'ya.ru' || host === 'www.ya.ru') {
+      return path === '/maps' || path.startsWith('/maps/') || path === '/navi' || path.startsWith('/navi/');
+    }
+    if (host === '2gis.ru' || host.endsWith('.2gis.ru') || host === 'go.2gis.com' || host === 'maps.app.goo.gl') {
+      return true;
+    }
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
 function openYandexMaps(storeId, e) {
   if (e) e.stopPropagation();
   const store = findAnyStore(storeId);
@@ -1241,7 +1263,7 @@ function openYandexMaps(storeId, e) {
 
   haptic('light');
   let url;
-  if (/^https?:\/\//i.test(addr) && isSafeExternalUrl(addr, MAPS_ALLOWED_HOSTS)) {
+  if (/^https?:\/\//i.test(addr) && isSafeMapUrl(addr)) {
     url = addr;
   } else if (/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(addr)) {
     const coords = addr.replace(/\s+/g, '');
@@ -1251,7 +1273,9 @@ function openYandexMaps(storeId, e) {
     url = `https://yandex.ru/maps/?text=${encodeURIComponent(fullAddr)}`;
   }
 
-  openExternalUrl(url, MAPS_ALLOWED_HOSTS);
+  if (isSafeMapUrl(url)) {
+    openExternalUrl(url, MAPS_ALLOWED_HOSTS);
+  }
 }
 
 // === ТИХИЕ ПРОСМОТРЫ ЗАЯВОК ===
@@ -2273,7 +2297,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.4.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.4.2').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
