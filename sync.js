@@ -15,7 +15,7 @@ const MAPS_ALLOWED_HOSTS = ['yandex.ru', 'ya.ru', 'maps.app.goo.gl', '2gis.ru', 
 const OUTBOX_RETRY_DELAYS_MS = [5000, 15000, 45000];
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.3.0)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.4.0)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -2143,7 +2143,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.3.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.4.0').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();

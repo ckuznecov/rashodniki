@@ -1,4 +1,4 @@
-// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.3.0) ===
+// === ВКЛАДКИ, СПИСОК МАГАЗИНОВ, ПОИСК, АРХИВ И МОДАЛКИ МАГАЗИНА ReCon (v2.4.0) ===
 
 import {
   DEFAULT_CITIES, canSwitchCities, confirmDialog, esc,
@@ -7,21 +7,21 @@ import {
   makeId, nowLocalStr, offlineToast, openSheetModal,
   queueAction, saveCache, shortCityLabel, showToast,
   state
-} from './sync.js?v=2.3.0';
+} from './sync.js?v=2.4.0';
 import {
   compareStoresByVisitStaleness, getFilteredStores, getStoreRouteMeta, getStoreVisitInfo,
   isPriorityTask
-} from './domain.js?v=2.3.0';
+} from './domain.js?v=2.4.0';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, EMPTY_ICONS,
   NOTE_ICON, PLUS_ICON, ROUTE_ICON, USER_ICON,
   YMAP_PIN_ICON, debounce, formatStoreTitleHtml, isActionDebounced,
   renderEmpty, ui
-} from './ui-state.js?v=2.3.0';
+} from './ui-state.js?v=2.4.0';
 import {
   captureModalSnapshot, closeModal, closeStoreDetailView, openStoreDetailView,
   renderAccessBlockedEmpty, renderAll
-} from './router.js?v=2.3.0';
+} from './router.js?v=2.4.0';
 
 // === СПИСОК МАГАЗИНОВ, ПОИСК, ФИЛЬТРЫ И АРХИВ ===
 
