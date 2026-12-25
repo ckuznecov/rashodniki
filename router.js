@@ -1,16 +1,16 @@
-// === РОУТЕР, НАВИГАЦИЯ, МОДАЛКИ И РЕЕСТР ЭКРАНОВ ReCon (v2.4.3) ===
+// === РОУТЕР, НАВИГАЦИЯ, МОДАЛКИ И РЕЕСТР ЭКРАНОВ ReCon (v2.4.4) ===
 
 import {
   canSwitchCities, cleanupLocalThumbUrls, closeSheetModal, confirmDialog, esc,
   getAllowedCities, getCurrentUser, haptic, isCapacitorEnv,
   isEmulatingTechnician, isRealAdmin, isTelegramEnv, needsStandaloneLogin,
   renderOutboxBanner, shortCityLabel, state, tg
-} from './sync.js?v=2.4.3';
-import { getFilteredStores, getMyRouteStoresRaw } from './domain.js?v=2.4.3';
+} from './sync.js?v=2.4.4';
+import { getFilteredStores, getMyRouteStoresRaw } from './domain.js?v=2.4.4';
 import {
   EMPTY_ICONS, dirtyViews, markAllViewsDirty, renderEmpty,
   resetSearchQueries, ui
-} from './ui-state.js?v=2.4.3';
+} from './ui-state.js?v=2.4.4';
 
 const screenHandlers = {};
 
@@ -388,6 +388,9 @@ function renderAll() {
   if (document.getElementById('bulkDetailModal')?.classList.contains('open') && !ui.bulkDetailEditing) {
     screenHandlers.renderBulkDetailModalContent?.();
   }
+  if (document.getElementById('scheduleModal')?.classList.contains('open') && !ui.scheduleEditMode) {
+    screenHandlers.renderScheduleModalContent?.();
+  }
   renderOutboxBanner();
 }
 
@@ -508,6 +511,9 @@ function captureModalSnapshot(modalId) {
       note: String(document.getElementById('bulkEditNoteInput')?.value || ''),
       urgent: Boolean(document.getElementById('bulkEditUrgentInput')?.checked)
     });
+  } else if (modalId === 'scheduleModal') {
+    const draft = ui.scheduleDraftDates || {};
+    modalInitialSnapshots[modalId] = JSON.stringify(Object.keys(draft).filter(k => draft[k]).sort());
   }
 }
 
@@ -554,6 +560,10 @@ function isModalDirty(modalId) {
       note: String(document.getElementById('bulkEditNoteInput')?.value || ''),
       urgent: Boolean(document.getElementById('bulkEditUrgentInput')?.checked)
     });
+  } else if (modalId === 'scheduleModal') {
+    if (!ui.scheduleEditMode) return false;
+    const draft = ui.scheduleDraftDates || {};
+    cur = JSON.stringify(Object.keys(draft).filter(k => draft[k]).sort());
   } else {
     return false;
   }
@@ -581,6 +591,10 @@ function cleanupModalStateOnClose(modalId) {
     ui.bulkPhotoBase64 = '';
     ui.bulkSelectedStoreIds = new Set();
     cleanupLocalThumbUrls();
+  } else if (modalId === 'scheduleModal') {
+    ui.scheduleEditMode = false;
+    ui.scheduleDraftDates = null;
+    ui.scheduleSelectedDate = '';
   }
 }
 

@@ -8,6 +8,9 @@ const AUTH_EXPIRED_KEY = 'recon_auth_expired_v1';
 const ADMIN_PREFS_KEY = 'recon_admin_prefs_v1';
 const THEME_PREF_KEY = 'recon_theme_pref_v1';
 const ONBOARDING_DONE_KEY = 'recon_onboarding_v1_done';
+const SCHEDULE_KEY = 'recon_schedule_v1';
+const VISIT_LOG_KEY = 'recon_visit_log_v1';
+const VISIT_LOG_RETENTION_DAYS = 120;
 const OUTBOX_DB_NAME = 'recon_db';
 const OUTBOX_STORE_NAME = 'outbox';
 const DEFAULT_CITIES = ['Москва', 'Санкт-Петербург', 'Краснодар'];
@@ -16,7 +19,7 @@ const MAPS_ALLOWED_HOSTS = ['maps.yandex.ru', 'yandex.ru', 'ya.ru', 'maps.app.go
 const OUTBOX_RETRY_DELAYS_MS = [5000, 15000, 45000];
 const MAX_TASK_MEDIA = 5;
 
-// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.4.3)
+// Реестр UI-колбэков для отвязки sync.js от UI-модулей (v2.4.4)
 const uiHooks = {};
 
 function registerUiHooks(hooks) {
@@ -632,6 +635,280 @@ function getTodayMoscowIso() {
 function getActiveTodayIso() {
   return getTodayMoscowIso() || state.serverToday || '';
 }
+// === ЛИЧНЫЙ ГРАФИК И ЛОКАЛЬНЫЙ ЖУРНАЛ ПОСЕЩЕНИЙ (v2.4.4, ЗАДЕЛ ПОД GAS) ===
+
+function ruDateToIso(dateStr) {
+  const m = String(dateStr || '').trim().match(/^(\d{2})\.(\d{2})\.(\d{4})/);
+  if (!m) return '';
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+
+function isoDateToRu(isoStr) {
+  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  return `${m[3]}.${m[2]}.${m[1]}`;
+}
+
+function isValidIsoDate(isoStr) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(isoStr || '').trim());
+}
+
+function readJsonStorageObject(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function getUserScheduleDates(userId = '') {
+  const uid = String(userId || getCurrentUser().id || '').trim();
+  if (!uid) return {};
+  const root = readJsonStorageObject(SCHEDULE_KEY);
+  const rawMap = root[uid];
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return {};
+  const clean = {};
+  Object.keys(rawMap).forEach(k => {
+    if (isValidIsoDate(k) && rawMap[k]) clean[k] = true;
+  });
+  return clean;
+}
+
+function saveUserScheduleDates(datesMap, userId = '') {
+  const uid = String(userId || getCurrentUser().id || '').trim();
+  if (!uid) return false;
+  const clean = {};
+  if (datesMap && typeof datesMap === 'object') {
+    Object.keys(datesMap).forEach(k => {
+      if (isValidIsoDate(k) && datesMap[k]) clean[k] = true;
+    });
+  }
+  const root = readJsonStorageObject(SCHEDULE_KEY);
+  root[uid] = clean;
+  try {
+    localStorage.setItem(SCHEDULE_KEY, JSON.stringify(root));
+    return true;
+  } catch (err) {
+    console.warn('ReCon saveUserScheduleDates error:', err);
+    return false;
+  }
+}
+
+function getUserVisitLog(userId = '') {
+  const uid = String(userId || getCurrentUser().id || '').trim();
+  if (!uid) return {};
+  const root = readJsonStorageObject(VISIT_LOG_KEY);
+  const userLog = root[uid];
+  if (!userLog || typeof userLog !== 'object' || Array.isArray(userLog)) return {};
+  return userLog;
+}
+
+function getVisitLogCutoffIso() {
+  const cutoff = new Date(Date.now() - VISIT_LOG_RETENTION_DAYS * 86400000);
+  const pad = n => String(n).padStart(2, '0');
+  return `${cutoff.getUTCFullYear()}-${pad(cutoff.getUTCMonth() + 1)}-${pad(cutoff.getUTCDate())}`;
+}
+
+function extractTimeHHMM(val) {
+  const m = String(val || '').trim().match(/(\d{2}:\d{2})$/);
+  if (m) return m[1];
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function recordLocalVisit(storeOrId, options = {}) {
+  const me = getCurrentUser();
+  const uid = String(options.userId || me.id || '').trim();
+  if (!uid) return;
+
+  const store = (storeOrId && typeof storeOrId === 'object')
+    ? storeOrId
+    : findAnyStore(String(storeOrId || ''));
+  const storeId = String((store && store.id) || (typeof storeOrId === 'string' ? storeOrId : '')).trim();
+  if (!storeId) return;
+
+  const dateIso = isValidIsoDate(options.dateIso)
+    ? String(options.dateIso).trim()
+    : (ruDateToIso(options.at) || getActiveTodayIso());
+  if (!isValidIsoDate(dateIso)) return;
+
+  const sourceTag = String(options.source || 'visit').trim() || 'visit';
+  const timeStr = options.time ? String(options.time).trim() : extractTimeHHMM(options.at);
+
+  const root = readJsonStorageObject(VISIT_LOG_KEY);
+  const userLog = (root[uid] && typeof root[uid] === 'object' && !Array.isArray(root[uid])) ? root[uid] : {};
+
+  // Чистим записи старше VISIT_LOG_RETENTION_DAYS, чтобы не раздувать localStorage
+  const cutoffIso = getVisitLogCutoffIso();
+  Object.keys(userLog).forEach(k => {
+    if (!isValidIsoDate(k) || k < cutoffIso) delete userLog[k];
+  });
+
+  const dayList = Array.isArray(userLog[dateIso]) ? userLog[dateIso] : [];
+  let entry = dayList.find(item => item && String(item.store_id) === storeId);
+  if (!entry) {
+    entry = {
+      store_id: storeId,
+      store_name: String((store && store.name) || options.storeName || 'Магазин').trim(),
+      city: String((store && store.city) || '').trim(),
+      address: String((store && store.address) || '').trim(),
+      time: timeStr,
+      sources: [sourceTag]
+    };
+    dayList.push(entry);
+  } else {
+    if (store && store.name) entry.store_name = String(store.name).trim();
+    if (store && store.city !== undefined) entry.city = String(store.city || '').trim();
+    if (store && store.address !== undefined) entry.address = String(store.address || '').trim();
+    if (timeStr && (!entry.time || timeStr >= entry.time)) entry.time = timeStr;
+    if (!Array.isArray(entry.sources)) entry.sources = [];
+    if (!entry.sources.includes(sourceTag)) entry.sources.push(sourceTag);
+  }
+
+  userLog[dateIso] = dayList;
+  root[uid] = userLog;
+  try {
+    localStorage.setItem(VISIT_LOG_KEY, JSON.stringify(root));
+  } catch (err) {
+    console.warn('ReCon recordLocalVisit error:', err);
+  }
+}
+
+function removeLocalVisit(storeId, options = {}) {
+  const me = getCurrentUser();
+  const uid = String(options.userId || me.id || '').trim();
+  const sid = String(storeId || '').trim();
+  if (!uid || !sid) return;
+
+  const dateIso = isValidIsoDate(options.dateIso)
+    ? String(options.dateIso).trim()
+    : (ruDateToIso(options.at) || getActiveTodayIso());
+  if (!isValidIsoDate(dateIso)) return;
+
+  const sourceTag = String(options.source || '').trim();
+  const root = readJsonStorageObject(VISIT_LOG_KEY);
+  const userLog = root[uid];
+  if (!userLog || !Array.isArray(userLog[dateIso])) return;
+
+  const nextList = [];
+  let changed = false;
+  userLog[dateIso].forEach(item => {
+    if (!item || String(item.store_id) !== sid) {
+      nextList.push(item);
+      return;
+    }
+    if (!sourceTag) {
+      changed = true;
+      return;
+    }
+    const prevSources = Array.isArray(item.sources) ? item.sources : [];
+    const filtered = prevSources.filter(s => s !== sourceTag);
+    if (filtered.length !== prevSources.length) changed = true;
+    if (filtered.length > 0) {
+      nextList.push({ ...item, sources: filtered });
+    }
+  });
+
+  if (!changed) return;
+  if (nextList.length) userLog[dateIso] = nextList;
+  else delete userLog[dateIso];
+  root[uid] = userLog;
+  try {
+    localStorage.setItem(VISIT_LOG_KEY, JSON.stringify(root));
+  } catch (err) {
+    console.warn('ReCon removeLocalVisit error:', err);
+  }
+}
+
+function syncVisitsIntoLocalLog() {
+  const me = getCurrentUser();
+  const uid = String(me.id || '').trim();
+  if (!uid || me.accessStatus !== 'ok') return;
+
+  const root = readJsonStorageObject(VISIT_LOG_KEY);
+  const userLog = (root[uid] && typeof root[uid] === 'object' && !Array.isArray(root[uid])) ? root[uid] : {};
+  const cutoffIso = getVisitLogCutoffIso();
+  const todayIso = getActiveTodayIso();
+  let changed = false;
+
+  Object.keys(userLog).forEach(k => {
+    if (!isValidIsoDate(k) || k < cutoffIso) {
+      delete userLog[k];
+      changed = true;
+    }
+  });
+
+  const upsert = (dateIso, storeId, storeObj, fallbackName, timeStr, sourceTag) => {
+    if (!isValidIsoDate(dateIso) || dateIso < cutoffIso) return;
+    const sid = String(storeId || '').trim();
+    if (!sid) return;
+    if (!Array.isArray(userLog[dateIso])) userLog[dateIso] = [];
+    const dayList = userLog[dateIso];
+    let entry = dayList.find(item => item && String(item.store_id) === sid);
+    if (!entry) {
+      entry = {
+        store_id: sid,
+        store_name: String((storeObj && storeObj.name) || fallbackName || 'Магазин').trim(),
+        city: String((storeObj && storeObj.city) || '').trim(),
+        address: String((storeObj && storeObj.address) || '').trim(),
+        time: timeStr || '',
+        sources: [sourceTag]
+      };
+      dayList.push(entry);
+      changed = true;
+    } else {
+      if (storeObj && storeObj.name && entry.store_name !== String(storeObj.name).trim()) {
+        entry.store_name = String(storeObj.name).trim();
+        changed = true;
+      }
+      if (timeStr && (!entry.time || timeStr > entry.time)) {
+        entry.time = timeStr;
+        changed = true;
+      }
+      if (!Array.isArray(entry.sources)) entry.sources = [];
+      if (!entry.sources.includes(sourceTag)) {
+        entry.sources.push(sourceTag);
+        changed = true;
+      }
+    }
+  };
+
+  // Сохраняем известные прошлые визиты из last_visit_at до того, как их перепишут более поздние визиты
+  const allStores = [...state.stores, ...state.archivedStores];
+  allStores.forEach(s => {
+    const lvAt = String(s.last_visit_at || '').trim();
+    if (!lvAt || String(s.last_visit_by_id || '').trim() !== uid) return;
+    const dateIso = ruDateToIso(lvAt);
+    if (!dateIso || (todayIso && dateIso >= todayIso)) return;
+    const mTime = lvAt.match(/(\d{2}:\d{2})$/);
+    upsert(dateIso, s.id, s, s.name, mTime ? mTime[1] : '', 'visit');
+  });
+
+  // Сохраняем закрытые дела и отчёты текущего пользователя из присланного архива
+  state.archive.forEach(t => {
+    const repAt = String(t.replaced_at || '').trim();
+    if (!repAt || String(t.replaced_by_id || '').trim() !== uid) return;
+    const dateIso = ruDateToIso(repAt);
+    if (!dateIso) return;
+    const mTime = repAt.match(/(\d{2}:\d{2})$/);
+    const isRep = String(t.id || '').startsWith('vr_') || t.kind === 'report';
+    const srcTag = isRep ? `report:${t.id}` : `task:${t.id}`;
+    upsert(dateIso, t.store_id, findAnyStore(t.store_id), t.store_name, mTime ? mTime[1] : '', srcTag);
+  });
+
+  if (!changed) return;
+  root[uid] = userLog;
+  try {
+    localStorage.setItem(VISIT_LOG_KEY, JSON.stringify(root));
+  } catch (err) {
+    console.warn('ReCon syncVisitsIntoLocalLog error:', err);
+  }
+}
+
 
 function isStoreInRouteToday(store) {
   if (!store) return false;
@@ -1152,6 +1429,7 @@ function applyServerData(data) {
     try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
   } else {
     saveCache();
+    syncVisitsIntoLocalLog();
   }
   uiHooks.applySmartStartTab?.('server');
   uiHooks.applyTabUI?.();
@@ -2297,7 +2575,7 @@ async function preparePhotoFiles(fileList, maxCount = MAX_TASK_MEDIA) {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registerReconSw = () => {
-    navigator.serviceWorker.register('./sw.js?v=2.4.3').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2.4.4').catch(() => {});
   };
   if (document.readyState === 'complete') {
     registerReconSw();
@@ -2509,26 +2787,29 @@ function syncApkPresence() {
 
 export {
   API_URL, CACHE_KEY, DEFAULT_CITIES, MAX_TASK_MEDIA,
-  ONBOARDING_DONE_KEY, acceptConfirmModal, applyServerData, bumpSessionEpoch,
-  canSwitchCities, cancelUnsentBulkTaskInOutbox, cancelUnsentTaskInOutbox, cleanupLocalThumbUrls, clearAdminPrefs,
-  clearAllPendingTimers, clearPushTokenOnServer, closeConfirmModal, closeSheetModal,
-  commitPendingCompletion, commitPendingVisitCompletion, confirmDialog, discardOutbox,
-  esc, fetchWithTimeout, findAnyStore, flushAllPendingCompletions,
-  flushOutbox, formatAddressWithCity, getActiveTodayIso, getAllAdminCities,
-  getAllowedCities, getAuthPayloadFields, getCurrentUser, getEffectiveTechCity,
-  getMediaOutboxStatus, getPushPlugin, getSavedAuthToken, getSavedAuthUserId, getTaskMedia,
-  getTaskOutboxStatus, getThemePref, handleServerAuthRequired, haptic,
-  hasFailedOutboxItems, hasLegacyStandaloneSession, hasPendingCompletions, hasRunnableOutboxItems,
-  hasValidTelemostUrl, hideToast, initPushNotifications, isCapacitorEnv,
-  isEmulatingTechnician, isRealAdmin, isRealLeader, isStoreArchived,
-  isStoreInRouteToday, isTelegramEnv, loadCache, loadData,
-  loadOutbox, loadedFullArchiveStoreIds, localThumbUrls, makeId,
-  markStoreTasksViewed, needsStandaloneLogin, normalizeStore, normalizeTask,
-  nowLocalStr, offlineToast, openSheetModal, openYandexMaps,
-  openYandexTelemost, pendingCompletions, pendingVisitCompletions, preparePhotoFiles,
-  queueAction, registerUiHooks, removeUnsentMediaFromOutbox, renderOutboxBanner,
-  retryOutbox, saveAdminPrefs, saveCache, saveOutbox,
-  sentViewTaskIds, setAuthExpiredFlag, setSavedAuthToken, setSavedAuthUserId, setThemePref,
+  ONBOARDING_DONE_KEY, SCHEDULE_KEY, VISIT_LOG_KEY, acceptConfirmModal,
+  applyServerData, bumpSessionEpoch, canSwitchCities, cancelUnsentBulkTaskInOutbox,
+  cancelUnsentTaskInOutbox, cleanupLocalThumbUrls, clearAdminPrefs, clearAllPendingTimers,
+  clearPushTokenOnServer, closeConfirmModal, closeSheetModal, commitPendingCompletion,
+  commitPendingVisitCompletion, confirmDialog, discardOutbox, esc,
+  fetchWithTimeout, findAnyStore, flushAllPendingCompletions, flushOutbox,
+  formatAddressWithCity, getActiveTodayIso, getAllAdminCities, getAllowedCities,
+  getAuthPayloadFields, getCurrentUser, getEffectiveTechCity, getMediaOutboxStatus,
+  getPushPlugin, getSavedAuthToken, getSavedAuthUserId, getTaskMedia,
+  getTaskOutboxStatus, getThemePref, getUserScheduleDates, getUserVisitLog,
+  handleServerAuthRequired, haptic, hasFailedOutboxItems, hasLegacyStandaloneSession,
+  hasPendingCompletions, hasRunnableOutboxItems, hasValidTelemostUrl, hideToast,
+  initPushNotifications, isCapacitorEnv, isEmulatingTechnician, isRealAdmin,
+  isRealLeader, isStoreArchived, isStoreInRouteToday, isTelegramEnv,
+  isoDateToRu, loadCache, loadData, loadOutbox,
+  loadedFullArchiveStoreIds, localThumbUrls, makeId, markStoreTasksViewed,
+  needsStandaloneLogin, normalizeStore, normalizeTask, nowLocalStr,
+  offlineToast, openSheetModal, openYandexMaps, openYandexTelemost,
+  pendingCompletions, pendingVisitCompletions, preparePhotoFiles, queueAction,
+  recordLocalVisit, registerUiHooks, removeLocalVisit, removeUnsentMediaFromOutbox,
+  renderOutboxBanner, retryOutbox, ruDateToIso, saveAdminPrefs,
+  saveCache, saveOutbox, saveUserScheduleDates, sentViewTaskIds,
+  setAuthExpiredFlag, setSavedAuthToken, setSavedAuthUserId, setThemePref,
   shortCityLabel, showToast, startAutoSync, state,
   stopAutoSync, syncBodyModalLock, syncRuntime, tg,
   triggerResumeSync

@@ -1,4 +1,4 @@
-// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.4.3) ===
+// === ЕДИНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ReCon (v2.4.4) ===
 
 import {
   closeConfirmModal, closeSheetModal, flushAllPendingCompletions, flushOutbox,
@@ -6,15 +6,15 @@ import {
   isCapacitorEnv, isTelegramEnv, loadData, needsStandaloneLogin,
   normalizeStore, saveCache, showToast, startAutoSync,
   state, stopAutoSync, syncRuntime, triggerResumeSync
-} from './sync.js?v=2.4.3';
-import { PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, ui } from './ui-state.js?v=2.4.3';
-import { closeLightbox } from './lightbox.js?v=2.4.3';
+} from './sync.js?v=2.4.4';
+import { PTR_ARROW_SVG, PTR_SPIN_SVG, isAnyOverlayOpen, ui } from './ui-state.js?v=2.4.4';
+import { closeLightbox } from './lightbox.js?v=2.4.4';
 import {
   closeArchiveSearchBar, closeArchiveView, closeModal, closePhotoSourceDialog,
   closeStoreDetailView, closeStoresSearchBar, finishOnboardingFlow, flushRouteReorder,
   isModalDirty, isRouteDragRunning, markOnboardingCompleted, renderAll,
   renderRouteScreen, requestCloseModal
-} from './router.js?v=2.4.3';
+} from './router.js?v=2.4.4';
 
 function initGlobalEventDelegation(actions) {
   if (window.__reconEventsBound) return;
@@ -101,7 +101,16 @@ function initGlobalEventDelegation(actions) {
       case 'delete-bulk-batch': a.deleteBulkTaskBatch?.(d.batchId); break;
       case 'open-bulk-detail-store': a.openBulkDetailStore?.(d.storeId, d.storeTab); break;
 
-      // Профиль и настройки
+      // Профиль, график и настройки
+      case 'open-schedule-modal': a.openScheduleModal?.(); break;
+      case 'step-schedule-month': a.stepScheduleMonth?.(Number(d.delta)); break;
+      case 'jump-schedule-today': a.jumpScheduleToday?.(); break;
+      case 'start-schedule-edit': a.startScheduleEdit?.(); break;
+      case 'cancel-schedule-edit': a.cancelScheduleEdit?.(); break;
+      case 'save-schedule-edit': a.saveScheduleEdit?.(); break;
+      case 'toggle-schedule-day': a.toggleScheduleDay?.(d.date); break;
+      case 'select-schedule-day': a.selectScheduleDay?.(d.date); break;
+      case 'open-schedule-visit-store': a.openScheduleVisitStore?.(d.storeId, d.storeTab); break;
       case 'open-telemost': a.openYandexTelemost?.(); break;
       case 'copy-shift-summary': a.copyShiftSummary?.(); break;
       case 'pick-theme': a.pickThemePref?.(d.theme); break;
@@ -253,6 +262,10 @@ function handleSystemBack() {
   }
   if (document.getElementById('bulkTaskModal')?.classList.contains('open')) {
     requestCloseModal('bulkTaskModal');
+    return;
+  }
+  if (document.getElementById('scheduleModal')?.classList.contains('open')) {
+    requestCloseModal('scheduleModal');
     return;
   }
   if (document.getElementById('teamModal')?.classList.contains('open')) {

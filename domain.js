@@ -1,9 +1,11 @@
-// === ДОМЕННАЯ ЛОГИКА, СЕЛЕКТОРЫ СОСТОЯНИЯ И ЧИСТЫЕ УТИЛИТЫ ReCon (v2.4.3) ===
+// === ДОМЕННАЯ ЛОГИКА, СЕЛЕКТОРЫ СОСТОЯНИЯ И ЧИСТЫЕ УТИЛИТЫ ReCon (v2.4.4) ===
 
 import {
-  canSwitchCities, getActiveTodayIso, getCurrentUser, getEffectiveTechCity,
-  isEmulatingTechnician, isRealAdmin, isStoreInRouteToday, state
-} from './sync.js?v=2.4.3';
+  canSwitchCities, findAnyStore, getActiveTodayIso, getCurrentUser,
+  getEffectiveTechCity, getUserScheduleDates, getUserVisitLog, isEmulatingTechnician,
+  isRealAdmin, isStoreArchived, isStoreInRouteToday, isoDateToRu,
+  ruDateToIso, state
+} from './sync.js?v=2.4.4';
 
 // === ДАТЫ, ФОРМАТИРОВАНИЕ И ПРЕДИКАТЫ ЗАДАЧ ===
 
@@ -71,6 +73,14 @@ function pluralStores(n) {
   if (mod10 === 1 && mod100 !== 11) return `${n} магазин`;
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} магазина`;
   return `${n} магазинов`;
+}
+
+function pluralShifts(n) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${n} смена`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} смены`;
+  return `${n} смен`;
 }
 
 // === СЕЛЕКТОРЫ МАГАЗИНОВ, ВИЗИТОВ И МАРШРУТА ===
@@ -208,9 +218,176 @@ function getColleagueRouteStoresRaw() {
     });
 }
 
+// === СЕЛЕКТОРЫ ЛИЧНОГО ГРАФИКА И ПОСЕЩЁННЫХ ТОЧЕК ПО ДАТЕ ===
+
+function isWorkDayIso(dateIso, scheduleMap = null) {
+  const map = scheduleMap || getUserScheduleDates();
+  return Boolean(dateIso && map && map[dateIso]);
+}
+
+function getMonthWorkDaysCount(year, monthIndex, scheduleMap = null) {
+  const map = scheduleMap || getUserScheduleDates();
+  const pad = n => String(n).padStart(2, '0');
+  const prefix = `${year}-${pad(monthIndex + 1)}-`;
+  let count = 0;
+  Object.keys(map).forEach(k => {
+    if (k.startsWith(prefix) && map[k]) count++;
+  });
+  return count;
+}
+
+function getMonthVisitedDateSet(year, monthIndex) {
+  const me = getCurrentUser();
+  const pad = n => String(n).padStart(2, '0');
+  const isoPrefix = `${year}-${pad(monthIndex + 1)}-`;
+  const ruSuffix = `.${pad(monthIndex + 1)}.${year}`;
+  const dates = new Set();
+
+  // 1. Локальный журнал визитов
+  const localLog = getUserVisitLog(me.id);
+  Object.keys(localLog).forEach(dateKey => {
+    if (dateKey.startsWith(isoPrefix) && Array.isArray(localLog[dateKey]) && localLog[dateKey].length > 0) {
+      dates.add(dateKey);
+    }
+  });
+
+  // 2. Закрытые дела и отчёты текущего пользователя в архиве
+  state.archive.forEach(t => {
+    const repAt = String(t.replaced_at || '').trim();
+    if (!repAt || !repAt.slice(0, 10).endsWith(ruSuffix)) return;
+    if (me.id && String(t.replaced_by_id || '').trim() !== String(me.id)) return;
+    const iso = ruDateToIso(repAt);
+    if (iso && iso.startsWith(isoPrefix)) dates.add(iso);
+  });
+
+  // 3. Последние визиты и завершённые точки сегодняшнего маршрута
+  const allStores = [...state.stores, ...state.archivedStores];
+  const todayIso = getActiveTodayIso();
+  allStores.forEach(s => {
+    const lvAt = String(s.last_visit_at || '').trim();
+    if (lvAt && lvAt.slice(0, 10).endsWith(ruSuffix)) {
+      if (!me.id || String(s.last_visit_by_id || '').trim() === String(me.id)) {
+        const iso = ruDateToIso(lvAt);
+        if (iso && iso.startsWith(isoPrefix)) dates.add(iso);
+      }
+    }
+    if (
+      todayIso &&
+      todayIso.startsWith(isoPrefix) &&
+      s.route_done &&
+      isStoreInRouteToday(s) &&
+      me.id &&
+      String(s.route_user_id || '') === String(me.id)
+    ) {
+      dates.add(todayIso);
+    }
+  });
+
+  return dates;
+}
+
+function getVisitedStoresForDate(dateIso) {
+  const dateRu = isoDateToRu(dateIso);
+  if (!dateRu) return [];
+
+  const me = getCurrentUser();
+  const byStore = {};
+
+  const ensureEntry = (storeId, fallback = {}) => {
+    const sid = String(storeId || '').trim();
+    if (!sid) return null;
+    if (!byStore[sid]) {
+      const liveStore = findAnyStore(sid);
+      byStore[sid] = {
+        storeId: sid,
+        name: String((liveStore && liveStore.name) || fallback.name || 'Магазин').trim(),
+        address: String((liveStore && liveStore.address) || fallback.address || '').trim(),
+        city: String((liveStore && liveStore.city) || fallback.city || '').trim(),
+        time: '',
+        closedTasksCount: 0,
+        reportsCount: 0,
+        hasDirectVisit: false,
+        existsInApp: Boolean(liveStore),
+        isArchived: Boolean(liveStore && isStoreArchived(sid))
+      };
+    }
+    return byStore[sid];
+  };
+
+  const applyTime = (entry, tStr) => {
+    if (!entry || !tStr) return;
+    if (!entry.time || tStr > entry.time) entry.time = tStr;
+  };
+
+  // 1. Локальный журнал визитов
+  const localLog = getUserVisitLog(me.id);
+  const localItems = Array.isArray(localLog[dateIso]) ? localLog[dateIso] : [];
+  localItems.forEach(item => {
+    if (!item || !item.store_id) return;
+    const entry = ensureEntry(item.store_id, {
+      name: item.store_name,
+      address: item.address,
+      city: item.city
+    });
+    if (!entry) return;
+    applyTime(entry, String(item.time || '').trim());
+    const srcs = Array.isArray(item.sources) ? item.sources : [];
+    if (srcs.includes('visit') || srcs.includes('route')) {
+      entry.hasDirectVisit = true;
+    }
+  });
+
+  // 2. Закрытые проблемы, задачи и отчёты о посещении за этот день
+  state.archive.forEach(t => {
+    const repAt = String(t.replaced_at || '').trim();
+    if (!repAt.startsWith(dateRu)) return;
+    if (me.id && String(t.replaced_by_id || '').trim() !== String(me.id)) return;
+    const entry = ensureEntry(t.store_id, { name: t.store_name });
+    if (!entry) return;
+    if (isVisitReportTask(t)) entry.reportsCount++;
+    else entry.closedTasksCount++;
+    applyTime(entry, extractTimeShort(repAt));
+  });
+
+  // 3. Отметки последнего визита и завершённый маршрут (для сегодняшней даты)
+  const todayIso = getActiveTodayIso();
+  const allStores = [...state.stores, ...state.archivedStores];
+  allStores.forEach(s => {
+    const lvAt = String(s.last_visit_at || '').trim();
+    if (lvAt.startsWith(dateRu) && (!me.id || String(s.last_visit_by_id || '').trim() === String(me.id))) {
+      const entry = ensureEntry(s.id, s);
+      if (entry) {
+        entry.hasDirectVisit = true;
+        applyTime(entry, extractTimeShort(lvAt));
+      }
+    }
+    if (
+      dateIso === todayIso &&
+      s.route_done &&
+      isStoreInRouteToday(s) &&
+      me.id &&
+      String(s.route_user_id || '') === String(me.id)
+    ) {
+      const entry = ensureEntry(s.id, s);
+      if (entry) {
+        entry.hasDirectVisit = true;
+        applyTime(entry, extractTimeShort(s.route_done_at) || extractTimeShort(lvAt));
+      }
+    }
+  });
+
+  return Object.values(byStore).sort((a, b) => {
+    if (a.time && b.time && a.time !== b.time) return a.time.localeCompare(b.time);
+    if (a.time && !b.time) return -1;
+    if (!a.time && b.time) return 1;
+    return a.name.localeCompare(b.name, 'ru');
+  });
+}
+
 export {
   compareStoresByVisitStaleness, extractTimeShort, getColleagueRouteStoresRaw, getFilteredStores,
-  getMyRouteStoresRaw, getStoreRouteMeta, getStoreVisitInfo, getTodayDatePrefixRu,
-  getTodayUtcMs, getUserInitials, isPriorityTask, isVisitReportTask,
-  parseStoreDateParts, pluralStores
+  getMonthVisitedDateSet, getMonthWorkDaysCount, getMyRouteStoresRaw, getStoreRouteMeta,
+  getStoreVisitInfo, getTodayDatePrefixRu, getTodayUtcMs, getUserInitials,
+  getVisitedStoresForDate, isPriorityTask, isVisitReportTask, isWorkDayIso,
+  parseStoreDateParts, pluralShifts, pluralStores
 };

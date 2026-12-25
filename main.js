@@ -1,4 +1,4 @@
-// === ТОЧКА ВХОДА И СВЯЗЫВАНИЕ МОДУЛЕЙ ReCon (v2.4.3) ===
+// === ТОЧКА ВХОДА И СВЯЗЫВАНИЕ МОДУЛЕЙ ReCon (v2.4.4) ===
 
 import {
   acceptConfirmModal, closeConfirmModal, discardOutbox, flushOutbox,
@@ -6,45 +6,45 @@ import {
   loadCache, loadData, loadOutbox, needsStandaloneLogin,
   openYandexMaps, openYandexTelemost, registerUiHooks, renderOutboxBanner,
   retryOutbox, startAutoSync, syncRuntime
-} from './sync.js?v=2.4.3';
-import { renderEmpty, renderSkeletons } from './ui-state.js?v=2.4.3';
+} from './sync.js?v=2.4.4';
+import { renderEmpty, renderSkeletons } from './ui-state.js?v=2.4.4';
 import {
   closeLightbox, deleteCurrentLightboxMedia, openMediaLightbox, registerLightboxHooks,
   resetLightboxZoom, stepLightboxSlide, stepLightboxZoom
-} from './lightbox.js?v=2.4.3';
+} from './lightbox.js?v=2.4.4';
 import {
   applyTabUI, closeArchiveView, closeModal, openArchiveView,
   registerScreenHandlers, renderAll, requestCloseModal, selectCityFilter,
   switchTab
-} from './router.js?v=2.4.3';
-import { handleSystemBack, initGlobalEventDelegation, initModalSwipeToClose, initViewportKeyboardSync } from './events.js?v=2.4.3';
+} from './router.js?v=2.4.4';
+import { handleSystemBack, initGlobalEventDelegation, initModalSwipeToClose, initViewportKeyboardSync } from './events.js?v=2.4.4';
 import {
   archiveCurrentStore, clearArchiveSearch, clearStoresSearch, closeArchiveSearch,
   closeStoresSearch, deleteStorePermanently, handleArchiveSearchInput, handleStoresSearchInput,
   openArchiveSearch, openEditStoreModal, openStoreModal, openStoresSearch,
   pickModalCity, renderArchivedStores, renderStores, renderStoresHeaderBar,
   restoreStore, saveStore, selectStoresFilter
-} from './stores.js?v=2.4.3';
+} from './stores.js?v=2.4.4';
 import {
   canDeleteTaskMediaItem, closeStoreDetail, deleteTaskSingleMedia, handleDetailVisitAction,
   loadFullStoreArchive, openStoreActionsModal, openStoreDetail, renderStoreDetail,
   storeActionArchive, storeActionDelete, storeActionEdit, storeActionRestore,
   switchStoreTab, toggleDetailStoreNote, toggleTaskViewers
-} from './store-detail.js?v=2.4.3';
+} from './store-detail.js?v=2.4.4';
 import {
   applySmartStartTab, completeStoreVisit, dismissVisitFinishPrompt, flushPendingRoutePicker,
   flushPendingRouteReorder, handleRoutePickerSearch, isRouteDragActive, isRoutePickerOpen,
   markStoreVisit, moveRouteStore, openRoutePickerModal, renderRoutePickerList,
   renderRouteView, reopenStoreVisit, toggleColleaguesRoute, toggleRouteEditMode,
   toggleStoreRoute
-} from './route.js?v=2.4.3';
+} from './route.js?v=2.4.4';
 import {
   choosePhotoSource, closePhotoSourceModal, completeTask, deleteCurrentTask,
   deleteVisitReport, handleUnifiedMediaInputChange, openAddTaskModal, openCompleteReportModal,
   openEditTaskModal, openVisitReportModal, pickMedia, removeCompleteMedia,
   removeModalMedia, removeVisitReportMedia, restoreTask, saveTask,
   submitCompleteReport, submitVisitReport, triggerExistingTaskMedia, triggerPhotoStart
-} from './tasks.js?v=2.4.3';
+} from './tasks.js?v=2.4.4';
 import {
   approveUser, cancelBulkDetailEdit, clearBulkPhoto, deleteBulkTaskBatch,
   handleBulkPhotoFiles, openAdminKpiTarget, openBulkDetailModal, openBulkDetailStore,
@@ -53,7 +53,7 @@ import {
   renderTeamModalContent, saveBulkDetailEdit, selectBulkScope, setAdminViewMode,
   startBulkDetailEdit, submitBulkTask, toggleAdminFeedExpanded, toggleBulkStore,
   toggleUserBlocked, updateTopbarBrandUI
-} from './admin.js?v=2.4.3';
+} from './admin.js?v=2.4.4';
 import {
   closeOnboardingModal, copyShiftSummary, copyStoreAddress, enablePushFromModal,
   finishOnboarding, handleAuthCodeInput, hideAuthScreen, logoutAccount,
@@ -61,7 +61,12 @@ import {
   refreshFromProfile, renderProfileSyncStatus, renderProfileView, renderPushStatusInModal,
   renderThemeSwitcher, showAuthScreen, stepOnboarding, submitLoginCode,
   toggleTgNotify
-} from './profile.js?v=2.4.3';
+} from './profile.js?v=2.4.4';
+import {
+  cancelScheduleEdit, jumpScheduleToday, openScheduleModal, openScheduleVisitStore,
+  renderScheduleModalContent, saveScheduleEdit, selectScheduleDay, startScheduleEdit,
+  stepScheduleMonth, toggleScheduleDay
+} from './schedule.js?v=2.4.4';
 
 // 1. Связываем UI-хуки для sync.js и lightbox.js
 registerUiHooks({
@@ -112,6 +117,7 @@ registerScreenHandlers({
   handleBulkPhotoFiles,
   renderProfileView,
   renderProfileSyncStatus,
+  renderScheduleModalContent,
   finishOnboarding,
   markOnboardingDone,
   closePhotoSourceModal
@@ -128,6 +134,7 @@ initGlobalEventDelegation({
   approveUser,
   archiveCurrentStore,
   cancelBulkDetailEdit,
+  cancelScheduleEdit,
   choosePhotoSource,
   clearArchiveSearch,
   clearBulkPhoto,
@@ -160,6 +167,7 @@ initGlobalEventDelegation({
   handleStoresSearchInput,
   handleUnifiedMediaInputChange,
   haptic,
+  jumpScheduleToday,
   loadData,
   loadFullStoreArchive,
   logoutAccount,
@@ -177,6 +185,8 @@ initGlobalEventDelegation({
   openMediaLightbox,
   openOnboardingModal,
   openRoutePickerModal,
+  openScheduleModal,
+  openScheduleVisitStore,
   openStoreActionsModal,
   openStoreDetail,
   openStoreModal,
@@ -200,16 +210,20 @@ initGlobalEventDelegation({
   restoreTask,
   retryOutbox,
   saveBulkDetailEdit,
+  saveScheduleEdit,
   saveStore,
   saveTask,
   selectBulkScope,
   selectCityFilter,
+  selectScheduleDay,
   selectStoresFilter,
   setAdminViewMode,
   startBulkDetailEdit,
+  startScheduleEdit,
   stepLightboxSlide,
   stepLightboxZoom,
   stepOnboarding,
+  stepScheduleMonth,
   storeActionArchive,
   storeActionDelete,
   storeActionEdit,
@@ -225,6 +239,7 @@ initGlobalEventDelegation({
   toggleColleaguesRoute,
   toggleDetailStoreNote,
   toggleRouteEditMode,
+  toggleScheduleDay,
   toggleStoreRoute,
   toggleTaskViewers,
   toggleTgNotify,

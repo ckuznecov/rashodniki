@@ -1,12 +1,13 @@
-// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.4.3) ===
+// === АВТОРИЗАЦИЯ, ПРОФИЛЬ, СТАТИСТИКА, КОПИРОВАНИЕ И ОНБОРДИНГ ReCon (v2.4.4) ===
 
 import {
   API_URL, CACHE_KEY, ONBOARDING_DONE_KEY, applyServerData,
   bumpSessionEpoch, cleanupLocalThumbUrls, clearAdminPrefs, clearAllPendingTimers,
   clearPushTokenOnServer, closeConfirmModal, closeSheetModal, confirmDialog, esc,
   fetchWithTimeout, findAnyStore, flushAllPendingCompletions, flushOutbox,
-  formatAddressWithCity, getAuthPayloadFields, getCurrentUser, getPushPlugin,
-  getSavedAuthToken, getSavedAuthUserId, getThemePref, handleServerAuthRequired, haptic,
+  formatAddressWithCity, getActiveTodayIso, getAuthPayloadFields, getCurrentUser,
+  getPushPlugin, getSavedAuthToken, getSavedAuthUserId, getThemePref,
+  getUserScheduleDates, handleServerAuthRequired, haptic,
   hasFailedOutboxItems, hasPendingCompletions, hasRunnableOutboxItems, hasValidTelemostUrl,
   hideToast, initPushNotifications, isCapacitorEnv, isRealAdmin,
   isTelegramEnv, loadData, loadedFullArchiveStoreIds, localThumbUrls,
@@ -14,19 +15,19 @@ import {
   sentViewTaskIds, setAuthExpiredFlag, setSavedAuthToken, setSavedAuthUserId, setThemePref,
   showToast, startAutoSync, state, stopAutoSync,
   syncBodyModalLock, syncRuntime
-} from './sync.js?v=2.4.3';
+} from './sync.js?v=2.4.4';
 import {
-  extractTimeShort, getFilteredStores, getMyRouteStoresRaw, getStoreVisitInfo,
-  getTodayDatePrefixRu, getTodayUtcMs, getUserInitials, isVisitReportTask,
-  parseStoreDateParts
-} from './domain.js?v=2.4.3';
+  extractTimeShort, getFilteredStores, getMonthWorkDaysCount, getMyRouteStoresRaw,
+  getStoreVisitInfo, getTodayDatePrefixRu, getTodayUtcMs, getUserInitials,
+  isVisitReportTask, isWorkDayIso, parseStoreDateParts, pluralShifts
+} from './domain.js?v=2.4.4';
 import {
   ADMIN_GRID_ICON, CAM_ICON, CHECK_ICON, EMPTY_ICONS,
   PTR_SPIN_SVG, ROUTE_ICON, STORE_ICON, WIFI_OFF_ICON,
   completingTaskIds, expandedViewersTaskIds, isAnyOverlayOpen, markAllViewsDirty,
   promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.4.3';
-import { applyTabUI, flushRouteReorder } from './router.js?v=2.4.3';
+} from './ui-state.js?v=2.4.4';
+import { applyTabUI, flushRouteReorder } from './router.js?v=2.4.4';
 
 // === ВХОД ПО КОДУ (APK / БРАУЗЕР) ===
 
@@ -467,6 +468,7 @@ function renderProfileView() {
       : '4 слайда: магазины, маршрут, отчёты и офлайн';
   }
 
+  renderProfileScheduleRow();
   syncProfileQuickSectionVisibility();
   renderProfileStats();
   renderThemeSwitcher();
@@ -564,6 +566,9 @@ function logoutAccount() {
     ui.routePickerInitialStates = null;
     ui.activeMediaPickTarget = null;
     ui.photoSourcePendingTarget = null;
+    ui.scheduleEditMode = false;
+    ui.scheduleDraftDates = null;
+    ui.scheduleSelectedDate = '';
     Object.keys(localThumbUrls).forEach(k => delete localThumbUrls[k]);
     state.selectedCity = 'all';
     state.adminViewMode = 'admin';
@@ -745,20 +750,51 @@ function copyShiftSummary() {
   copyTextToClipboard(lines.join('\n'), 'Итог дня скопирован');
 }
 
+function renderProfileScheduleRow() {
+  const subEl = document.getElementById('profileScheduleSub');
+  if (!subEl) return;
+  const me = getCurrentUser();
+  if (me.accessStatus !== 'ok') {
+    subEl.textContent = 'Личный график на месяц';
+    return;
+  }
+  const todayIso = getActiveTodayIso();
+  const m = String(todayIso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const now = new Date();
+  const year = m ? Number(m[1]) : now.getFullYear();
+  const monthIdx = m ? Number(m[2]) - 1 : now.getMonth();
+  const scheduleMap = getUserScheduleDates();
+  const shiftsCount = getMonthWorkDaysCount(year, monthIdx, scheduleMap);
+
+  if (shiftsCount === 0) {
+    subEl.textContent = 'Личный график на месяц не задан';
+    return;
+  }
+  const todayLabel = isWorkDayIso(todayIso, scheduleMap) ? 'Сегодня рабочий' : 'Сегодня выходной';
+  subEl.textContent = `${todayLabel} · ${pluralShifts(shiftsCount)} в месяце`;
+}
+
 function syncProfileQuickSectionVisibility(hasTodayCopy = null) {
   const sectionEl = document.getElementById('profileQuickSection');
+  const scheduleBtn = document.getElementById('profileScheduleBtn');
+  const quickDiv1 = document.getElementById('profileQuickDivider1');
   const telemostBtn = document.getElementById('profileTelemostBtn');
   const copyBtnEl = document.getElementById('profileCopyShiftBtn');
   const quickDivEl = document.getElementById('profileQuickDivider');
+
+  const me = getCurrentUser();
+  const showSchedule = me.accessStatus === 'ok';
   const showTelemost = hasValidTelemostUrl();
   const showCopy = hasTodayCopy !== null
     ? Boolean(hasTodayCopy)
     : Boolean(copyBtnEl && !copyBtnEl.classList.contains('hidden'));
 
+  if (scheduleBtn) scheduleBtn.classList.toggle('hidden', !showSchedule);
   if (telemostBtn) telemostBtn.classList.toggle('hidden', !showTelemost);
   if (copyBtnEl && hasTodayCopy !== null) copyBtnEl.classList.toggle('hidden', !showCopy);
+  if (quickDiv1) quickDiv1.classList.toggle('hidden', !(showSchedule && (showTelemost || showCopy)));
   if (quickDivEl) quickDivEl.classList.toggle('hidden', !(showTelemost && showCopy));
-  if (sectionEl) sectionEl.classList.toggle('hidden', !(showTelemost || showCopy));
+  if (sectionEl) sectionEl.classList.toggle('hidden', !(showSchedule || showTelemost || showCopy));
 }
 
 function renderProfileStats() {

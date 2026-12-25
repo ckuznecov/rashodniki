@@ -1,20 +1,21 @@
-// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.4.3) ===
+// === ПРОБЛЕМЫ, ЗАДАЧИ, ОТЧЁТЫ И ЕДИНЫЙ ВЫБОР ФОТО ReCon (v2.4.4) ===
 
 import {
   MAX_TASK_MEDIA, cancelUnsentTaskInOutbox, cleanupLocalThumbUrls, closeSheetModal,
   commitPendingCompletion, confirmDialog, esc, findAnyStore,
-  getCurrentUser, getTaskMedia, haptic, hideToast,
-  isStoreArchived, localThumbUrls, makeId, needsStandaloneLogin,
-  nowLocalStr, offlineToast, openSheetModal, pendingCompletions,
-  preparePhotoFiles, queueAction, removeUnsentMediaFromOutbox, saveCache,
+  getActiveTodayIso, getCurrentUser, getTaskMedia, haptic,
+  hideToast, isStoreArchived, localThumbUrls, makeId,
+  needsStandaloneLogin, nowLocalStr, offlineToast, openSheetModal,
+  pendingCompletions, preparePhotoFiles, queueAction, recordLocalVisit,
+  removeLocalVisit, removeUnsentMediaFromOutbox, ruDateToIso, saveCache,
   showToast, state, syncRuntime
-} from './sync.js?v=2.4.3';
-import { getStoreRouteMeta } from './domain.js?v=2.4.3';
+} from './sync.js?v=2.4.4';
+import { getStoreRouteMeta } from './domain.js?v=2.4.4';
 import {
   completingTaskIds, isActionDebounced, promptCompleteVisitStoreIds, ui,
   withMediaCompressingLock
-} from './ui-state.js?v=2.4.3';
-import { captureModalSnapshot, closeModal, handleBulkPhotoSelection, renderAll } from './router.js?v=2.4.3';
+} from './ui-state.js?v=2.4.4';
+import { captureModalSnapshot, closeModal, handleBulkPhotoSelection, renderAll } from './router.js?v=2.4.4';
 
 // === ЕДИНЫЙ ВЫБОР ФОТО (КАМЕРА / ГАЛЕРЕЯ) И ФОТО-СТАРТ ===
 
@@ -497,6 +498,7 @@ function undoCompleteTask(taskId) {
       parentStore.last_visit_by_name = entry.prevVisit.last_visit_by_name;
     }
   }
+  removeLocalVisit(entry.originalTask.store_id, { dateIso: entry.visitDateIso, source: `task:${taskId}` });
 
   saveCache();
   renderAll();
@@ -684,10 +686,12 @@ function submitVisitReport() {
   store.last_visit_at = ts;
   store.last_visit_by_id = me.id || '';
   store.last_visit_by_name = me.name || '';
+  recordLocalVisit(store, { at: ts, source: `report:${reportId}`, userId: me.id });
   if (shouldCompleteRoute) {
     store.route_done = true;
     store.route_done_at = ts;
     promptCompleteVisitStoreIds.delete(String(store.id));
+    recordLocalVisit(store, { at: ts, source: 'route', userId: me.id });
   }
 
   if (state.selectedStoreId === store.id) {
@@ -759,6 +763,7 @@ function deleteVisitReport(reportId) {
         state.archiveTotals[report.store_id]--;
       }
     }
+    removeLocalVisit(report.store_id, { at: report.replaced_at, source: `report:${reportId}` });
     const canceledLocally = cancelUnsentTaskInOutbox(reportId);
     if (!canceledLocally) {
       cleanupLocalThumbUrls();
@@ -927,6 +932,13 @@ function completeTask(taskId, btnEl, reportOptions = null) {
       }
     }
 
+    recordLocalVisit(parentStore || originalTask.store_id, {
+      at: doneAt,
+      source: `task:${taskId}`,
+      userId: me.id,
+      storeName: originalTask.store_name
+    });
+
     saveCache();
     renderAll();
 
@@ -960,6 +972,7 @@ function completeTask(taskId, btnEl, reportOptions = null) {
       originalTask,
       originalIndex: curIdx,
       prevVisit,
+      visitDateIso: ruDateToIso(doneAt) || getActiveTodayIso(),
       payload,
       label,
       extraActions
@@ -992,6 +1005,7 @@ function restoreTask(taskId) {
   const task = state.archive[idx];
   haptic('light');
   promptCompleteVisitStoreIds.delete(String(task.store_id));
+  removeLocalVisit(task.store_id, { at: task.replaced_at, source: `task:${taskId}` });
   state.archive.splice(idx, 1);
   if (state.archiveTotals && state.archiveTotals[task.store_id] > 0) {
     state.archiveTotals[task.store_id]--;

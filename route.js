@@ -1,26 +1,27 @@
-// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.4.3) ===
+// === МАРШРУТ, ВИЗИТЫ, DRAG-AND-DROP И ВЫБОР ТОЧЕК ReCon (v2.4.4) ===
 
 import {
   canSwitchCities, commitPendingVisitCompletion, confirmDialog, esc,
   getActiveTodayIso, getAllowedCities, getCurrentUser, getEffectiveTechCity,
   getTaskMedia, haptic, hideToast, isEmulatingTechnician,
   isStoreInRouteToday, needsStandaloneLogin, nowLocalStr, offlineToast,
-  openSheetModal, pendingVisitCompletions, queueAction, saveCache,
-  shortCityLabel, showToast, state
-} from './sync.js?v=2.4.3';
+  openSheetModal, pendingVisitCompletions, queueAction, recordLocalVisit,
+  removeLocalVisit, ruDateToIso, saveCache, shortCityLabel,
+  showToast, state
+} from './sync.js?v=2.4.4';
 import {
   compareStoresByVisitStaleness, extractTimeShort, getColleagueRouteStoresRaw, getFilteredStores,
   getMyRouteStoresRaw, getStoreRouteMeta, getStoreVisitInfo, getTodayDatePrefixRu,
   getUserInitials, parseStoreDateParts, pluralStores
-} from './domain.js?v=2.4.3';
+} from './domain.js?v=2.4.4';
 import {
   CAM_ICON, CHECK_ICON, CLOCK_ICON, COPY_ICON,
   DOWN_ICON, EMPTY_ICONS, GRIP_ICON, NAV_ICON,
   NOTE_ICON, ORDER_ICON, PLUS_ICON, UP_ICON,
   USER_ICON, YMAP_PIN_ICON, debounce, formatStoreTitleHtml,
   isActionDebounced, promptCompleteVisitStoreIds, ui
-} from './ui-state.js?v=2.4.3';
-import { refreshStoreDetailView, renderAccessBlockedEmpty, renderAll } from './router.js?v=2.4.3';
+} from './ui-state.js?v=2.4.4';
+import { refreshStoreDetailView, renderAccessBlockedEmpty, renderAll } from './router.js?v=2.4.4';
 
 // === БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ И УМНЫЙ СТАРТ ===
 
@@ -80,6 +81,7 @@ function markStoreVisit(storeId, e) {
   store.last_visit_at = ts;
   store.last_visit_by_id = String(me.id);
   store.last_visit_by_name = me.name || 'СПВ';
+  recordLocalVisit(store, { at: ts, source: 'visit', userId: me.id });
 
   saveCache();
   renderAll();
@@ -214,6 +216,7 @@ function undoCompleteStoreVisit(storeId) {
     store.route_done_at = entry.prevStoreState.route_done_at;
   }
 
+  removeLocalVisit(storeId, { dateIso: entry.visitDateIso, source: 'route' });
   if (entry.hadPromptForStore) {
     promptCompleteVisitStoreIds.add(String(storeId));
   }
@@ -255,6 +258,7 @@ function executeCompleteStoreVisit(storeId) {
     store.route_done = true;
     store.route_done_at = ts;
   }
+  recordLocalVisit(store, { at: ts, source: 'route', userId: me.id });
 
   // Открытые дела НЕ закрываем при завершении визита
   const remainingOpen = state.openTasks.filter(t => t.store_id === store.id && t.status === 'open').length;
@@ -279,6 +283,7 @@ function executeCompleteStoreVisit(storeId) {
     storeId: store.id,
     prevStoreState,
     hadPromptForStore,
+    visitDateIso: ruDateToIso(ts) || getActiveTodayIso(),
     payload,
     label
   };
@@ -336,6 +341,7 @@ function reopenStoreVisit(storeId, e) {
   haptic('light');
   store.route_done = false;
   store.route_done_at = '';
+  removeLocalVisit(store.id, { dateIso: getActiveTodayIso(), source: 'route' });
 
   saveCache();
   renderAll();

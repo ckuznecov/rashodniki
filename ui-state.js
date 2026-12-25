@@ -1,6 +1,6 @@
-// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.4.3) ===
+// === ИКОНКИ, ОБЩЕЕ UI-СОСТОЯНИЕ И БАЗОВЫЕ ХЕЛПЕРЫ ReCon (v2.4.4) ===
 
-import { esc, needsStandaloneLogin } from './sync.js?v=2.4.3';
+import { esc, needsStandaloneLogin } from './sync.js?v=2.4.4';
 
 const YMAP_PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
@@ -85,7 +85,13 @@ const ui = {
   routeEditMode: false,
 
   onboardingIndex: 0,
-  loadingStoreArchiveId: null
+  loadingStoreArchiveId: null,
+
+  scheduleYear: null,
+  scheduleMonth: null,
+  scheduleEditMode: false,
+  scheduleDraftDates: null,
+  scheduleSelectedDate: ''
 };
 
 const promptCompleteVisitStoreIds = new Set();
@@ -224,6 +230,7 @@ function isAnyOverlayOpen() {
     document.getElementById('bulkDetailModal').classList.contains('open') ||
     document.getElementById('bulkTaskModal').classList.contains('open') ||
     document.getElementById('routePickerModal').classList.contains('open') ||
+    document.getElementById('scheduleModal').classList.contains('open') ||
     document.getElementById('onboardingModal').classList.contains('open') ||
     document.getElementById('confirmModal').classList.contains('open')
   );
